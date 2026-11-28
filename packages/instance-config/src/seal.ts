@@ -10,6 +10,7 @@ import { Data, Result } from "effect";
 const SEAL_ALGORITHM = "aes-256-gcm";
 const SEAL_KEY_BYTES = 32;
 const SEAL_IV_BYTES = 12;
+const SEAL_AUTH_TAG_BYTES = 16;
 const SEAL_DIGEST = "sha256";
 const SEAL_INFO = "freenary/instance-setting/v1";
 const SEAL_SEPARATOR = ".";
@@ -62,25 +63,33 @@ export const unseal = (
     try: () => {
       const [iv, authTag, body, ...extra] = sealed.split(SEAL_SEPARATOR);
 
-      if (extra.length > 0) {
-        throw new Error("sealed value has extra segments");
+      if (!(iv && authTag && body) || extra.length > 0) {
+        throw new Error("sealed value does not have three non-empty segments");
+      }
+
+      const ivBytes = Buffer.from(iv, SEAL_ENCODING);
+      const authTagBytes = Buffer.from(authTag, SEAL_ENCODING);
+
+      if (
+        ivBytes.length !== SEAL_IV_BYTES ||
+        authTagBytes.length !== SEAL_AUTH_TAG_BYTES
+      ) {
+        throw new Error("sealed value has invalid IV or auth tag length");
       }
 
       const decipher = createDecipheriv(
         SEAL_ALGORITHM,
         sealingKey(secret),
-        Buffer.from(iv ?? "", SEAL_ENCODING)
+        ivBytes,
+        { authTagLength: SEAL_AUTH_TAG_BYTES }
       );
 
       decipher.setAAD(Buffer.from(key));
-      decipher.setAuthTag(Buffer.from(authTag ?? "", SEAL_ENCODING));
+      decipher.setAuthTag(authTagBytes);
 
       return (
-        decipher.update(
-          Buffer.from(body ?? "", SEAL_ENCODING),
-          undefined,
-          "utf-8"
-        ) + decipher.final("utf-8")
+        decipher.update(Buffer.from(body, SEAL_ENCODING), undefined, "utf-8") +
+        decipher.final("utf-8")
       );
     },
   });
