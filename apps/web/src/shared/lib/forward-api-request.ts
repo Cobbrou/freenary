@@ -5,6 +5,39 @@ import { z } from "zod";
 
 import { getInternalServerUrl, getTrustedProxies } from "@/shared/config";
 
+export const SECURITY_HEADERS = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Content-Type-Options": "nosniff",
+} as const;
+
+export const PAGE_SECURITY_HEADERS = {
+  ...SECURITY_HEADERS,
+  "Content-Security-Policy":
+    "img-src 'self' data: blob: https://enablebanking.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+} as const;
+
+const PRESERVED_UPSTREAM_HEADERS = new Set(["Content-Security-Policy"]);
+
+export const applySecurityHeaders = (
+  response: Response,
+  headers: Record<string, string>,
+  preserveUpstream = false
+): Response => {
+  for (const [name, value] of Object.entries(headers)) {
+    const keepUpstream =
+      preserveUpstream &&
+      PRESERVED_UPSTREAM_HEADERS.has(name) &&
+      response.headers.has(name);
+
+    if (!keepUpstream) {
+      response.headers.set(name, value);
+    }
+  }
+
+  return response;
+};
+
 export const FORWARDED_PATH_PREFIXES = [
   "/api/auth",
   "/rpc",
@@ -15,6 +48,7 @@ export const FORWARDED_PATH_PREFIXES = [
 
 const DROPPED_REQUEST_HEADERS = [
   "connection",
+  "forwarded",
   "host",
   "keep-alive",
   "proxy-connection",
@@ -23,6 +57,9 @@ const DROPPED_REQUEST_HEADERS = [
   "transfer-encoding",
   "upgrade",
   "x-forwarded-for",
+  "x-forwarded-host",
+  "x-forwarded-proto",
+  "x-real-ip",
 ] as const;
 
 const HEADERS_FETCH_INVALIDATES = ["content-encoding", "content-length"];
