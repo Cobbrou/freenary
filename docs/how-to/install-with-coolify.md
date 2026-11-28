@@ -45,7 +45,7 @@ This page deploys Freenary on Coolify, a self-hosted panel that runs Docker Comp
 
 The `server` service in `coolify.yml` lists its environment one variable at a time and loads no `.env` file. A variable you add in Coolify reaches the server only if `coolify.yml` names it. To set another setting, such as `GOOGLE_CLIENT_ID`, add a line `- GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}` under `server` › `environment`, then set the value in Coolify. Bank, email, assistant and categorisation settings need no edit: the operator saves them in the app. See [Where settings come from](../explanation/settings-sources.md).
 
-> **TODO (unverified):** that Coolify restarts the `server` container after it exits. `coolify.yml` sets no `restart` policy, and **Apply now** in **Settings** ends the server process so that a restart reads the saved settings.
+> **TODO (unverified):** that Coolify honours `restart: unless-stopped` on `server` when **Apply now** in **Settings** ends the server process so that a restart reads the saved settings.
 
 ## Check that it works
 
