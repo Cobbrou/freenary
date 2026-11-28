@@ -44,7 +44,7 @@ import {
   userOutgoingByCategory,
   zeroFilledMonths,
 } from "../lib/budget-aggregates";
-import { monthSpan } from "../lib/budget-planned";
+import { incomeMonthCount } from "../lib/budget-planned";
 import { countedWholeWhere } from "../lib/counted-transactions";
 import { MAX_EXCLUSION_REASON_LENGTH } from "../lib/exclusion-scope";
 import { readSyncOutcome, readSyncProgress } from "../lib/sync-progress";
@@ -353,7 +353,8 @@ export const budgetRouter = {
       firstIncoming === null
         ? null
         : Math.round(
-            incomingTotals.incoming / monthSpan(firstIncoming, observed.to)
+            incomingTotals.incoming /
+              incomeMonthCount(firstIncoming, observed.to)
           );
 
     const live = detected.expenses.filter((expense) =>

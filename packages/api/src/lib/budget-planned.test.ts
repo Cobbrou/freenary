@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   categoryOfCategoryRef,
+  incomeMonthCount,
   monthSpan,
   periodMonthCount,
   plannedByCategory,
@@ -187,5 +188,48 @@ describe("periodMonthCount", () => {
         now
       )
     ).toBe(1);
+  });
+});
+
+describe("incomeMonthCount", () => {
+  const SALARY_MINOR = 300_000;
+
+  test("counts one month for a single late-month salary", () => {
+    const months = incomeMonthCount(
+      new Date("2025-12-28T00:00:00.000Z"),
+      new Date("2026-01-01T12:00:00.000Z")
+    );
+
+    expect(months).toBe(1);
+    expect(Math.round(SALARY_MINOR / months)).toBe(SALARY_MINOR);
+  });
+
+  test("counts three months for three salaries paid on the 28th by 1 March", () => {
+    const months = incomeMonthCount(
+      new Date("2025-12-28T00:00:00.000Z"),
+      new Date("2026-03-01T12:00:00.000Z")
+    );
+
+    expect(months).toBe(3);
+    expect(Math.round((3 * SALARY_MINOR) / months)).toBe(SALARY_MINOR);
+  });
+
+  test("counts twelve months for twelve monthly salaries starting late in the month", () => {
+    const months = incomeMonthCount(
+      new Date("2025-03-28T00:00:00.000Z"),
+      new Date("2026-03-01T12:00:00.000Z")
+    );
+
+    expect(months).toBe(12);
+    expect(Math.round((12 * SALARY_MINOR) / months)).toBe(SALARY_MINOR);
+  });
+
+  test("clamps the anchor day to the end of shorter months", () => {
+    expect(
+      incomeMonthCount(
+        new Date("2026-01-31T00:00:00.000Z"),
+        new Date("2026-02-28T12:00:00.000Z")
+      )
+    ).toBe(2);
   });
 });
