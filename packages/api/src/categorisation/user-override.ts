@@ -1,6 +1,5 @@
 import prisma from "@freenary/db";
 import type { Prisma, TransactionClient } from "@freenary/db";
-import { Option } from "effect";
 
 import {
   INTERNAL_TRANSFER_CATEGORY,
@@ -92,14 +91,11 @@ export const upsertUserOverride = async (
   const client = db ?? prisma;
   const name = merchantName ?? null;
 
-  await client.merchantOverride
-    .upsert({
-      create: { category, merchantKey, merchantName: name, userId },
-      update: { category, merchantName: name },
-      where: { userId_merchantKey: { merchantKey, userId } },
-    })
-    .then(Option.some)
-    .catch(Option.none);
+  await client.merchantOverride.upsert({
+    create: { category, merchantKey, merchantName: name, userId },
+    update: { category, merchantName: name },
+    where: { userId_merchantKey: { merchantKey, userId } },
+  });
 };
 
 export const deleteUserOverride = async (
@@ -109,13 +105,9 @@ export const deleteUserOverride = async (
 ): Promise<void> => {
   const client = db ?? prisma;
 
-  await Promise.resolve(
-    client.merchantOverride.deleteMany({
-      where: { merchantKey, userId },
-    })
-  )
-    .then(Option.some)
-    .catch(Option.none);
+  await client.merchantOverride.deleteMany({
+    where: { merchantKey, userId },
+  });
 
   await client.transaction.updateMany({
     data: {
