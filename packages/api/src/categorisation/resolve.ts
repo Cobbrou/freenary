@@ -11,6 +11,7 @@ import {
   classificationSignature,
   payloadSignature,
 } from "./classifier/signature";
+import { FAILURE_RETRY_AFTER_MS } from "./classifier/store";
 import type { ClassificationStore } from "./classifier/store";
 import type {
   ClassificationInput,
@@ -328,7 +329,6 @@ const categoriseInOrder = async (
 const CLASSIFIER_CONCURRENCY = 4;
 const CLASSIFIER_TIMEOUT_MS = 15_000;
 const ABSTENTION_RETRY_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-const FAILURE_RETRY_AFTER_MS = 60 * 60 * 1000;
 const MAX_CLASSIFIER_CALLS_PER_RUN = 200;
 const BREAKER_CONSECUTIVE_FAILURES = 5;
 
