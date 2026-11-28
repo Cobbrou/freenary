@@ -1,0 +1,14 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "outputs": [
+        ".output/**",
+        ".vercel/output/**",
+        ".source/**",
+        "src/routeTree.gen.ts"
+      ]
+    }
+  }
+}
