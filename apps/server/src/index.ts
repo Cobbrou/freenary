@@ -1,4 +1,3 @@
-import { cors } from "@elysiajs/cors";
 import { createContext } from "@freenary/api/context";
 import { exchangeRateRefresh } from "@freenary/api/fx/rates";
 import { updateCheck } from "@freenary/api/instance/update-check";
@@ -23,6 +22,10 @@ import { createAuthMiddleware } from "evlog/better-auth";
 import { evlog } from "evlog/elysia";
 import { createFsDrain } from "evlog/fs";
 
+import {
+  copyResponseStatusOntoWideEvent,
+  createCorsAndApiKeyPlugin,
+} from "./cors-guard";
 import { lazySingleton } from "./lazy-singleton";
 
 const SERVER_ERROR_STATUS = 500;
@@ -72,25 +75,9 @@ const createApiHandler = async () => {
 
 const openApiHandler = lazySingleton(createApiHandler);
 
-const copyResponseStatusOntoWideEvent = (
-  set: { status?: number | string },
-  response: Response
-) => {
-  set.status = response.status;
-
-  return response;
-};
-
 initLogger({
   env: { service: "freenary-server" },
 });
-
-const SURFACES_THAT_ANSWER_AN_API_KEY = ["/rpc", "/api-reference", "/ai/chat"];
-
-const answersAnApiKey = (pathname: string) =>
-  SURFACES_THAT_ANSWER_AN_API_KEY.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-  );
 
 const sessionResolvedOncePerRequest = {
   api: {
@@ -115,22 +102,9 @@ new Elysia()
 
     return {};
   })
-  .onBeforeHandle(async ({ request, set }) => {
-    if (!answersAnApiKey(new URL(request.url).pathname)) {
-      return;
-    }
-
-    const refusal = await refusedApiKeyResponse(request.headers);
-
-    if (refusal) {
-      return copyResponseStatusOntoWideEvent(set, refusal);
-    }
-  })
   .use(
-    cors({
-      allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
-      credentials: true,
-      methods: ["GET", "POST", "OPTIONS"],
+    createCorsAndApiKeyPlugin({
+      checkApiKeyRefusal: (request) => refusedApiKeyResponse(request.headers),
       origin: env.CORS_ORIGIN,
     })
   )
