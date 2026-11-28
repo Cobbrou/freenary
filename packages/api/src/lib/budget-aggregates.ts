@@ -8,7 +8,11 @@ import type {
 } from "../categorisation/recurrence";
 import { convertRows } from "../fx/converter";
 import type { Converter } from "../fx/converter";
-import { cashFlowAccountsOf } from "./account-types";
+import {
+  cashFlowAccountsOf,
+  cashFlowAccountTypesSql,
+  savingCategoriesSql,
+} from "./account-types";
 import { AGGREGATION_MODES } from "./aggregation";
 import type { AggregationMode } from "./aggregation";
 import {
@@ -30,6 +34,7 @@ import { escapeLikePattern } from "./like-pattern";
 import {
   CATEGORY_GROUP_OF,
   CATEGORY_GROUPS,
+  INTERNAL_TRANSFER_CATEGORY,
   SPENDING_CATEGORIES,
 } from "./taxonomy";
 import type { CategoryGroup, SpendingCategory } from "./taxonomy";
@@ -526,12 +531,21 @@ export const merchantTotals = async (
   }
 ) => {
   const signPredicate = direction ? AMOUNT_SIGN_PREDICATE[direction] : "";
+  const countedPredicate = `AND t."exclusion" IS NULL
+      AND ba."excluded" = false
+      AND ${cashFlowAccountTypesSql('ba."type"')}
+      AND (
+        (t."isInternalTransfer" = false AND COALESCE(t."category", t."resolvedCategory", '') <> '${INTERNAL_TRANSFER_CATEGORY}')
+        OR (t."isInternalTransfer" = true AND ${savingCategoriesSql('COALESCE(t."category", t."resolvedCategory")')})
+      )`;
+
   const merchantFilter = `FROM "transaction" t
     JOIN "bank_account" ba ON ba."id" = t."accountId"
     JOIN "bank_connection" bc ON bc."id" = ba."connectionId"
     WHERE bc."userId" = $1
       AND t."date" >= $2
       AND t."date" <= $3
+      ${countedPredicate}
       AND COALESCE(t."counterpartyName", t."normalisedDescriptor") <> ''
       AND ($4::text IS NULL OR COALESCE(t."counterpartyName", t."normalisedDescriptor") ILIKE '%' || $4 || '%')
       AND ($5::text IS NULL OR t."accountId" = $5)
