@@ -118,4 +118,14 @@ describe("guardChatRequest", () => {
     expect(statuses.at(-2)).toBe(200);
     expect(statuses.at(-1)).toBe(429);
   });
+
+  test("keeps serving other callers after one caller sends over 300 requests", async () => {
+    const body = JSON.stringify({ messages: [message("user", "Hi")] });
+
+    for (let i = 0; i < 305; i += 1) {
+      await statusOf(post(body, "203.0.113.99"));
+    }
+
+    expect(await statusOf(post(body, "198.51.100.42"))).toBe(200);
+  });
 });
