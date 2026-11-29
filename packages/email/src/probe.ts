@@ -48,6 +48,24 @@ const probeResend = Effect.fn("email.probeResend")(function* probeResend(
   });
 });
 
+export const smtpProbeTransportOptions = (
+  settings: EmailSettings,
+  host: string
+) => ({
+  auth:
+    settings.smtpUser === undefined
+      ? undefined
+      : { pass: settings.smtpPassword, user: settings.smtpUser },
+  connectionTimeout: PROBE_TIMEOUT_MS,
+  greetingTimeout: PROBE_TIMEOUT_MS,
+  host,
+  port:
+    settings.smtpPort ??
+    (settings.smtpSecure ? IMPLICIT_TLS_PORT : STARTTLS_PORT),
+  requireTLS: !settings.smtpSecure && settings.smtpUser !== undefined,
+  secure: settings.smtpSecure,
+});
+
 const probeSmtp = Effect.fn("email.probeSmtp")(function* probeSmtp(
   settings: EmailSettings
 ) {
@@ -68,19 +86,7 @@ const probeSmtp = Effect.fn("email.probeSmtp")(function* probeSmtp(
 
   const transport = yield* Effect.acquireRelease(
     Effect.sync(() =>
-      createTransport({
-        auth:
-          settings.smtpUser === undefined
-            ? undefined
-            : { pass: settings.smtpPassword, user: settings.smtpUser },
-        connectionTimeout: PROBE_TIMEOUT_MS,
-        greetingTimeout: PROBE_TIMEOUT_MS,
-        host,
-        port:
-          settings.smtpPort ??
-          (settings.smtpSecure ? IMPLICIT_TLS_PORT : STARTTLS_PORT),
-        secure: settings.smtpSecure,
-      })
+      createTransport(smtpProbeTransportOptions(settings, host))
     ),
     (open) => Effect.sync(() => open.close())
   );
