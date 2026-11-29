@@ -154,6 +154,30 @@ describe("one-time codes", () => {
       await answerOf("/email-otp/verify-email", { email: EMAIL, otp })
     ).toEqual({ code: "INVALID_OTP", status: 400 });
   });
+
+  test("revokes existing sessions when resetting a password", async () => {
+    const existingSessionHeaders = await sessionHeaders();
+
+    expect(
+      await policyAuth.api.getSession({ headers: existingSessionHeaders })
+    ).not.toBeNull();
+
+    const otp = await policyAuth.api.createVerificationOTP({
+      body: { email: EMAIL, type: "forget-password" },
+    });
+
+    expect(
+      await answerOf("/email-otp/reset-password", {
+        email: EMAIL,
+        otp,
+        password: "a-brand-new-password-1234",
+      })
+    ).toEqual({ code: undefined, status: 200 });
+
+    expect(
+      await policyAuth.api.getSession({ headers: existingSessionHeaders })
+    ).toBeNull();
+  });
 });
 
 describe("REAUTH_PATHS", () => {

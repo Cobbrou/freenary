@@ -214,6 +214,7 @@ export const createAuth = () =>
       maxPasswordLength: MAX_PASSWORD_LENGTH,
       minPasswordLength: MIN_PASSWORD_LENGTH,
       requireEmailVerification: isEmailEnabled,
+      revokeSessionsOnPasswordReset: true,
     },
 
     emailVerification: {
