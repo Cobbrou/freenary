@@ -1,4 +1,4 @@
-import type { Transporter } from "nodemailer";
+import { Effect } from "effect";
 
 import type { EmailMessage, EmailProvider } from "../types";
 
@@ -11,9 +11,20 @@ interface SmtpCredentials {
   password?: string;
 }
 
+export interface SmtpMailOptions {
+  from: string;
+  subject: string;
+  text: string;
+  to: string;
+}
+
+export interface SmtpTransport {
+  sendMail: (mail: SmtpMailOptions) => Promise<object>;
+}
+
 const openPooledTransport = async (
   credentials: SmtpCredentials
-): Promise<Transporter> => {
+): Promise<SmtpTransport> => {
   const { createTransport } = await import("nodemailer");
 
   return createTransport({
@@ -30,12 +41,32 @@ const openPooledTransport = async (
 };
 
 export const createSmtpEmailProvider = (
-  credentials: SmtpCredentials
+  credentials: SmtpCredentials,
+  openTransport: (
+    smtpCredentials: SmtpCredentials
+  ) => Promise<SmtpTransport> = openPooledTransport
 ): EmailProvider => {
-  let pooledTransport: Promise<Transporter> | null = null;
+  let pooledTransport: Promise<SmtpTransport> | null = null;
 
-  const transport = () => {
-    pooledTransport ??= openPooledTransport(credentials);
+  const transport = (): Promise<SmtpTransport> => {
+    if (pooledTransport === null) {
+      const attempt = Effect.runPromise(
+        Effect.tryPromise({
+          catch: (cause) => cause,
+          try: () => openTransport(credentials),
+        }).pipe(
+          Effect.tapError(() =>
+            Effect.sync(() => {
+              if (pooledTransport === attempt) {
+                pooledTransport = null;
+              }
+            })
+          )
+        )
+      );
+
+      pooledTransport = attempt;
+    }
 
     return pooledTransport;
   };

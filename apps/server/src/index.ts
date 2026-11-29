@@ -23,6 +23,8 @@ import { createAuthMiddleware } from "evlog/better-auth";
 import { evlog } from "evlog/elysia";
 import { createFsDrain } from "evlog/fs";
 
+import { lazySingleton } from "./lazy-singleton";
+
 const SERVER_ERROR_STATUS = 500;
 
 const isCallerRefusal = (error: ORPCError<string, unknown>) =>
@@ -68,13 +70,7 @@ const createApiHandler = async () => {
   });
 };
 
-let apiHandler: ReturnType<typeof createApiHandler> | null = null;
-
-const openApiHandler = () => {
-  apiHandler ??= createApiHandler();
-
-  return apiHandler;
-};
+const openApiHandler = lazySingleton(createApiHandler);
 
 const copyResponseStatusOntoWideEvent = (
   set: { status?: number | string },
