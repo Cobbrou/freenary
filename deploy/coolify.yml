@@ -8,6 +8,7 @@
 services:
   postgres:
     image: postgres:18
+    command: ["postgres", "-c", "shared_buffers=32MB"]
     environment:
       - POSTGRES_DB=freenary
       - POSTGRES_USER=postgres
@@ -19,6 +20,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   migrate:
     image: ghcr.io/suiramdev/freenary-server:${FREENARY_VERSION:-latest}
@@ -59,6 +61,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    restart: unless-stopped
 
   web:
     image: ghcr.io/suiramdev/freenary-web:${FREENARY_VERSION:-latest}
@@ -83,6 +86,7 @@ services:
     depends_on:
       server:
         condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   freenary-postgres-data:

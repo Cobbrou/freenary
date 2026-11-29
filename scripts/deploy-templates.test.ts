@@ -9,7 +9,7 @@ import {
 
 interface ComposeService {
   image: string;
-  command?: string;
+  command?: string | string[];
   working_dir?: string;
   healthcheck?: { test: unknown };
 }
@@ -47,7 +47,7 @@ describe("the deployment templates", () => {
         const counterpart = variant?.services[name];
 
         expect(counterpart?.image).toBe(service.image);
-        expect(counterpart?.command).toBe(service.command);
+        expect(counterpart?.command).toEqual(service.command);
         expect(counterpart?.working_dir).toBe(service.working_dir);
         expect(counterpart?.healthcheck?.test).toEqual(
           service.healthcheck?.test

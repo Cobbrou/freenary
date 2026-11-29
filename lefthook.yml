@@ -18,13 +18,13 @@ pre-commit:
       # The schema is the only authored source: .env.example and
       # docs/reference/configuration.md are generated from it. stage_fixed
       # restages only the matched files, so the outputs are added explicitly.
-      glob: "{packages/env/src/schema*.ts,docker-compose*.yml,deploy/docker-compose.yml,scripts/env-sync.ts,scripts/docs-markdown.ts,apps/*/src/**/*.ts,apps/*/src/**/*.tsx,apps/*/scripts/**/*.ts,apps/*/*.config.ts,packages/*/src/**/*.ts,packages/*/scripts/**/*.ts,packages/*/*.config.ts,scripts/**/*.ts}"
+      glob: "{packages/env/src/schema*.ts,docker-compose*.yml,deploy/docker-compose.yml,deploy/coolify.yml,scripts/env-sync.ts,scripts/docs-markdown.ts,apps/*/src/**/*.ts,apps/*/src/**/*.tsx,apps/*/scripts/**/*.ts,apps/*/*.config.ts,packages/*/src/**/*.ts,packages/*/scripts/**/*.ts,packages/*/*.config.ts,scripts/**/*.ts}"
       run: bun run env:sync && git add .env.example docs/reference/configuration.md
     - name: docs-reference
       # The API, commands and compose-file reference pages and the OpenAPI
       # document are generated from the router, the server entry, the root
       # package.json and the compose files.
-      glob: "{package.json,docker-compose*.yml,deploy/docker-compose.yml,apps/server/src/index.ts,packages/api/src/**/*.ts,scripts/docs-reference.ts,scripts/docs-markdown.ts}"
+      glob: "{package.json,docker-compose*.yml,deploy/docker-compose.yml,deploy/coolify.yml,apps/server/src/index.ts,packages/api/src/**/*.ts,scripts/docs-reference.ts,scripts/docs-markdown.ts}"
       run: bun run docs:generate && git add docs/reference/openapi.json docs/reference/api.md docs/reference/commands.md docs/reference/compose-files.md
 
 post-merge:
