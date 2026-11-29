@@ -9,7 +9,7 @@ This page lists the rules the repository's configuration files enforce on the co
 
 | Tool       | Version        | Declared in                         |
 | ---------- | -------------- | ----------------------------------- |
-| Bun        | `1.4.2`        | `packageManager` in `package.json`  |
+| Bun        | `1.4.5`        | `packageManager` in `package.json`  |
 | TypeScript | `^6.0.3`       | workspace catalog in `package.json` |
 | Ultracite  | `7.10.6`       | `devDependencies` in `package.json` |
 | Oxlint     | `1.95.0`       | `devDependencies` in `package.json` |
@@ -17,7 +17,7 @@ This page lists the rules the repository's configuration files enforce on the co
 | oxslop     | `^0.1.1`       | `devDependencies` in `package.json` |
 | Lefthook   | `2.1.10`       | `devDependencies` in `package.json` |
 | Effect     | `4.0.0-rc.115` | workspace catalog in `package.json` |
-| Zod        | `^4.4.3`       | workspace catalog in `package.json` |
+| Zod        | `^4.6.7`       | workspace catalog in `package.json` |
 
 Effect is a dependency of the root, `packages/api`, `packages/auth`, `packages/email`, `packages/instance-config` and `apps/web`.
 
@@ -30,7 +30,7 @@ Effect is a dependency of the root, `packages/api`, `packages/auth`, `packages/e
 - Loads the JavaScript plugin `@shadcn/lint`, with `^@/shared/ui(/|$)` as the component import pattern.
 - Turns on every rule of `@interfere/landmines/configs/recommended.json` as an error. These rules refuse test doubles, assertions inside branches, fixed sleeps, retries and raised timeouts, dynamic imports and processes started inside a test body, and mutation of imported module state. Load a module or start a process in `beforeAll`, and pass test values through a function's options.
 - Ignores `packages/ui/**`, `apps/web/src/paraglide/**` and the agent folders (`.claude`, `.cursor`, `.agents` and others).
-- In `apps/web/**`, `no-restricted-imports` refuses `@freenary/api` imports except `import type` and these modules: `assistant/prompt`, `assistant/tools`, `assistant/turn`, `assistant/ui`, `dashboards/widgets`, `lib/aggregation`, `lib/budget-month`, `lib/budget-profile`, `lib/categories`, `lib/money`, `lib/public-holidays`, `lib/taxonomy`, `lib/transaction-filters`. The message is: "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else."
+- In `apps/web/**`, `no-restricted-imports` refuses `@freenary/api` imports except `import type` and these modules: `assistant/prompt`, `assistant/tools`, `assistant/turn`, `assistant/ui`, `dashboards/widgets`, `lib/aggregation`, `lib/budget-month`, `lib/budget-profile`, `lib/categories`, `lib/exclusion-scope`, `lib/money`, `lib/public-holidays`, `lib/taxonomy`, `lib/transaction-filters`. The message is: "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else."
 - In `**/*.test.ts` and `**/*.test.tsx`, `oxslop/require-safety-comment-for-type-assertion` is off.
 
 `apps/fumadocs/.oxlintrc.json` is a separate config. It extends `oxslop/presets/all.json` with the same two rule options.
@@ -119,10 +119,10 @@ The code has no `Effect.gen`, `Effect.runSync`, `Layer`, `Context` services, `Ef
 ## Shared UI
 
 - `packages/ui` (`@freenary/ui`) holds the shared primitives: `src/components/` (the components, and `charts/` with the `legend`, `patterns`, `sankey` and `tooltip` folders), `src/hooks/`, `src/lib/` and `src/styles/` (`globals.css` and `fonts/`). Its `package.json` `exports` map lists the importable paths, such as `@freenary/ui/components/button` and `@freenary/ui/lib/utils`.
-- It builds on `@base-ui/react`, `@remixicon/react`, `class-variance-authority`, `tailwind-merge`, `motion` and `d3-*`.
+- It builds on `@base-ui/react`, `@remixicon/react`, `class-variance-authority`, `cn`, `motion` and `d3-*`.
 - Oxlint ignores `packages/ui/**`. Its `check-types` script runs three TypeScript configs: `tsconfig.json`, `tsconfig.test.json` and `tsconfig.strict.json`.
 - `apps/web/src/shared/ui` holds the components that belong to the web app, such as `wizard/`, `sankey-chart/` and `theme-switcher.tsx`. The `@shadcn/lint` plugin treats imports matching `^@/shared/ui(/|$)` as component imports.
-- The primitives carry English accessible names. `UiLabelsProvider` from `@freenary/ui/lib/labels` overrides them: `apps/web/src/app/__root.tsx` passes `uiLabels()` from `apps/web/src/app/ui-labels.ts`, built from `ui_*` messages. The root also sets `SizeProvider` (`defaultSize="compact"`) and `IconProvider`.
+- The primitives carry English accessible names. `UiLabelsProvider` from `@freenary/ui/lib/labels` overrides them: `apps/web/src/app/routes/__root.tsx` passes `uiLabels()` from `apps/web/src/app/ui-labels.ts`, built from `ui_*` messages. The root also sets `SizeProvider` (`defaultSize="compact"`) and `IconProvider`.
 
 Both `components.json` files (the shadcn CLI configuration) use style `base-mira`, base color `neutral`, CSS variables and icon library `remixicon`:
 
@@ -152,4 +152,4 @@ Both `components.json` files (the shadcn CLI configuration) use style `base-mira
 
 ## Commit hooks
 
-`lefthook.yml` declares one `pre-commit` hook with four jobs run in order: `oxlint` (with `--fix`), `oxfmt` (with `--write`), `env-sync` and `docs-reference`. The last two regenerate files when their sources are staged. Details are in [Run the checks](../how-to/contribute/run-checks.md#the-commit-hooks).
+`lefthook.yml` declares a `pre-commit` hook with four jobs run in order (`oxlint` with `--fix`, `oxfmt` with `--write`, `env-sync` and `docs-reference`; the last two regenerate files when their sources are staged) and a `post-merge` hook (`bun-install`) that runs `bun install` when `bun.lock` changes. Details are in [Run the checks](../how-to/contribute/run-checks.md#the-commit-hooks).
