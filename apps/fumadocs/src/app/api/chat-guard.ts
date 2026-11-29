@@ -39,14 +39,19 @@ const isOverRateLimit = (caller: string): boolean => {
     requestsByCaller.clear();
   }
 
-  const callerRequests = (requestsByCaller.get(caller) ?? 0) + 1;
-  requestsByCaller.set(caller, callerRequests);
+  const callerRequests = requestsByCaller.get(caller) ?? 0;
+
+  if (
+    callerRequests >= MAX_REQUESTS_PER_CALLER ||
+    requestsInWindow >= MAX_REQUESTS_PER_WINDOW
+  ) {
+    return true;
+  }
+
+  requestsByCaller.set(caller, callerRequests + 1);
   requestsInWindow += 1;
 
-  return (
-    callerRequests > MAX_REQUESTS_PER_CALLER ||
-    requestsInWindow > MAX_REQUESTS_PER_WINDOW
-  );
+  return false;
 };
 
 const callerOfVercelRequest = (request: Request): string =>
