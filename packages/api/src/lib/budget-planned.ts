@@ -18,6 +18,10 @@ export interface PlannedLine extends CategoryRef {
 const GROUP_OUTSIDE_THE_TAXONOMY = "spending" satisfies CategoryGroup;
 
 const AVERAGE_MONTH_MS = 30.436875 * 24 * 60 * 60 * 1000;
+const MONTHS_PER_YEAR = 12;
+
+const daysInUtcMonth = (year: number, month: number): number =>
+  new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
 export const groupOfCategoryRef = (ref: CategoryRef): CategoryGroup => {
   const slug = ref.categorySlug ? resolveCategorySlug(ref.categorySlug) : null;
@@ -39,6 +43,26 @@ export const categoryOfCategoryRef = (ref: CategoryRef): SpendingCategory => {
 
 export const monthSpan = (from: Date, to: Date): number =>
   Math.max(1, Math.round((to.getTime() - from.getTime()) / AVERAGE_MONTH_MS));
+
+export const incomeMonthCount = (from: Date, to: Date): number => {
+  if (to.getTime() <= from.getTime()) {
+    return 1;
+  }
+
+  const monthDiff =
+    (to.getUTCFullYear() - from.getUTCFullYear()) * MONTHS_PER_YEAR +
+    (to.getUTCMonth() - from.getUTCMonth());
+
+  const anchorDay = Math.min(
+    from.getUTCDate(),
+    daysInUtcMonth(to.getUTCFullYear(), to.getUTCMonth())
+  );
+
+  const completedCycles =
+    to.getUTCDate() < anchorDay ? monthDiff - 1 : monthDiff;
+
+  return Math.max(1, completedCycles + 1);
+};
 
 export const periodMonthCount = (from: Date, to: Date, now: Date): number => {
   const elapsedEnd = to.getTime() < now.getTime() ? to : now;
