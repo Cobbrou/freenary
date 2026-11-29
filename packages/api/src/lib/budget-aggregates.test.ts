@@ -1,13 +1,22 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
+import { randomUUID } from "node:crypto";
+
+import prisma from "@freenary/db";
+import { startTestDatabase } from "@freenary/db/testing";
 
 import { cashFlowAccountsOf } from "./account-types";
 import {
   cashFlowPeriodsOf,
   countedTransactionsWhere,
+  merchantTotals,
   sankeyOf,
   statRowOf,
 } from "./budget-aggregates";
 import { countedInFiguresWhere } from "./counted-transactions";
+
+beforeAll(async () => {
+  await startTestDatabase();
+});
 
 const MAY_FIFTH = new Date("2026-05-05T10:00:00.000Z");
 
@@ -152,5 +161,128 @@ describe("sankeyOf", () => {
     expect(sankey.incomeNodes).toEqual([{ name: "Employer", value: 150_000 }]);
     expect(sankey.totalExpenses).toBe(5000);
     expect(sankey.moneyLeft).toBe(145_000);
+  });
+});
+
+describe("merchantTotals", () => {
+  it("leaves out excluded transactions, excluded accounts, internal transfers, and non-cash-flow accounts", async () => {
+    const userId = `merchants-${randomUUID()}`;
+
+    await prisma.user.create({
+      data: { email: `${userId}@example.test`, firstName: "Sam", id: userId },
+    });
+
+    await prisma.bankConnection.create({
+      data: {
+        accounts: {
+          create: [
+            {
+              currency: "EUR",
+              name: "Checking",
+              providerAccountId: `checking-${userId}`,
+              transactions: {
+                create: [
+                  {
+                    amount: -2500,
+                    counterpartyName: "Bakery",
+                    currency: "EUR",
+                    date: MAY_FIFTH,
+                    description: "BAKERY",
+                    resolvedCategory: "groceries",
+                  },
+                  {
+                    amount: -4000,
+                    counterpartyName: "Excluded Shop",
+                    currency: "EUR",
+                    date: MAY_FIFTH,
+                    description: "EXCLUDED SHOP",
+                    exclusion: "TRANSACTION",
+                    resolvedCategory: "shopping",
+                  },
+                  {
+                    amount: -9000,
+                    counterpartyName: "Own Transfer",
+                    currency: "EUR",
+                    date: MAY_FIFTH,
+                    description: "OWN TRANSFER",
+                    isInternalTransfer: true,
+                    resolvedCategory: "internal-transfer",
+                  },
+                  {
+                    amount: -3000,
+                    category: "internal-transfer",
+                    counterpartyName: "Manual Transfer",
+                    currency: "EUR",
+                    date: MAY_FIFTH,
+                    description: "MANUAL TRANSFER",
+                  },
+                  {
+                    amount: -5000,
+                    counterpartyName: "Livret Deposit",
+                    currency: "EUR",
+                    date: MAY_FIFTH,
+                    description: "LIVRET DEPOSIT",
+                    isInternalTransfer: true,
+                    resolvedCategory: "savings",
+                  },
+                ],
+              },
+              type: "CHECKING",
+            },
+            {
+              currency: "EUR",
+              excluded: true,
+              name: "Excluded Account",
+              providerAccountId: `excluded-${userId}`,
+              transactions: {
+                create: {
+                  amount: -6000,
+                  counterpartyName: "Excluded Account Shop",
+                  currency: "EUR",
+                  date: MAY_FIFTH,
+                  description: "EXCLUDED ACCOUNT SHOP",
+                  exclusion: "ACCOUNT",
+                  resolvedCategory: "shopping",
+                },
+              },
+              type: "CHECKING",
+            },
+            {
+              currency: "EUR",
+              name: "Livret A",
+              providerAccountId: `livret-${userId}`,
+              transactions: {
+                create: {
+                  amount: 1500,
+                  counterpartyName: "Bank Interest",
+                  currency: "EUR",
+                  date: MAY_FIFTH,
+                  description: "BANK INTEREST",
+                  resolvedCategory: "other-income",
+                },
+              },
+              type: "LIVRET_A",
+            },
+          ],
+        },
+        institutionCountry: "FR",
+        institutionId: "mock-bank",
+        institutionName: "Mock Bank",
+        provider: "mock",
+        providerSessionId: userId,
+        userId,
+      },
+    });
+
+    const summary = await merchantTotals(userId, {
+      from: new Date("2026-05-01T00:00:00.000Z"),
+      limit: 20,
+      to: new Date("2026-05-31T23:59:59.999Z"),
+    });
+
+    expect(summary.merchants).toEqual([
+      { count: 1, name: "Bakery", totalMinor: 2500 },
+      { count: 1, name: "Livret Deposit", totalMinor: 5000 },
+    ]);
   });
 });
