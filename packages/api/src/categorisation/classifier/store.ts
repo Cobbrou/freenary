@@ -74,8 +74,87 @@ const saveClassification = async (
     .catch(Option.none);
 };
 
+export const FAILURE_RETRY_AFTER_MS = 60 * 60 * 1000;
+export const MAX_FAILED_SIGNATURES = 10_000;
+
+interface BoundedFailureMapOptions {
+  maxEntries?: number;
+  now?: () => number;
+  ttlMs?: number;
+}
+
+export class BoundedFailureMap extends Map<string, number> {
+  private readonly maxEntries: number;
+  private readonly now: () => number;
+  private readonly ttlMs: number;
+
+  constructor(options: BoundedFailureMapOptions = {}) {
+    super();
+    this.maxEntries = options.maxEntries ?? MAX_FAILED_SIGNATURES;
+    this.now = options.now ?? Date.now;
+    this.ttlMs = options.ttlMs ?? FAILURE_RETRY_AFTER_MS;
+  }
+
+  private pruneExpired(currentTime: number): void {
+    for (const [entryKey, recordedAt] of super.entries()) {
+      if (currentTime - recordedAt >= this.ttlMs) {
+        super.delete(entryKey);
+      }
+    }
+  }
+
+  private pruneLeadingExpired(currentTime: number): void {
+    for (const [entryKey, recordedAt] of super.entries()) {
+      if (currentTime - recordedAt < this.ttlMs) {
+        break;
+      }
+
+      super.delete(entryKey);
+    }
+  }
+
+  override get(key: string): number | undefined {
+    const recordedAt = super.get(key);
+
+    if (recordedAt === undefined) {
+      return undefined;
+    }
+
+    if (this.now() - recordedAt >= this.ttlMs) {
+      super.delete(key);
+
+      return undefined;
+    }
+
+    return recordedAt;
+  }
+
+  override set(key: string, timestamp: number): this {
+    const currentTime = this.now();
+
+    super.delete(key);
+    this.pruneLeadingExpired(currentTime);
+
+    if (super.size >= this.maxEntries) {
+      this.pruneExpired(currentTime);
+    }
+
+    while (super.size >= this.maxEntries) {
+      const oldest = super.keys().next();
+
+      if (oldest.done) {
+        break;
+      }
+
+      super.delete(oldest.value);
+    }
+
+    return super.set(key, timestamp);
+  }
+}
+
 export const prismaClassificationStore: ClassificationStore = {
-  failedAt: new Map(),
+  failedAt: new BoundedFailureMap(),
   find: findClassification,
   save: saveClassification,
 };
