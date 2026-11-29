@@ -32,7 +32,6 @@ import type { CategoriseInput, TransactionPath } from "./types";
 
 interface TransactionResolution {
   data: {
-    intermediaryName: string | null;
     resolutionConfidence: number | null;
     resolutionStage: string | null;
     resolvedCategory: string;
@@ -65,7 +64,6 @@ const clearResolutions = ({
 const PIPELINE_RESET = {
   category: null,
   exchangeFeeMinor: null,
-  intermediaryName: null,
   isInternalTransfer: false,
   resolutionConfidence: null,
   resolutionStage: null,
@@ -267,7 +265,6 @@ const categoriseUncategorised = async (
     return [
       {
         data: {
-          intermediaryName: categorised.intermediaryName,
           resolutionConfidence: categorised.confidence,
           resolutionStage: categorised.stage,
           resolvedCategory: categorised.category,
