@@ -12,7 +12,7 @@ import { appRouter } from "@freenary/api/routers/index";
 import { auth, requestSession } from "@freenary/auth";
 import { env } from "@freenary/env/server";
 import { readSetupState } from "@freenary/instance-config";
-import { ORPCError, onError } from "@orpc/server";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { SimpleCsrfProtectionHandlerPlugin } from "@orpc/server/plugins";
 import { Effect } from "effect";
@@ -27,19 +27,13 @@ import {
   createCorsAndApiKeyPlugin,
 } from "./cors-guard";
 import { lazySingleton } from "./lazy-singleton";
-
-const SERVER_ERROR_STATUS = 500;
-
-const isCallerRefusal = (error: ORPCError<string, unknown>) =>
-  error.status < SERVER_ERROR_STATUS;
+import { bindRequestLogger, logUnexpectedOrpcError } from "./observability";
 
 const rpcHandler = new RPCHandler(appRouter, {
   interceptors: [
     // eslint-disable-next-line promise/prefer-await-to-callbacks -- oRPC interceptor API uses callback pattern
-    onError((error) => {
-      if (!(error instanceof ORPCError && isCallerRefusal(error))) {
-        console.error(error);
-      }
+    onError((error, options) => {
+      logUnexpectedOrpcError(error, options.context.headers);
     }),
   ],
   plugins: [new SimpleCsrfProtectionHandlerPlugin()],
@@ -59,10 +53,8 @@ const createApiHandler = async () => {
   return new OpenAPIHandler(appRouter, {
     interceptors: [
       // eslint-disable-next-line promise/prefer-await-to-callbacks -- oRPC interceptor API uses callback pattern
-      onError((error) => {
-        if (!(error instanceof ORPCError && isCallerRefusal(error))) {
-          console.error(error);
-        }
+      onError((error, options) => {
+        logUnexpectedOrpcError(error, options.context.headers);
       }),
     ],
     plugins: [
@@ -120,6 +112,8 @@ new Elysia()
   .all(
     "/rpc*",
     async (context) => {
+      bindRequestLogger(context.request.headers, context.log);
+
       const { response } = await rpcHandler.handle(context.request, {
         context: await createContext({ context }),
         prefix: "/rpc",
@@ -140,10 +134,13 @@ new Elysia()
       const { handleAssistantChat } =
         await import("@freenary/api/assistant/handler");
 
-      return handleAssistantChat({
-        log: context.log,
-        request: context.request,
-      });
+      return copyResponseStatusOntoWideEvent(
+        context.set,
+        await handleAssistantChat({
+          log: context.log,
+          request: context.request,
+        })
+      );
     },
     {
       parse: "none",
@@ -175,6 +172,8 @@ new Elysia()
           new Response("unsupported_media_type", { status: 415 })
         );
       }
+
+      bindRequestLogger(context.request.headers, context.log);
 
       const { pathname, search } = new URL(context.request.url);
       const publicRequest = new Request(
