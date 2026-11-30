@@ -8,12 +8,15 @@ import { m } from "@/paraglide/messages.js";
 
 export const HomeToCheckCta = () => {
   const notifications = useQuery(notificationsQueryOptions());
-  const toCheck = notifications.data?.notifications.find(
-    (notification) =>
-      notification.type === "transactions_to_check" && notification.count > 0
-  );
+  let count = 0;
 
-  if (!toCheck) {
+  for (const notification of notifications.data?.notifications ?? []) {
+    if (notification.type === "transactions_to_check") {
+      count += notification.count;
+    }
+  }
+
+  if (count === 0) {
     return null;
   }
 
@@ -24,7 +27,7 @@ export const HomeToCheckCta = () => {
       </span>
       <div className="flex min-w-0 flex-1 basis-48 flex-col">
         <span className="text-sm font-medium">
-          {m.notifications_to_check_title({ count: toCheck.count })}
+          {m.notifications_to_check_title({ count })}
         </span>
         <span className="text-muted-foreground text-xs">
           {m.notifications_to_check_body()}
@@ -32,9 +35,7 @@ export const HomeToCheckCta = () => {
       </div>
       <Button
         className="ms-auto"
-        render={
-          <Link search={{ check: toCheck.id }} to="/budget/transactions" />
-        }
+        render={<Link search={{ check: "all" }} to="/budget/transactions" />}
         size="compact"
         variant="secondary"
       >

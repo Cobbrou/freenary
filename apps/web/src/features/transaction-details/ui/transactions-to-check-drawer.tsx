@@ -12,7 +12,7 @@ import {
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { RiCheckLine, RiCloseLine } from "@remixicon/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { TransactionAmount, transactionTitle } from "@/entities/budget";
@@ -137,17 +137,19 @@ const nextConfirmButton = (
 
 const ToCheckBody = ({
   closeRef,
-  notificationId,
   onEmptied,
 }: {
   closeRef: RefObject<HTMLButtonElement | null>;
-  notificationId: string;
   onEmptied: () => void;
 }) => {
-  const toCheck = useTransactionsToCheck(notificationId);
+  const toCheck = useTransactionsToCheck();
   const listRef = useRef<HTMLUListElement>(null);
   const { query, transactions } = toCheck;
-  const isEmptied = query.isSuccess && transactions.length === 0;
+  const isEmptied =
+    query.isSuccess &&
+    query.isFetchedAfterMount &&
+    !query.isFetching &&
+    transactions.length === 0;
 
   useEffect(() => {
     if (isEmptied) {
@@ -194,7 +196,7 @@ const ToCheckBody = ({
       </DrawerHeader>
       <div className="border-border mx-5 border-t" />
       <ScrollArea className="min-h-0 flex-1" viewportClassName="px-5 pb-4">
-        {query.isPending ? <ToCheckSkeleton /> : null}
+        {query.isFetchedAfterMount ? null : <ToCheckSkeleton />}
         {query.isError ? (
           <div className="flex flex-col items-start gap-2 py-4">
             <p className="text-muted-foreground text-sm">
@@ -230,22 +232,14 @@ const ToCheckBody = ({
 
 export const TransactionsToCheckDrawer = ({
   finalFocus,
-  notificationId,
   onOpenChange,
   open,
 }: {
   finalFocus?: RefObject<HTMLElement | null>;
-  notificationId: string | null;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [shownId, setShownId] = useState(notificationId);
-
-  if (notificationId !== null && notificationId !== shownId) {
-    setShownId(notificationId);
-  }
-
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   return (
@@ -255,13 +249,7 @@ export const TransactionsToCheckDrawer = ({
         finalFocus={finalFocus}
         initialFocus={closeRef}
       >
-        {shownId === null ? null : (
-          <ToCheckBody
-            closeRef={closeRef}
-            notificationId={shownId}
-            onEmptied={close}
-          />
-        )}
+        <ToCheckBody closeRef={closeRef} onEmptied={close} />
       </DrawerContent>
     </Drawer>
   );

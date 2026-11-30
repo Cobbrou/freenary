@@ -18,9 +18,15 @@ const MAX_TO_CHECK = 500;
 
 const notificationInput = z.object({ id: z.string().min(1).max(64) });
 
+const toCheckNotifications = (userId: string) => ({
+  dismissedAt: null,
+  type: NOTIFICATION_TYPES.transactionsToCheck,
+  userId,
+});
+
 const ownedNotification = async (userId: string, id: string) => {
   const notification = await prisma.notification.findFirst({
-    select: { id: true, type: true },
+    select: { id: true },
     where: { id, userId },
   });
 
@@ -89,18 +95,13 @@ const listed = async (userId: string) => {
 };
 
 export const notificationsRouter = {
-  clearTransactionsToCheck: protectedProcedure
-    .input(notificationInput)
-    .handler(async ({ context, input }) => {
-      const userId = context.session.user.id;
+  clearTransactionsToCheck: protectedProcedure.handler(async ({ context }) => {
+    const { count } = await prisma.notification.deleteMany({
+      where: toCheckNotifications(context.session.user.id),
+    });
 
-      await ownedNotification(userId, input.id);
-      await prisma.notification.deleteMany({
-        where: { id: input.id, userId },
-      });
-
-      return { id: input.id };
-    }),
+    return { count };
+  }),
 
   dismiss: protectedProcedure
     .input(notificationInput)
@@ -179,62 +180,54 @@ export const notificationsRouter = {
       return { id: input.id };
     }),
 
-  transactionsToCheck: protectedProcedure
-    .input(notificationInput)
-    .handler(async ({ context, input }) => {
-      const userId = context.session.user.id;
-      const notification = await ownedNotification(userId, input.id);
-
-      if (notification.type !== NOTIFICATION_TYPES.transactionsToCheck) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: "This notification is not about transactions to check",
-        });
-      }
-
-      const transactions = await prisma.transaction.findMany({
-        orderBy: [{ date: "desc" }, { id: "desc" }],
-        select: {
-          account: {
-            select: {
-              connection: { select: { institutionName: true } },
-              customName: true,
-              name: true,
-            },
+  transactionsToCheck: protectedProcedure.handler(async ({ context }) => {
+    const userId = context.session.user.id;
+    const transactions = await prisma.transaction.findMany({
+      orderBy: [{ date: "desc" }, { id: "desc" }],
+      select: {
+        account: {
+          select: {
+            connection: { select: { institutionName: true } },
+            customName: true,
+            name: true,
           },
-          amount: true,
-          category: true,
-          counterpartyName: true,
-          currency: true,
-          date: true,
-          description: true,
-          id: true,
-          normalisedDescriptor: true,
-          resolvedCategory: true,
         },
-        take: MAX_TO_CHECK,
-        where: {
-          ...stillToCheck,
-          account: { connection: { userId } },
-          notifications: { some: { notificationId: input.id } },
+        amount: true,
+        category: true,
+        counterpartyName: true,
+        currency: true,
+        date: true,
+        description: true,
+        id: true,
+        normalisedDescriptor: true,
+        resolvedCategory: true,
+      },
+      take: MAX_TO_CHECK,
+      where: {
+        ...stillToCheck,
+        account: { connection: { userId } },
+        notifications: {
+          some: { notification: toCheckNotifications(userId) },
         },
-      });
+      },
+    });
 
-      return {
-        transactions: transactions.map((t) => ({
-          accountName:
-            t.account.customName ??
-            t.account.name ??
-            t.account.connection.institutionName,
-          amount: t.amount,
-          category: effectiveCategory(t),
-          counterpartyName: t.counterpartyName,
-          currency: t.currency,
-          date: t.date.toISOString(),
-          derivedCategory: pipelineCategory(t),
-          description: t.description,
-          id: t.id,
-          normalisedDescriptor: t.normalisedDescriptor,
-        })),
-      };
-    }),
+    return {
+      transactions: transactions.map((t) => ({
+        accountName:
+          t.account.customName ??
+          t.account.name ??
+          t.account.connection.institutionName,
+        amount: t.amount,
+        category: effectiveCategory(t),
+        counterpartyName: t.counterpartyName,
+        currency: t.currency,
+        date: t.date.toISOString(),
+        derivedCategory: pipelineCategory(t),
+        description: t.description,
+        id: t.id,
+        normalisedDescriptor: t.normalisedDescriptor,
+      })),
+    };
+  }),
 };

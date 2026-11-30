@@ -6,12 +6,10 @@ import { TransactionsToCheckDrawer } from "@/features/transaction-details";
 
 export const SidebarNotifications = () => {
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const [reviewedId, setReviewedId] = useState<string | null>(null);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
 
   const handleOpen = useCallback((notification: NotificationEntry) => {
     if (notification.type === "transactions_to_check") {
-      setReviewedId(notification.id);
       setIsReviewOpen(true);
     }
   }, []);
@@ -21,7 +19,6 @@ export const SidebarNotifications = () => {
       <NotificationCenter onOpen={handleOpen} triggerRef={triggerRef} />
       <TransactionsToCheckDrawer
         finalFocus={triggerRef}
-        notificationId={reviewedId}
         onOpenChange={setIsReviewOpen}
         open={isReviewOpen}
       />
