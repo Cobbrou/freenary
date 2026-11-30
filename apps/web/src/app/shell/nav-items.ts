@@ -1,3 +1,5 @@
+import { linkOptions } from "@tanstack/react-router";
+import type { LinkOptions } from "@tanstack/react-router";
 import {
   Home,
   MessagesSparkle,
@@ -8,6 +10,7 @@ import {
 import type { KubaiIconComponent } from "kubai-icons-react";
 
 import { m } from "@/paraglide/messages.js";
+import { DEFAULT_SETTINGS_SECTION } from "@/shared/config";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
 import type { ChartColorVar } from "@/shared/lib/chart-colors";
 
@@ -88,35 +91,60 @@ export const isCurrentNav = (pathname: string, to: string): boolean =>
     ? pathname === to
     : pathname === to || pathname.startsWith(`${to}/`);
 
+const HOME_LINK = linkOptions({ to: "/" });
+
+export interface NavCrumb {
+  label: string;
+  link?: LinkOptions;
+}
+
 export const navTrailOf = (
   routeId: string | undefined,
   pageTitle: string | undefined
-): string[] => {
+): NavCrumb[] => {
   if (routeId === ACCOUNT_ROUTE_ID) {
-    return [m.nav_home(), m.nav_bank_account()];
+    return [
+      { label: m.nav_home(), link: HOME_LINK },
+      { label: m.nav_bank_account() },
+    ];
   }
 
   if (routeId === ACCOUNT_SETTINGS_ROUTE_ID) {
     return [
-      m.nav_settings(),
-      m.settings_tab_bank_accounts(),
-      pageTitle ?? m.nav_bank_account(),
+      {
+        label: m.nav_settings(),
+        link: linkOptions({
+          search: { section: DEFAULT_SETTINGS_SECTION },
+          to: "/settings",
+        }),
+      },
+      {
+        label: m.settings_tab_bank_accounts(),
+        link: linkOptions({
+          search: { section: "bank-accounts" },
+          to: "/settings",
+        }),
+      },
+      { label: pageTitle ?? m.nav_bank_account() },
     ];
   }
 
   if (routeId === CONVERSATION_ROUTE_ID) {
-    return [m.nav_ask(), pageTitle ?? m.ask_untitled_chat()];
+    return [
+      { label: m.nav_ask(), link: linkOptions({ to: "/ask" }) },
+      { label: pageTitle ?? m.ask_untitled_chat() },
+    ];
   }
 
   if (routeId === DASHBOARD_ROUTE_ID) {
     return pageTitle === undefined
-      ? [m.nav_dashboards()]
-      : [m.nav_dashboards(), pageTitle];
+      ? [{ label: m.nav_dashboards() }]
+      : [{ label: m.nav_dashboards(), link: HOME_LINK }, { label: pageTitle }];
   }
 
   const item = NAV_ITEMS.find(
     (entry) => entry.routeId === routeId || `${entry.routeId}/` === routeId
   );
 
-  return [item ? item.label() : m.nav_home()];
+  return [{ label: item ? item.label() : m.nav_home() }];
 };

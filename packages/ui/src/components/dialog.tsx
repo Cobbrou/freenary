@@ -2,18 +2,31 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@freenary/ui/components/button";
-import { useIcon } from "@freenary/ui/lib/icon-context";
+import { fontWeights } from "@freenary/ui/lib/font-weight";
+import { useIcons } from "@freenary/ui/lib/icon-context";
 import { useUiLabels } from "@freenary/ui/lib/labels";
+import { omit } from "@freenary/ui/lib/omit";
 import { useShape } from "@freenary/ui/lib/shape-context";
-import { useSize, useSizeVariant } from "@freenary/ui/lib/size-context";
-import { spring } from "@freenary/ui/lib/springs";
+import {
+  useSize,
+  useSizeVariant,
+  typeClass,
+} from "@freenary/ui/lib/size-context";
+import { spring, exitFallbackMs } from "@freenary/ui/lib/springs";
 import { surfaceClasses } from "@freenary/ui/lib/surface-classes";
 import { SurfaceProvider, useSurface } from "@freenary/ui/lib/surface-context";
 import { cn } from "@freenary/ui/lib/utils";
 import { motion } from "motion/react";
 import {
+  createContext,
   forwardRef,
   isValidElement,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
   type ButtonHTMLAttributes,
   type ReactElement,
   type ReactNode,
@@ -30,24 +43,76 @@ interface DialogProps {
   children?: ReactNode;
 }
 
+type DialogActions = DialogPrimitive.Root.Actions;
+
+// Base UI unmounts a closing popup once the animations it can detect on the
+// popup element end. It misses the Motion exit spring, which it cuts.
+// A close that calls preventUnmountOnClose() in onOpenChange stays mounted
+// until the content calls actionsRef.unmount(). A close made by setting
+// `open` never reaches onOpenChange, so the root stays open until that close
+// is replayed through actionsRef.close(), which does.
+function usePopupExit(open: boolean, setOpen: (open: boolean) => void) {
+  const actionsRef = useRef<DialogActions | null>(null);
+  const [rootOpen, setRootOpen] = useState(open);
+  if (open && !rootOpen) setRootOpen(true);
+  useLayoutEffect(() => {
+    if (open || !rootOpen) return;
+    // The root fills actionsRef before this effect runs; without it, close
+    // straight away rather than stay open.
+    if (actionsRef.current) actionsRef.current.close();
+    else setRootOpen(false);
+  }, [open, rootOpen]);
+  const onOpenChange = (
+    next: boolean,
+    details: { preventUnmountOnClose: () => void }
+  ) => {
+    if (!next) {
+      details.preventUnmountOnClose();
+      setRootOpen(false);
+    }
+    // A replayed close finds `open` already false: nothing to report.
+    if (next !== open) setOpen(next);
+  };
+  return { actionsRef, rootOpen: open || rootOpen, onOpenChange };
+}
+
+// Lets DialogContent release the held unmount once its exit spring ends.
+const DialogExitContext = createContext<{
+  open: boolean;
+  actionsRef: React.RefObject<DialogActions | null>;
+} | null>(null);
+
 function Dialog({
   children,
-  open,
-  defaultOpen,
+  open: openProp,
+  defaultOpen = false,
   onOpenChange,
   modal,
 }: DialogProps) {
-  // Base UI's Root handles controlled/uncontrolled state internally. We only
-  // narrow the (open, eventDetails) callback to (open) for our public prop.
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = openProp ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+  const {
+    actionsRef,
+    rootOpen,
+    onOpenChange: handleOpenChange,
+  } = usePopupExit(open, setOpen);
+  const exit = useMemo(() => ({ open, actionsRef }), [open, actionsRef]);
+
   return (
-    <DialogPrimitive.Root
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={(next) => onOpenChange?.(next)}
-      modal={modal}
-    >
-      {children}
-    </DialogPrimitive.Root>
+    <DialogExitContext.Provider value={exit}>
+      <DialogPrimitive.Root
+        open={rootOpen}
+        onOpenChange={handleOpenChange}
+        actionsRef={actionsRef}
+        modal={modal}
+      >
+        {children}
+      </DialogPrimitive.Root>
+    </DialogExitContext.Provider>
   );
 }
 
@@ -138,7 +203,8 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     },
     ref
   ) => {
-    const XIcon = useIcon("x");
+    const icons = useIcons();
+    const XIcon = icons.x;
     const labels = useUiLabels();
     const shape = useShape();
     const substrate = useSurface();
@@ -147,31 +213,46 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     // width only, the padding stays put (see /docs/sizes).
     const compact = useSize().variant === "compact";
 
-    // No `if (!open) return null` here — Base UI's `<DialogPrimitive.Popup>`
-    // handles mount/unmount itself, and waits for the framer-motion opacity
-    // tween below to finish (via `element.getAnimations()`) before unmounting.
-    // Returning null early would short-circuit the closing animation.
+    // No `if (!open) return null` here: Base UI's `<DialogPrimitive.Popup>`
+    // handles mount/unmount itself. The close holds the unmount (see
+    // usePopupExit) and the popup's onAnimationComplete releases it once the
+    // exit spring ends. This timeout is the fallback for throttled tabs,
+    // where rAF-driven animation callbacks can stall.
+    const exit = useContext(DialogExitContext);
+    const exitOpen = exit?.open ?? true;
+    const exitActionsRef = exit?.actionsRef;
+    useEffect(() => {
+      if (exitOpen) return;
+      const id = setTimeout(
+        () => exitActionsRef?.current?.unmount(),
+        exitFallbackMs(spring.slow)
+      );
+      return () => clearTimeout(id);
+    }, [exitOpen, exitActionsRef]);
+
     return (
       <DialogPrimitive.Portal container={container ?? undefined}>
         <DialogPrimitive.Backdrop
           render={(backdropProps, state) => {
             const exiting = state.transitionStatus === "ending";
-            const {
-              style: _style,
-              onDrag: _onDrag,
-              onDragStart: _onDragStart,
-              onDragEnd: _onDragEnd,
-              onAnimationStart: _onAnimationStart,
-              onAnimationEnd: _onAnimationEnd,
-              onAnimationIteration: _onAnimationIteration,
-              ...rest
-            } = backdropProps as React.HTMLAttributes<HTMLDivElement>;
+            const rest = omit(
+              backdropProps as React.HTMLAttributes<HTMLDivElement>,
+              [
+                "style",
+                "onDrag",
+                "onDragStart",
+                "onDragEnd",
+                "onAnimationStart",
+                "onAnimationEnd",
+                "onAnimationIteration",
+              ]
+            );
             return (
               <motion.div
                 {...rest}
                 className={cn(
                   container ? "absolute" : "fixed",
-                  "inset-0 z-50 bg-black/40 dark:bg-black/80"
+                  "inset-0 z-[var(--z-overlay,40)] bg-black/40 dark:bg-black/80"
                 )}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: exiting ? 0 : 1 }}
@@ -184,16 +265,16 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
           ref={ref}
           render={(popupProps, state) => {
             const exiting = state.transitionStatus === "ending";
-            const {
-              style: baseStyle,
-              onDrag: _onDrag,
-              onDragStart: _onDragStart,
-              onDragEnd: _onDragEnd,
-              onAnimationStart: _onAnimationStart,
-              onAnimationEnd: _onAnimationEnd,
-              onAnimationIteration: _onAnimationIteration,
-              ...rest
-            } = popupProps as React.HTMLAttributes<HTMLDivElement>;
+            const { style: baseStyle, ...baseProps } =
+              popupProps as React.HTMLAttributes<HTMLDivElement>;
+            const rest = omit(baseProps, [
+              "onDrag",
+              "onDragStart",
+              "onDragEnd",
+              "onAnimationStart",
+              "onAnimationEnd",
+              "onAnimationIteration",
+            ]);
             return (
               <motion.div
                 // Base UI's props first (data attrs, refs, role, etc.)…
@@ -211,7 +292,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                 >)}
                 className={cn(
                   container ? "absolute" : "fixed",
-                  "left-1/2 z-50 w-[calc(100%-2rem)]",
+                  "left-1/2 z-[var(--z-modal,50)] w-[calc(100%-2rem)]",
                   position === "top" ? "top-[12dvh]" : "top-1/2",
                   surfaceClasses(dialogLevel),
                   "p-6 focus:outline-none",
@@ -241,6 +322,9 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
                   y: position === "top" ? 0 : "-50%",
                 }}
                 transition={exiting ? spring.slow.exit : spring.slow}
+                onAnimationComplete={() => {
+                  if (exiting) exitActionsRef?.current?.unmount();
+                }}
               >
                 <SurfaceProvider value={dialogLevel}>
                   {children}
@@ -291,11 +375,11 @@ const DialogTitle = forwardRef<
     <DialogPrimitive.Title
       ref={ref}
       className={cn(
-        compact ? "text-[15px]" : "text-[16px]",
-        "text-foreground leading-tight",
+        typeClass("title", compact ? "compact" : "default"),
+        "text-foreground",
         className
       )}
-      style={{ fontVariationSettings: "'wght' 700" }}
+      style={{ fontVariationSettings: fontWeights.semibold }}
       {...props}
     />
   );
@@ -311,7 +395,7 @@ const DialogDescription = forwardRef<
     <DialogPrimitive.Description
       ref={ref}
       className={cn(
-        compact ? "text-[12px]" : "text-[13px]",
+        typeClass("body", compact ? "compact" : "default"),
         "text-muted-foreground",
         className
       )}

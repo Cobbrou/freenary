@@ -21,12 +21,14 @@ const useIsoLayoutEffect =
 import { Badge } from "@freenary/ui/components/badge";
 import type { BadgeColor } from "@freenary/ui/components/badge";
 import { fontWeights } from "@freenary/ui/lib/font-weight";
-import { useIcon } from "@freenary/ui/lib/icon-context";
+import { useIcons } from "@freenary/ui/lib/icon-context";
 import type { IconName } from "@freenary/ui/lib/icon-context";
+import { omit } from "@freenary/ui/lib/omit";
 import { useShape } from "@freenary/ui/lib/shape-context";
 import {
   SizeProvider,
   useSize,
+  typeClass,
   type SizeVariant,
 } from "@freenary/ui/lib/size-context";
 import { spring } from "@freenary/ui/lib/springs";
@@ -36,13 +38,19 @@ import { cn } from "@freenary/ui/lib/utils";
 //
 // ThinkingSteps and ThinkingStepDetails are both single collapsible sections,
 // built directly on Base UI's Collapsible (Root/Trigger/Panel) with the
-// library's framer-motion springs layered on top.
+// library's Motion springs layered on top.
 
 /** Open state of the nearest ThinkingSteps root, for the header trigger/panel. */
 const ThinkingStepsOpenContext = createContext(false);
+/** Whether the nearest ThinkingSteps root is still running: its header shimmers. */
+const ThinkingStepsRunningContext = createContext(false);
 
 interface TriggerRowProps extends HTMLAttributes<HTMLButtonElement> {
   open: boolean;
+  /** Shimmer the label: the work behind this row is still going. */
+  running?: boolean;
+  /** Muted text after the label: a duration, a count. */
+  meta?: ReactNode;
   children: ReactNode;
 }
 
@@ -52,8 +60,9 @@ interface TriggerRowProps extends HTMLAttributes<HTMLButtonElement> {
  * library's accordion trigger styling.
  */
 const TriggerRow = forwardRef<HTMLButtonElement, TriggerRowProps>(
-  ({ open, children, className, ...props }, ref) => {
-    const ChevronRight = useIcon("chevron-right");
+  ({ open, running = false, meta, children, className, ...props }, ref) => {
+    const icons = useIcons();
+    const ChevronRight = icons["chevron-right"];
     const shape = useShape();
     const sizeClasses = useSize();
     const [isHovered, setIsHovered] = useState(false);
@@ -99,7 +108,8 @@ const TriggerRow = forwardRef<HTMLButtonElement, TriggerRowProps>(
             <span
               className={cn(
                 "col-start-1 row-start-1 transition-[color,font-variation-settings] duration-80",
-                highlighted ? "text-foreground" : "text-muted-foreground"
+                highlighted ? "text-foreground" : "text-muted-foreground",
+                running && "shimmer-text"
               )}
               style={{
                 fontVariationSettings: open
@@ -110,6 +120,17 @@ const TriggerRow = forwardRef<HTMLButtonElement, TriggerRowProps>(
               {children}
             </span>
           </span>
+
+          {meta != null && (
+            <span
+              className={cn(
+                "text-muted-foreground shrink-0 tabular-nums",
+                sizeClasses.text
+              )}
+            >
+              {meta}
+            </span>
+          )}
 
           {/* Chevron — right when collapsed, rotates 90° down when expanded */}
           <motion.span
@@ -139,7 +160,7 @@ interface CollapsePanelProps {
 }
 
 /**
- * Collapsible panel with a framer-motion height + spring animation.
+ * Collapsible panel with a Motion height + spring animation.
  *
  * Base UI's Panel would apply `hidden` the moment a controlled collapsible
  * closes (it can't observe the JS-driven exit animation), which is
@@ -163,7 +184,7 @@ function CollapsePanel({ open, children }: CollapsePanelProps) {
   // Panels open at mount render `initial: "auto"` and receive their first
   // pixel target a commit later; that hand-off must SNAP (duration 0), not
   // spring. Panels that open later spring normally.
-  const needsSnap = useRef(open);
+  const [needsSnap, setNeedsSnap] = useState(open);
 
   const measureRef = useCallback((el: HTMLDivElement | null) => {
     roRef.current?.disconnect();
@@ -187,9 +208,13 @@ function CollapsePanel({ open, children }: CollapsePanelProps) {
     }
   }, [open]);
 
+  // Cleared a frame after the first measured height commits: the hand-off
+  // render keeps the snap, and height changes after it spring.
   useEffect(() => {
-    if (contentHeight !== null) needsSnap.current = false;
-  }, [contentHeight]);
+    if (!needsSnap || contentHeight === null) return;
+    const frame = requestAnimationFrame(() => setNeedsSnap(false));
+    return () => cancelAnimationFrame(frame);
+  }, [needsSnap, contentHeight]);
 
   const [exitComplete, setExitComplete] = useState(!open);
   if (open && exitComplete) {
@@ -202,17 +227,17 @@ function CollapsePanel({ open, children }: CollapsePanelProps) {
     <Collapsible.Panel
       keepMounted
       render={(panelProps) => {
-        const {
-          // Applied too early for our exit animation (see above); we
-          // control the attribute ourselves.
-          hidden: _baseHidden,
-          // Only carries the --collapsible-panel-height/width vars, which
-          // stay 'auto' since Base UI never measures JS-driven animations.
-          style: _baseStyle,
-          ...restPanel
-        } = panelProps as React.HTMLAttributes<HTMLDivElement> & {
-          hidden?: boolean;
-        };
+        const restPanel = omit(
+          panelProps as React.HTMLAttributes<HTMLDivElement>,
+          [
+            // Applied too early for our exit animation (see above); we
+            // control the attribute ourselves.
+            "hidden",
+            // Only carries the --collapsible-panel-height/width vars, which
+            // stay 'auto' since Base UI never measures JS-driven animations.
+            "style",
+          ]
+        );
         return (
           <div {...restPanel} hidden={!open && exitComplete}>
             <motion.div
@@ -221,9 +246,7 @@ function CollapsePanel({ open, children }: CollapsePanelProps) {
               animate={{ height: open ? (contentHeight ?? 0) : 0 }}
               // bounce: 0 — pure height looks better without overshoot.
               transition={
-                needsSnap.current
-                  ? { duration: 0 }
-                  : { ...spring.moderate, bounce: 0 }
+                needsSnap ? { duration: 0 } : { ...spring.moderate, bounce: 0 }
               }
               onAnimationComplete={() => {
                 if (!open) setExitComplete(true);
@@ -233,7 +256,7 @@ function CollapsePanel({ open, children }: CollapsePanelProps) {
                 ref={measureRef}
                 className={cn(
                   "text-muted-foreground px-3 pt-1 pb-3",
-                  compactStep ? "text-[12px]" : "text-[13px]"
+                  typeClass("body", compactStep ? "compact" : "default")
                 )}
               >
                 {children}
@@ -255,6 +278,11 @@ interface ThinkingStepsProps extends HTMLAttributes<HTMLDivElement> {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The work is still going. The header shimmers, and the list is open
+   *  while it runs and closes when it ends, until the reader opens or closes
+   *  it by hand: their choice then holds. Leave undefined for a list that
+   *  only follows `defaultOpen`. */
+  running?: boolean;
   children: ReactNode;
 }
 
@@ -265,6 +293,7 @@ const ThinkingSteps = forwardRef<HTMLDivElement, ThinkingStepsProps>(
       defaultOpen = true,
       open,
       onOpenChange,
+      running,
       children,
       className,
       ...props
@@ -273,8 +302,11 @@ const ThinkingSteps = forwardRef<HTMLDivElement, ThinkingStepsProps>(
   ) => {
     // Always drive Base UI as controlled so the header/panel can read the
     // open state (chevron rotation, framer enter/exit) from context.
-    const [internalOpen, setInternalOpen] = useState(defaultOpen);
-    const isOpen = open ?? internalOpen;
+    // The reader's own toggle, null until they make one. It wins over
+    // `running`, which wins over `defaultOpen`: decided on every render, so
+    // a `running` that only becomes defined later is still followed.
+    const [internalOpen, setInternalOpen] = useState<boolean | null>(null);
+    const isOpen = open ?? internalOpen ?? running ?? defaultOpen;
 
     const root = (
       <Collapsible.Root
@@ -288,7 +320,9 @@ const ThinkingSteps = forwardRef<HTMLDivElement, ThinkingStepsProps>(
         {...props}
       >
         <ThinkingStepsOpenContext.Provider value={isOpen}>
-          {children}
+          <ThinkingStepsRunningContext.Provider value={running ?? false}>
+            {children}
+          </ThinkingStepsRunningContext.Provider>
         </ThinkingStepsOpenContext.Provider>
       </Collapsible.Root>
     );
@@ -303,15 +337,25 @@ ThinkingSteps.displayName = "ThinkingSteps";
 
 interface ThinkingStepsHeaderProps extends HTMLAttributes<HTMLButtonElement> {
   children?: ReactNode;
+  /** Muted text after the label: how long it took, how many steps. */
+  meta?: ReactNode;
 }
 
 const ThinkingStepsHeader = forwardRef<
   HTMLButtonElement,
   ThinkingStepsHeaderProps
->(({ children = "Thinking", className, ...props }, ref) => {
+>(({ children = "Thinking", meta, className, ...props }, ref) => {
   const isOpen = useContext(ThinkingStepsOpenContext);
+  const running = useContext(ThinkingStepsRunningContext);
   return (
-    <TriggerRow ref={ref} open={isOpen} className={className} {...props}>
+    <TriggerRow
+      ref={ref}
+      open={isOpen}
+      running={running}
+      meta={meta}
+      className={className}
+      {...props}
+    >
       {children}
     </TriggerRow>
   );
@@ -341,13 +385,19 @@ ThinkingStepsContent.displayName = "ThinkingStepsContent";
 
 // ─── ThinkingStep ───────────────────────────────────────────────────────────
 
-type StepStatus = "complete" | "active" | "pending";
+type StepStatus = "complete" | "active" | "pending" | "upcoming" | "error";
 
 interface ThinkingStepProps {
   icon?: IconName;
   showIcon?: boolean;
   label: string;
   description?: string;
+  /** Muted text after the label: a duration, a count, a diff stat. */
+  meta?: ReactNode;
+  /** Turns the label into a link that opens in a new tab. Only `http(s)://`
+   *  addresses and paths starting with `/` are linked; any other value
+   *  renders the plain label. */
+  href?: string;
   status?: StepStatus;
   delay?: number;
   isLast?: boolean;
@@ -384,13 +434,16 @@ function ThinkingStep({
   showIcon = true,
   label,
   description,
+  meta,
+  href,
   status = "complete",
   delay = 0.08,
   isLast = false,
   children,
   className,
 }: ThinkingStepProps) {
-  const Icon = useIcon(icon);
+  const icons = useIcons();
+  const Icon = icons[icon];
   const shape = useShape();
   const sizeClasses = useSize();
   const [stepRef, stepHeight] = useStepHeight();
@@ -398,6 +451,28 @@ function ThinkingStep({
   if (status === "pending") return null;
 
   const isActive = status === "active";
+  // A link target often comes from a model or a tool. Only web addresses
+  // and site paths become links; anything else (`javascript:`, `data:`)
+  // renders as the plain label.
+  const safeHref =
+    href && /^(https?:\/\/|\/(?!\/))/i.test(href) ? href : undefined;
+  const isError = status === "error";
+  // Planned, not started: shown, but quiet.
+  const isUpcoming = status === "upcoming";
+  const labelClass = cn(
+    sizeClasses.type.body,
+    isError
+      ? "text-destructive"
+      : isUpcoming
+        ? "text-muted-foreground"
+        : "text-foreground",
+    isActive && "shimmer-text"
+  );
+  const labelStyle = {
+    fontVariationSettings: isUpcoming
+      ? fontWeights.normal
+      : fontWeights.semibold,
+  };
 
   return (
     /* Outer: animates height to create space smoothly */
@@ -424,7 +499,13 @@ function ThinkingStep({
                 <Icon
                   size={sizeClasses.variant === "compact" ? 12 : 14}
                   strokeWidth={1.5}
-                  className="text-muted-foreground"
+                  className={cn(
+                    isError
+                      ? "text-destructive"
+                      : isUpcoming
+                        ? "text-muted-foreground opacity-60"
+                        : "text-muted-foreground"
+                  )}
                 />
               ) : (
                 <div className="flex h-[14px] w-[14px] items-center justify-center">
@@ -438,23 +519,43 @@ function ThinkingStep({
 
           {/* Text content */}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <span
-              className={cn(
-                sizeClasses.text,
-                "text-foreground leading-tight",
-                isActive && "shimmer-text"
+            <span className="flex items-baseline gap-2">
+              {safeHref ? (
+                <a
+                  href={safeHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={cn(
+                    labelClass,
+                    "min-w-0 rounded-sm underline-offset-2 outline-none hover:underline",
+                    "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+                  )}
+                  style={labelStyle}
+                >
+                  {label}
+                  {isActive && "…"}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                <span className={cn(labelClass, "min-w-0")} style={labelStyle}>
+                  {label}
+                  {isActive && "…"}
+                </span>
               )}
-              style={{ fontVariationSettings: fontWeights.medium }}
-            >
-              {label}
-              {isActive && "…"}
+              {meta != null && (
+                <span
+                  className={cn(
+                    sizeClasses.type.body,
+                    "text-muted-foreground shrink-0 tabular-nums"
+                  )}
+                >
+                  {meta}
+                </span>
+              )}
             </span>
             {description && (
               <span
-                className={cn(
-                  sizeClasses.text,
-                  "text-muted-foreground leading-snug"
-                )}
+                className={cn(sizeClasses.type.body, "text-muted-foreground")}
               >
                 {description}
               </span>
@@ -512,8 +613,8 @@ function ThinkingStepDetails({
             <span
               key={i}
               className={cn(
-                "text-muted-foreground leading-snug",
-                compactStep ? "text-[11px]" : "text-[12px]"
+                "text-muted-foreground",
+                typeClass("caption", compactStep ? "compact" : "default")
               )}
             >
               {item}
@@ -611,15 +712,21 @@ function ThinkingStepImage({
         filter: { duration: 0.15, delay },
       }}
     >
+      {/* Screenshots often end in white; an inset neutral hairline keeps the
+          edge visible without changing the measured image or panel height. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- src is any caller URL; next/image needs that host in next.config and only works in Next */}
       <img
         src={src}
         alt={alt}
-        className={cn("w-full max-w-[200px] object-cover", shape.container)}
+        className={cn(
+          "w-full max-w-[200px] object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
+          shape.container
+        )}
       />
       {caption && (
         <span
           className={cn(
-            compact ? "text-[11px]" : "text-[12px]",
+            typeClass("caption", compact ? "compact" : "default"),
             "text-muted-foreground mt-1 block"
           )}
         >

@@ -56,11 +56,12 @@ export const SecurityTwoFactorSection = ({
           </Button>
         )}
         <Switch
-          aria-label={m.settings_2fa_title()}
           checked={isEnabled}
+          className="p-0 [&>span:last-child]:sr-only"
           disabled={!(isEnabled || hasConfirmedPassword)}
-          onCheckedChange={(next) => {
-            if (next) {
+          label={m.settings_2fa_title()}
+          onToggle={() => {
+            if (!isEnabled) {
               setPurpose("enable");
               setIsDialogOpen(true);
 

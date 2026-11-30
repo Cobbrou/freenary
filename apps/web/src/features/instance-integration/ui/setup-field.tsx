@@ -73,16 +73,12 @@ export const SetupField = ({
 
   if (descriptor.kind === "toggle") {
     return (
-      <Field orientation="horizontal">
-        <FieldLabel htmlFor={inputId}>{fieldLabel(descriptor.key)}</FieldLabel>
-        <Switch
-          checked={held === TRUE}
-          id={inputId}
-          onCheckedChange={(checked) =>
-            onChange(descriptor.key, checked ? TRUE : FALSE)
-          }
-        />
-      </Field>
+      <Switch
+        checked={held === TRUE}
+        className="px-0"
+        label={fieldLabel(descriptor.key)}
+        onToggle={() => onChange(descriptor.key, held === TRUE ? FALSE : TRUE)}
+      />
     );
   }
 

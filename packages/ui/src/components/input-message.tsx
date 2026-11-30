@@ -3,18 +3,21 @@
 import { Button } from "@freenary/ui/components/button";
 import { FileThumbnail } from "@freenary/ui/components/file-thumbnail";
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
-import { Tooltip } from "@freenary/ui/components/tooltip";
+import { Tooltip, TooltipGroup } from "@freenary/ui/components/tooltip";
 import {
   useFluidHover,
   useRegisterFluidHoverItem,
 } from "@freenary/ui/hooks/use-fluid-hover";
 import { fontWeights } from "@freenary/ui/lib/font-weight";
-import { useIcon } from "@freenary/ui/lib/icon-context";
+import { useIcons } from "@freenary/ui/lib/icon-context";
+import { KeyCap } from "@freenary/ui/lib/key-cap";
 import { useUiLabels } from "@freenary/ui/lib/labels";
-import { useShape } from "@freenary/ui/lib/shape-context";
+import { omit } from "@freenary/ui/lib/omit";
+import { nestedRadius, useShape } from "@freenary/ui/lib/shape-context";
 import {
   SizeProvider,
   useSize,
+  fieldTouchClass,
   type SizeVariant,
 } from "@freenary/ui/lib/size-context";
 import { spring } from "@freenary/ui/lib/springs";
@@ -101,6 +104,12 @@ function useIsTouch() {
 
 const DEFAULT_ACCEPT = "image/png,image/jpeg,application/pdf";
 
+// Queue item keys. A counter with a time prefix is unique within a page and,
+// unlike the Web Crypto UUID helper, also works on plain-HTTP origins.
+let queuedMessageCount = 0;
+const nextQueuedId = () =>
+  `q-${Date.now().toString(36)}-${(queuedMessageCount++).toString(36)}`;
+
 interface InputMessageSlotContext {
   /** Opens the native file picker via the hidden `<input type="file">`.
    *  Pass `acceptOverride` (e.g. `"image/*"`) to scope the picker to a
@@ -113,6 +122,19 @@ interface InputMessageSlotContext {
 type InputMessageSlot =
   | ReactNode
   | ((ctx: InputMessageSlotContext) => ReactNode);
+
+/** Renders a slot. A function slot is called here, in its own component,
+ *  so InputMessage's render never hands consumer code the context's
+ *  ref-reading callbacks (openFilePicker) mid-render. */
+function InputMessageSlotContent({
+  slot,
+  ctx,
+}: {
+  slot: InputMessageSlot;
+  ctx: InputMessageSlotContext;
+}) {
+  return <>{typeof slot === "function" ? slot(ctx) : slot}</>;
+}
 
 /** A message held in the queue while the assistant is responding. Carries the
  *  trimmed text plus a snapshot of the files attached when it was queued, so
@@ -179,11 +201,16 @@ interface InputMessageProps extends Omit<
     TextareaHTMLAttributes<HTMLTextAreaElement>,
     "value" | "onChange" | "onKeyDown" | "disabled" | "placeholder"
   >;
-  /** Assistant response state. When `"streaming"`, the send button becomes a
-   *  Stop control (empty draft) or a Queue action (non-empty draft); on the
-   *  `streaming → idle` edge the next queued message auto-dispatches via `onSend`.
-   *  Leave undefined to keep the legacy send-immediately behavior. */
-  status?: "idle" | "streaming";
+  /** Assistant response state. While it is busy (`"streaming"`, or
+   *  `"submitted"`: sent, nothing back yet), the send button becomes a Stop
+   *  control (empty draft) or a Queue action (non-empty draft); when it goes
+   *  back to `"idle"` or `"ready"` the next queued message auto-dispatches via
+   *  `onSend`. `"error"` is not busy and holds the queue: a failed reply never
+   *  sends the next message by itself. Clearing the error (back to `"idle"`
+   *  or `"ready"`) releases it, so queued messages still go out in order. The 4 values of the AI SDK's `useChat`
+   *  status pass straight through. Leave undefined to keep the legacy
+   *  send-immediately behavior. */
+  status?: "idle" | "streaming" | "submitted" | "ready" | "error";
   /** Fired when the Stop control is pressed (streaming, empty draft). The
    *  consumer should halt the current response and flip `status` to `"idle"`,
    *  which immediately dispatches the next queued message. */
@@ -219,10 +246,21 @@ interface FilePreviewTileProps {
   file: File;
   onRemove: () => void;
   size: number;
+  isTouch: boolean;
 }
 
-function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
-  const XIcon = useIcon("x");
+function FilePreviewTile({
+  file,
+  onRemove,
+  size,
+  isTouch,
+}: FilePreviewTileProps) {
+  const icons = useIcons();
+  const XIcon = icons.x;
+  const shape = useShape();
+  // The tile sits 8px inside the composer's container edge. Derive its curve
+  // from that actual inset instead of reusing the popup-specific 4px pair.
+  const radius = nestedRadius(shape.containerRadius, 8);
   const labels = useUiLabels();
 
   return (
@@ -240,7 +278,7 @@ function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
       // a preview tile doesn't look like it'll land in the textarea.
       className="group/tile relative shrink-0 cursor-default"
     >
-      <FileThumbnail file={file} size={size} />
+      <FileThumbnail file={file} size={size} radius={radius} />
       <Tooltip content={labels.remove} side="top">
         <button
           type="button"
@@ -253,7 +291,18 @@ function FilePreviewTile({ file, onRemove, size }: FilePreviewTileProps) {
           // of theme — the close badge needs to read as a "delete affordance"
           // over arbitrary image/PDF content, so it sits at a fixed contrast
           // instead of flipping with the surrounding surface.
-          className="absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-neutral-900 text-white opacity-0 transition-opacity duration-80 outline-none group-hover/tile:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+          className={cn(
+            "absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-neutral-900 text-white transition-opacity duration-80 outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+            // The 20px badge takes taps across a 32px square (a pseudo-element
+            // that stays inside the tile's corner).
+            "before:absolute before:-inset-1.5",
+            // Hover devices reveal × on tile-hover; touch has no hover, so keep
+            // it persistently visible there. While hidden it must not take
+            // taps meant for the thumbnail.
+            isTouch
+              ? "opacity-100"
+              : "pointer-events-none opacity-0 group-hover/tile:pointer-events-auto group-hover/tile:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
+          )}
         >
           <XIcon size={12} strokeWidth={2.5} />
         </button>
@@ -288,8 +337,9 @@ function QueuedRow({
   onRemove,
   onMove,
 }: QueuedRowProps) {
-  const XIcon = useIcon("x");
-  const ImageIcon = useIcon("image");
+  const icons = useIcons();
+  const XIcon = icons.x;
+  const ImageIcon = icons.image;
   const compactStep = useSize().variant === "compact";
   const labels = useUiLabels();
   const fileCount = item.files.length;
@@ -329,8 +379,10 @@ function QueuedRow({
         // Fixed height (was py-1.5 around a 19.5px line box ≈ 31.5px) so the
         // text-box trim on the label doesn't shrink the row.
         "group/qrow bg-muted flex items-center gap-2 rounded-lg",
-        compactStep ? "h-7 px-2 text-[12px]" : "h-8 px-2.5 text-[13px]",
-        "text-foreground/85 outline-none select-none",
+        compactStep
+          ? "h-7 px-2 text-[length:var(--fs-body-compact,12px)] leading-[var(--lh-body-compact,18px)]"
+          : "h-8 px-2.5 text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)]",
+        "text-foreground outline-none select-none",
         "cursor-grab active:cursor-grabbing",
         "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
       )}
@@ -359,8 +411,10 @@ function QueuedRow({
           }}
           aria-label={`Remove queued message: ${label}`}
           className={cn(
-            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
+            "relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
             "text-muted-foreground hover:text-foreground hover:bg-hover",
+            // A 32px target that stays inside the row's padding.
+            "before:absolute before:-inset-1.5",
             // Hover devices reveal × on row-hover; touch has no hover, so keep
             // it persistently visible there.
             isTouch
@@ -404,8 +458,9 @@ function SuggestionRow({
   registerItem,
   onSelect,
 }: SuggestionRowProps) {
-  const EnterIcon = useIcon("corner-down-left");
-  const ArrowDownIcon = useIcon("arrow-down");
+  const icons = useIcons();
+  const EnterIcon = icons["corner-down-left"];
+  const ArrowDownIcon = icons["arrow-down"];
   const compactStep = useSize().variant === "compact";
   const ref = useRef<HTMLDivElement>(null);
 
@@ -423,7 +478,9 @@ function SuggestionRow({
         // Text size mirrors the composer's textarea/placeholder (the rows
         // read as prompt candidates, not metadata); heights follow the
         // QueuedRow step ladder.
-        compactStep ? "h-7 px-2 text-[13px]" : "h-8 px-2.5 text-[14px]",
+        compactStep
+          ? "h-7 px-2 text-[length:var(--fs-subtitle-compact,13px)] leading-[var(--lh-subtitle-compact,18px)]"
+          : "h-8 px-2.5 text-[length:var(--fs-subtitle,14px)] leading-[var(--lh-subtitle,20px)]",
         "text-muted-foreground transition-colors duration-80",
         active && "text-foreground"
       )}
@@ -440,7 +497,7 @@ function SuggestionRow({
       {!active && keyHint ? (
         <ArrowDownIcon
           size={13}
-          className="text-muted-foreground/70 shrink-0 transition-opacity duration-80"
+          className="text-muted-foreground shrink-0 transition-opacity duration-80"
         />
       ) : (
         <EnterIcon
@@ -497,7 +554,8 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     const labels = useUiLabels();
     const shape = useShape();
     const compactStep = useSize(size).variant === "compact";
-    const ArrowUpIcon = useIcon("arrow-up");
+    const icons = useIcons();
+    const ArrowUpIcon = icons["arrow-up"];
     const reduceMotion = useReducedMotion() ?? false;
     const isTouch = useIsTouch();
 
@@ -508,13 +566,14 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     const [hovered, setHovered] = useState(false);
 
     // Split out onFocus/onBlur so the rest-spread onto the textarea can't
-    // clobber the composed handlers below.
+    // clobber the composed handlers below, and className so it merges with
+    // the field's own classes instead of replacing them.
     const {
-      onFocus: _textareaOnFocus,
-      onBlur: _textareaOnBlur,
       "aria-describedby": textareaDescribedBy,
-      ...restTextareaProps
+      className: textareaClassName,
+      ...textareaRest
     } = textareaProps ?? {};
+    const restTextareaProps = omit(textareaRest, ["onFocus", "onBlur"]);
 
     const filesArr = useMemo(() => files ?? [], [files]);
     const supportsFiles = onFilesChange !== undefined;
@@ -526,9 +585,12 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     // latest value even if a handler closure is stale (e.g. two submits land
     // before the controlled `queue` prop round-trips back).
     const queueRef = useRef(queueArr);
-    queueRef.current = queueArr;
+    useIsoLayoutEffect(() => {
+      queueRef.current = queueArr;
+    });
     const supportsQueue = status !== undefined && onQueueChange !== undefined;
-    const streaming = status === "streaming";
+    // Busy: a reply is on its way or arriving.
+    const streaming = status === "streaming" || status === "submitted";
     const [liveMsg, setLiveMsg] = useState("");
 
     // Sent-message history navigation (readline-style). `historyIndex` is null
@@ -650,7 +712,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     // `shadow-surface-2` supplies the resting edge.
     const EDGE_DROP = "0 1px 1px -0.5px var(--shadow-color)";
     const edgeShadow = dragOver
-      ? `0 0 0 1px #6B97FF, ${EDGE_DROP}`
+      ? `0 0 0 1px var(--fluid-accent, #6B97FF), ${EDGE_DROP}`
       : focusVisible
         ? `0 0 0 1px color-mix(in oklab, var(--foreground) 20%, transparent), ${EDGE_DROP}`
         : hovered && clickToFocus && !disabled
@@ -665,7 +727,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
       // then clear the composer and keep focus.
       if (streaming && supportsQueue) {
         const item: QueuedMessage = {
-          id: crypto.randomUUID(),
+          id: nextQueuedId(),
           text: trimmed,
           files: filesArr,
         };
@@ -695,12 +757,20 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
     // finished on its own or the user pressed Stop), fire the head of the
     // queue and drop it. The consumer is expected to set status back to
     // "streaming" inside onSend, which re-arms this for the next item.
+    const prevBusyRef = useRef(streaming);
     const prevStatusRef = useRef(status);
     useEffect(() => {
-      const prev = prevStatusRef.current;
+      const wasBusy = prevBusyRef.current;
+      const wasError = prevStatusRef.current === "error";
+      prevBusyRef.current = streaming;
       prevStatusRef.current = status;
       if (!supportsQueue) return;
-      if (prev === "streaming" && status === "idle" && queueArr.length > 0) {
+      // Released when a reply ends, and when an error is cleared: otherwise
+      // the queue stayed parked after an error and the next typed message
+      // went out ahead of the older queued ones.
+      const released =
+        !streaming && status !== "error" && (wasBusy || wasError);
+      if (released && queueArr.length > 0) {
         const [next, ...rest] = queueArr;
         onQueueChange?.(rest);
         onSend?.(next.text, next.files, { queuedId: next.id });
@@ -708,7 +778,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
           `Message sent.${rest.length ? ` ${rest.length} still queued.` : ""}`
         );
       }
-    }, [status, supportsQueue, queueArr, onQueueChange, onSend]);
+    }, [status, streaming, supportsQueue, queueArr, onQueueChange, onSend]);
 
     // ── Queue item actions ────────────────────────────────────────────
     const editQueued = useCallback(
@@ -938,7 +1008,10 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
 
     const matchesAccept = useCallback(
       (file: File) =>
+        // An empty accept, like the native attribute, takes any file.
+        acceptTokens.length === 0 ||
         acceptTokens.some((token) => {
+          if (token === "*/*") return true;
           if (token.endsWith("/*"))
             return file.type.startsWith(token.slice(0, -1));
           if (token.startsWith("."))
@@ -1006,10 +1079,12 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
       () => ({ openFilePicker, files: filesArr }),
       [openFilePicker, filesArr]
     );
-    const leftContent =
-      typeof leftSlot === "function" ? leftSlot(slotCtx) : leftSlot;
-    const rightContent =
-      typeof rightSlot === "function" ? rightSlot(slotCtx) : rightSlot;
+    const leftContent = (
+      <InputMessageSlotContent slot={leftSlot} ctx={slotCtx} />
+    );
+    const rightContent = (
+      <InputMessageSlotContent slot={rightSlot} ctx={slotCtx} />
+    );
 
     // ── Drag-and-drop ────────────────────────────────────────────────
     const handleDragOver = useCallback(
@@ -1107,16 +1182,20 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
                 className="overflow-hidden"
               >
                 <div ref={filesRegionRef} className="flex flex-wrap gap-2 pb-1">
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {filesArr.map((file, i) => (
-                      <FilePreviewTile
-                        key={`${file.name}-${file.size}-${file.lastModified}`}
-                        file={file}
-                        onRemove={() => removeFile(i)}
-                        size={filePreviewSize}
-                      />
-                    ))}
-                  </AnimatePresence>
+                  {/* One "Remove" bubble glides from tile to tile. */}
+                  <TooltipGroup>
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {filesArr.map((file, i) => (
+                        <FilePreviewTile
+                          key={`${file.name}-${file.size}-${file.lastModified}`}
+                          file={file}
+                          onRemove={() => removeFile(i)}
+                          size={filePreviewSize}
+                          isTouch={isTouch}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </TooltipGroup>
                 </div>
               </motion.div>
             )}
@@ -1215,8 +1294,10 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
                 "w-full resize-none rounded-none bg-transparent outline-none",
                 "text-foreground placeholder:text-muted-foreground",
                 compactStep
-                  ? "px-1.5 py-1.5 text-[13px] leading-[18px]"
-                  : "px-2 py-2 text-[14px] leading-5"
+                  ? "px-1.5 py-1.5 text-[length:var(--fs-subtitle-compact,13px)] leading-[var(--lh-subtitle-compact,18px)]"
+                  : "px-2 py-2 text-[length:var(--fs-subtitle,14px)] leading-[var(--lh-subtitle,20px)]",
+                fieldTouchClass,
+                textareaClassName
               )}
               style={{ fontVariationSettings: fontWeights.normal }}
               {...restTextareaProps}
@@ -1231,10 +1312,11 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
                 className={cn(
                   "text-muted-foreground pointer-events-none absolute inset-0 overflow-hidden",
                   // Mirror the textarea's step typography exactly so the ghost
-                  // sits where typed text will.
+                  // sits where typed text will, 16px touch size included.
                   compactStep
-                    ? "px-1.5 py-1.5 text-[13px] leading-[18px]"
-                    : "px-2 py-2 text-[14px] leading-5"
+                    ? "px-1.5 py-1.5 text-[length:var(--fs-subtitle-compact,13px)] leading-[var(--lh-subtitle-compact,18px)]"
+                    : "px-2 py-2 text-[length:var(--fs-subtitle,14px)] leading-[var(--lh-subtitle,20px)]",
+                  fieldTouchClass
                 )}
                 style={{ fontVariationSettings: fontWeights.normal }}
               >
@@ -1246,14 +1328,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
                   <span className="min-w-0 truncate">
                     {placeholderSuggestion}
                   </span>
-                  <kbd
-                    className={cn(
-                      "border-border bg-background text-muted-foreground inline-flex shrink-0 -translate-y-px items-center rounded-[5px] border px-1 font-sans",
-                      compactStep ? "h-4 text-[10px]" : "h-[18px] text-[11px]"
-                    )}
-                  >
-                    Tab
-                  </kbd>
+                  <KeyCap className="-translate-y-px">Tab</KeyCap>
                 </span>
               </div>
             )}
@@ -1272,7 +1347,7 @@ const InputMessage = forwardRef<HTMLDivElement, InputMessageProps>(
               // Buttons), so the compact step scales any button in the row —
               // send button included — down to 24px via a scoped override.
               compactStep
-                ? "gap-1.5 [&_button]:h-6 [&_button]:text-[11px] [&_button.w-7]:w-6"
+                ? "gap-1.5 [&_button]:h-6 [&_button]:text-[length:var(--fs-caption-compact,11px)] [&_button]:leading-[var(--lh-caption-compact,14px)] [&_button.w-7]:w-6"
                 : "gap-2"
             )}
           >

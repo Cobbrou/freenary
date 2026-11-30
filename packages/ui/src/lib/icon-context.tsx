@@ -1,5 +1,19 @@
 "use client";
 
+// ---------------------------------------------------------------------------
+// Components never import an icon directly: they look one up by the role it
+// plays (`useIcons()["chevron-down"]`). That keeps the icon set swappable in
+// one place, so an app on another library wraps its tree in IconProvider and
+// every component follows. Lucide is the default and the only icon library
+// this file depends on.
+//
+// Components read from the map rather than calling `useIcon(name)`: React
+// Compiler's lint (`react-hooks/static-components`, on in a fresh Next app)
+// takes a component returned by a hook call for one created during render,
+// and flags rendering it. A property read from the map is the same lookup
+// without the false alarm.
+// ---------------------------------------------------------------------------
+
 import {
   ChevronRight,
   ChevronDown,
@@ -12,6 +26,7 @@ import {
   Moon,
   RectangleHorizontal,
   Circle,
+  Square,
   SquareLibrary,
   Clock,
   Star,
@@ -60,6 +75,14 @@ import {
   Folder,
   Info,
   SlidersHorizontal,
+  CircleAlert,
+  File,
+  Minus,
+  Maximize2,
+  Minimize2,
+  GripVertical,
+  Tag,
+  ListFilter,
 } from "lucide-react";
 import {
   createContext,
@@ -69,6 +92,10 @@ import {
   type ReactNode,
 } from "react";
 
+// The whole contract an icon has to meet. Components pass `strokeWidth` and
+// also animate stroke width through `className` (1.5 → 2 on hover is a
+// common cue), so an icon from another library should forward both to its
+// `<svg>`. A filled icon set ignores them and simply loses that cue.
 export interface IconComponentProps {
   size?: number;
   strokeWidth?: number;
@@ -77,6 +104,9 @@ export interface IconComponentProps {
 
 export type IconComponent = ComponentType<IconComponentProps>;
 
+// Names describe the role, not the glyph, so a library whose icon is called
+// something else still fills the same slot (`more-horizontal` is Lucide's
+// Ellipsis).
 export type IconName =
   | "chevron-right"
   | "chevron-down"
@@ -89,6 +119,7 @@ export type IconName =
   | "moon"
   | "rectangle-horizontal"
   | "circle"
+  | "square"
   | "square-library"
   | "clock"
   | "star"
@@ -135,8 +166,16 @@ export type IconName =
   | "more-vertical"
   | "calendar"
   | "folder"
+  | "sliders-horizontal"
   | "info"
-  | "sliders-horizontal";
+  | "circle-alert"
+  | "file"
+  | "minus"
+  | "maximize"
+  | "minimize"
+  | "grip-vertical"
+  | "tag"
+  | "filter";
 
 export const defaultIcons: Record<IconName, IconComponent> = {
   "chevron-right": ChevronRight,
@@ -151,6 +190,7 @@ export const defaultIcons: Record<IconName, IconComponent> = {
   moon: Moon,
   "rectangle-horizontal": RectangleHorizontal,
   circle: Circle,
+  square: Square,
   "square-library": SquareLibrary,
   clock: Clock,
   star: Star,
@@ -198,13 +238,25 @@ export const defaultIcons: Record<IconName, IconComponent> = {
   folder: Folder,
   info: Info,
   "sliders-horizontal": SlidersHorizontal,
+  "circle-alert": CircleAlert,
+  file: File,
+  minus: Minus,
+  maximize: Maximize2,
+  minimize: Minimize2,
+  "grip-vertical": GripVertical,
+  tag: Tag,
+  filter: ListFilter,
 };
 
 const IconContext = createContext<Record<IconName, IconComponent> | null>(null);
 
 /**
  * Returns a single icon component for the given name.
- * Falls back to the default (Lucide) set if no provider is present.
+ * Falls back to the default (Lucide) set if no provider is present, so a
+ * component works on its own before any IconProvider is set up.
+ *
+ * Fine for passing an icon on as a prop. To render it as `<Icon />`, take it
+ * from `useIcons()` instead (see the note at the top of this file).
  */
 function useIcon(name: IconName): IconComponent {
   const icons = useContext(IconContext);
@@ -222,7 +274,11 @@ function useIcons(): Record<IconName, IconComponent> {
 
 /**
  * Swap some or all icons for components from another library.
- * Names left out of `icons` keep their default (Lucide) component.
+ * Names left out of `icons` keep their default (Lucide) component, so a
+ * partial map never leaves a component without an icon.
+ *
+ * Pass a stable `icons` object (module scope or memoized): an inline object
+ * is new on every render and re-renders every component that reads an icon.
  */
 function IconProvider({
   children,

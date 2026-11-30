@@ -1,9 +1,9 @@
 import {
   Breadcrumb,
   BreadcrumbItem,
+  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
-  BreadcrumbSeparator,
 } from "@freenary/ui/components/breadcrumb";
 import { Separator } from "@freenary/ui/components/separator";
 import {
@@ -13,8 +13,7 @@ import {
 } from "@freenary/ui/components/sidebar";
 import { TooltipProvider } from "@freenary/ui/components/tooltip";
 import { cn } from "@freenary/ui/lib/utils";
-import { Outlet } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { Link, Outlet } from "@tanstack/react-router";
 
 import { AuthGate } from "@/features/auth-gate";
 
@@ -49,27 +48,19 @@ export const AuthLayout = () => {
               />
               <Breadcrumb>
                 <BreadcrumbList>
-                  {trail.map((title, depth) => {
-                    const isCurrentPage = depth === trail.length - 1;
-
-                    return (
-                      <Fragment key={`${depth}-${title}`}>
-                        {depth > 0 && <BreadcrumbSeparator />}
-                        <BreadcrumbItem>
-                          {isCurrentPage ? (
-                            <BreadcrumbPage
-                              className="max-w-64 truncate"
-                              title={title}
-                            >
-                              {title}
-                            </BreadcrumbPage>
-                          ) : (
-                            title
-                          )}
-                        </BreadcrumbItem>
-                      </Fragment>
-                    );
-                  })}
+                  {trail.map(({ label, link }, depth) => (
+                    <BreadcrumbItem key={`${depth}-${label}`}>
+                      {link === undefined ? (
+                        <BreadcrumbPage className="max-w-64">
+                          {label}
+                        </BreadcrumbPage>
+                      ) : (
+                        <BreadcrumbLink render={<Link {...link} />}>
+                          {label}
+                        </BreadcrumbLink>
+                      )}
+                    </BreadcrumbItem>
+                  ))}
                 </BreadcrumbList>
               </Breadcrumb>
             </header>

@@ -17,13 +17,16 @@ import {
   useRegisterFluidHoverItem,
   type UseFluidHoverReturn,
 } from "@freenary/ui/hooks/use-fluid-hover";
-import { useIcon, type IconComponent } from "@freenary/ui/lib/icon-context";
+import { useIcons, type IconComponent } from "@freenary/ui/lib/icon-context";
+import { KeyCaps } from "@freenary/ui/lib/key-cap";
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import { isDisabledRow } from "@freenary/ui/lib/popup";
-import { shapeMap } from "@freenary/ui/lib/shape-context";
+import { usePopupShape } from "@freenary/ui/lib/shape-context";
 import {
   SizeProvider,
   useSize,
+  typeClass,
+  fieldTouchClass,
   type SizeVariant,
 } from "@freenary/ui/lib/size-context";
 import { spring } from "@freenary/ui/lib/springs";
@@ -76,8 +79,11 @@ export interface CommandMenuItemData {
   /** Unique id. Doubles as the row's key and `aria-activedescendant` target. */
   value: string;
   label: string;
-  /** Secondary text after the label: the label's size, one contrast step
-   *  lower. */
+  /** What the footer names Enter while the row is highlighted, e.g. "Open
+   *  Showcase" for a row labelled "Showcase". Defaults to the label. */
+  action?: string;
+  /** Secondary text after the label: the label's size, in the muted
+   *  color. */
   description?: string;
   icon?: IconComponent;
   /** Keys shown at the row's trailing edge, e.g. `"mod+p"` or `"⌘⇧P"`.
@@ -89,6 +95,9 @@ export interface CommandMenuItemData {
    *  item appears in; ungrouped items form an unlabelled section. */
   group?: string;
   disabled?: boolean;
+  /** An action that destroys something (Delete): the row reads in the
+   *  destructive color. */
+  destructive?: boolean;
   /** Runs when the row is picked, before the root's `onSelect`. */
   onSelect?: () => void;
 }
@@ -101,12 +110,6 @@ interface CommandMenuSection {
   /** Flat index of the section's first row. */
   start: number;
 }
-
-// The list keeps the smaller "rounded" radii whatever the rest of the UI is
-// shaped, like every popup list: pill rows inside a square panel distort the
-// concentric fit of the hover fill. The dialog shell follows the global
-// shape through DialogContent.
-const listShape = shapeMap.rounded;
 
 // ---------------------------------------------------------------------------
 // Shortcuts — one string syntax for both the trigger combo and the caps a row
@@ -194,10 +197,11 @@ export function parseShortcut(shortcut: string): ParsedShortcut {
 }
 
 /** Whether a keydown is the parsed combo. The physical key (`code`) stands
- *  in only when `key` is not a Latin letter or digit: ⌥ combos on a Mac
- *  (where `key` becomes a symbol) and non-Latin layouts (Cyrillic, Greek).
- *  A Latin letter is taken at face value, so on Dvorak or AZERTY the key
- *  that types "t" is never read as the physical K. */
+ *  in when `key` is not a Latin letter or digit — non-Latin layouts
+ *  (Cyrillic, Greek) — or whenever ⌥ is held, since a Mac ⌥ combo usually
+ *  turns `key` into a symbol but not on every layout. Without ⌥ a Latin
+ *  letter is taken at face value, so on Dvorak or AZERTY the key that types
+ *  "t" is never read as the physical K. */
 export function matchesShortcut(
   e: Pick<
     KeyboardEvent,
@@ -283,16 +287,35 @@ export function isMacPlatform(): boolean {
 }
 
 // The platform never changes, so it is read once and served as a store
-// snapshot: the server (and hydration) draw ⌘, other platforms swap to
-// words in the render that follows, with no state or effect per cap.
+// snapshot. The server can't see navigator: it (and hydration) draws what
+// CommandMenuPlatform says, ⌘ when nothing does, and a wrong guess swaps in
+// the render that follows, with no state or effect per cap.
 let macPlatform: boolean | null = null;
 const readMac = () => (macPlatform ??= isMacPlatform());
-const serverMac = () => true;
 const subscribeNever = () => () => {};
+
+const PlatformContext = createContext<boolean | null>(null);
+
+/** Tells the server render which glyphs to draw, so caps paint as ⌘ or Ctrl
+ *  from the first frame instead of swapping (and changing width) after
+ *  hydration. Derive `mac` from the request's `Sec-CH-UA-Platform` or
+ *  User-Agent header. */
+export function CommandMenuPlatform({
+  mac,
+  children,
+}: {
+  mac: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <PlatformContext.Provider value={mac}>{children}</PlatformContext.Provider>
+  );
+}
 
 /** Whether to draw ⌘ and ⌥ rather than Ctrl and Alt. */
 export function useIsMac(): boolean {
-  return useSyncExternalStore(subscribeNever, readMac, serverMac);
+  const serverMac = useContext(PlatformContext) ?? true;
+  return useSyncExternalStore(subscribeNever, readMac, () => serverMac);
 }
 
 // Layout effects have no server counterpart; on the server they are no-ops.
@@ -537,7 +560,8 @@ const CommandMenu = forwardRef<HTMLDivElement, CommandMenuProps>(
     // What the rows ARE, not the array's identity: an inline `items` literal
     // re-runs the memos every render, and only a real change may reset the
     // highlight.
-    const rowsKey = rows.map((row) => row.value).join(" ");
+    // Joined on a NUL so values with spaces cannot collide.
+    const rowsKey = rows.map((row) => row.value).join("\u0000");
 
     // The highlight lives in the fluid hover hook. It is created here, at the
     // root, so the input can drive it; the list attaches `listRef` as its
@@ -641,7 +665,9 @@ const CommandMenu = forwardRef<HTMLDivElement, CommandMenuProps>(
     // The first enabled row is highlighted whenever the row set changes, so
     // Enter always has a target and it follows the query as it filters.
     const rowsRef = useRef(rows);
-    rowsRef.current = rows;
+    useIsoLayoutEffect(() => {
+      rowsRef.current = rows;
+    });
     useEffect(() => {
       const first = rowsRef.current.findIndex((row) => !row.disabled);
       setActiveIndex(first === -1 ? null : first);
@@ -674,7 +700,9 @@ const CommandMenu = forwardRef<HTMLDivElement, CommandMenuProps>(
     );
 
     const onSelectRef = useRef(onSelect);
-    onSelectRef.current = onSelect;
+    useIsoLayoutEffect(() => {
+      onSelectRef.current = onSelect;
+    });
     const select = useCallback(
       (item: CommandMenuItemData) => {
         if (item.disabled) return;
@@ -801,7 +829,8 @@ const CommandMenuInput = forwardRef<HTMLInputElement, CommandMenuInputProps>(
     },
     ref
   ) => {
-    const SearchIcon = useIcon("search");
+    const icons = useIcons();
+    const SearchIcon = icons.search;
     const Icon = icon === undefined ? SearchIcon : icon;
     const sizeClasses = useSize();
     const compact = sizeClasses.variant === "compact";
@@ -834,11 +863,13 @@ const CommandMenuInput = forwardRef<HTMLInputElement, CommandMenuInputProps>(
         case "ArrowLeft":
         case "ArrowRight": {
           // With tabs under the field, ← and → switch tabs (wrapping) instead
-          // of moving the caret. Modified presses keep their editing meaning.
+          // of moving the caret. Modified presses keep their editing meaning —
+          // Shift+Arrow in particular must still extend the selection.
           const tabs = tabsRef.current;
           if (
             !tabs ||
             tabs.tabs.length === 0 ||
+            e.shiftKey ||
             e.altKey ||
             e.metaKey ||
             e.ctrlKey
@@ -932,7 +963,10 @@ const CommandMenuInput = forwardRef<HTMLInputElement, CommandMenuInputProps>(
             "text-foreground placeholder:text-muted-foreground min-w-0 flex-1 rounded-none bg-transparent font-[inherit] outline-none",
             // One notch above the rows' body size: the field is the palette's
             // title line. The line box keeps the caret in proportion.
-            compact ? "text-[13px] leading-5" : "text-[14px] leading-6",
+            compact
+              ? "text-[length:var(--fs-subtitle-compact,13px)] leading-5"
+              : "text-[length:var(--fs-subtitle,14px)] leading-6",
+            fieldTouchClass,
             className
           )}
           {...props}
@@ -945,7 +979,7 @@ const CommandMenuInput = forwardRef<HTMLInputElement, CommandMenuInputProps>(
 CommandMenuInput.displayName = "CommandMenuInput";
 
 // ---------------------------------------------------------------------------
-// CommandMenuTabs — subtle tabs under the field. The tabs are state you own:
+// CommandMenuTabs — tabs under the field. The tabs are state you own:
 // derive `items` from the value so the list follows.
 // ---------------------------------------------------------------------------
 
@@ -1011,9 +1045,12 @@ const CommandMenuTabs = forwardRef<HTMLDivElement, CommandMenuTabsProps>(
       >
         <div
           // A pointer pick must not take focus from the field (the tabs are
-          // buttons); keyboard users still reach them with Tab.
+          // buttons); keyboard users still reach them with Tab. No overflow
+          // clip here: Tabs scrolls itself and keeps 4px of room around
+          // the tabs for the 2px-outset focus ring, which a second scroll
+          // container this tight would crop.
           onMouseDown={(e) => e.preventDefault()}
-          className="scrollbar-hide flex min-w-0 flex-1 items-center overflow-x-auto"
+          className="flex min-w-0 flex-1 items-center"
         >
           <Tabs
             size="compact"
@@ -1099,6 +1136,7 @@ export interface CommandMenuListProps extends HTMLAttributes<HTMLDivElement> {
 
 const CommandMenuList = forwardRef<HTMLDivElement, CommandMenuListProps>(
   ({ className, children, renderItem, ...props }, ref) => {
+    const listShape = usePopupShape();
     const { sections, rows, listId, listRef, setActiveIndex, listHandlers } =
       useCommandMenu();
     const fill = useContext(CommandMenuFillContext);
@@ -1109,12 +1147,38 @@ const CommandMenuList = forwardRef<HTMLDivElement, CommandMenuListProps>(
     // The pointer leaving the list keeps the highlight where it was: Enter
     // still has a target, and the fill stays on the row the field points at.
     const lastActiveRef = useRef<number | null>(null);
-    if (fill && fill.activeIndex !== null)
-      lastActiveRef.current = fill.activeIndex;
+    useIsoLayoutEffect(() => {
+      if (fill && fill.activeIndex !== null)
+        lastActiveRef.current = fill.activeIndex;
+    });
     const handleMouseLeave = () => {
       listHandlers.onMouseLeave();
       setActiveIndex(lastActiveRef.current);
     };
+
+    // No results keeps the height the last results showed (what was on
+    // screen of it, not what scrolled), so the message sits where the rows
+    // were and the palette doesn't jump on each keystroke into and out of
+    // an empty query. The rows' own height takes over again once they return.
+    const shownHeightRef = useRef(0);
+    useIsoLayoutEffect(() => {
+      const node = listRef.current;
+      if (!node) return;
+      if (empty) {
+        node.style.minHeight = shownHeightRef.current
+          ? `${shownHeightRef.current}px`
+          : "";
+        return;
+      }
+      node.style.minHeight = "";
+      const viewport = node.closest<HTMLElement>(
+        '[data-slot="scroll-area-viewport"]'
+      );
+      shownHeightRef.current = Math.min(
+        node.offsetHeight,
+        viewport?.clientHeight ?? Infinity
+      );
+    }, [empty, rows.length, listRef]);
 
     return (
       // Not the popup viewport class: a palette is sized by its rows up to
@@ -1126,9 +1190,11 @@ const CommandMenuList = forwardRef<HTMLDivElement, CommandMenuListProps>(
       // scroll-divider draws the edges: the top hairline rides the header
       // line (pulled up 1px onto it) and strengthens once rows pass under
       // it; the bottom hairline stands while rows continue below and goes at
-      // the end, which is why the footer draws no line of its own.
+      // the end, which is why the footer draws no line of its own. With no
+      // footer the list is the panel's last child and that hairline would
+      // land on the panel's own bottom edge and double it, so it is dropped.
       <ScrollArea
-        className="scroll-divider border-border/60 flex min-h-0 flex-1 flex-col border-t [&::before]:!-top-px"
+        className="scroll-divider border-border/60 flex min-h-0 flex-1 flex-col border-t [&::before]:!-top-px [&:last-child::after]:!hidden"
         viewportClassName="min-h-0 flex-1 [&>div[style]]:!block [&>div[style]]:!min-w-0 [--scroll-fade-size:32px] scroll-fade"
       >
         <div
@@ -1151,8 +1217,9 @@ const CommandMenuList = forwardRef<HTMLDivElement, CommandMenuListProps>(
           onMouseDown={(e) => e.preventDefault()}
           className={cn(
             // The list is the fill's offsetParent, so rows and fill scroll
-            // together inside the viewport. Padding collapses when empty.
-            "relative flex flex-col gap-1 p-1 outline-none data-[empty]:p-0",
+            // together inside the viewport. Padding collapses when empty, and
+            // the message centers in the height the rows left.
+            "relative flex flex-col gap-1 p-1 outline-none data-[empty]:justify-center data-[empty]:p-0",
             className
           )}
           {...props}
@@ -1180,13 +1247,9 @@ const CommandMenuList = forwardRef<HTMLDivElement, CommandMenuListProps>(
                     id={headingId}
                     role="presentation"
                     className={cn(
-                      // The caption step of the type scale, written out: there
-                      // is no `text-caption` utility, so the heading used to
-                      // inherit the dialog's 16px and out-shout its own rows.
                       "text-muted-foreground flex shrink-0 items-center",
-                      compact
-                        ? "h-6 px-1.5 text-[11px]"
-                        : "h-7 px-2 text-[12px]"
+                      compact ? "h-6 px-1.5" : "h-7 px-2",
+                      typeClass("caption", compact ? "compact" : "default")
                     )}
                   >
                     {section.heading}
@@ -1261,34 +1324,17 @@ export interface CommandMenuShortcutProps extends HTMLAttributes<HTMLElement> {
 const CommandMenuShortcut = forwardRef<HTMLElement, CommandMenuShortcutProps>(
   ({ keys, className, ...props }, ref) => {
     const mac = useIsMac();
-    const compact = useSize().variant === "compact";
     const caps = (typeof keys === "string" ? [keys] : keys).flatMap((k) =>
       formatShortcut(k, mac)
     );
     return (
-      <kbd
+      <KeyCaps
         ref={ref}
+        keys={caps}
         data-slot="command-menu-shortcut"
-        className={cn(
-          "ml-auto inline-flex shrink-0 items-center gap-0.5 align-middle font-sans",
-          className
-        )}
+        className={cn("ml-auto align-middle", className)}
         {...props}
-      >
-        {caps.map((cap, i) => (
-          <span
-            key={`${cap}-${i}`}
-            className={cn(
-              "bg-hover text-muted-foreground flex items-center justify-center rounded-[5px]",
-              compact
-                ? "h-4 min-w-4 px-1 text-[10px]"
-                : "h-5 min-w-5 px-1 text-[11px]"
-            )}
-          >
-            {cap}
-          </span>
-        ))}
-      </kbd>
+      />
     );
   }
 );
@@ -1333,6 +1379,7 @@ const CommandMenuItem = memo(
       },
       ref
     ) => {
+      const listShape = usePopupShape();
       const { itemsByValue, listId, registerItem, highlight, select } =
         useCommandMenu();
       const index = useContext(CommandMenuIndexContext);
@@ -1388,7 +1435,13 @@ const CommandMenuItem = memo(
             sizeClasses.text,
             listShape.item,
             "transition-[color] duration-80",
-            isActive ? "text-foreground" : "text-muted-foreground",
+            item.destructive
+              ? isActive
+                ? "text-destructive"
+                : "text-destructive/80"
+              : isActive
+                ? "text-foreground"
+                : "text-muted-foreground",
             item.disabled && "pointer-events-none opacity-50",
             className
           )}
@@ -1408,17 +1461,10 @@ const CommandMenuItem = memo(
               <span className="-my-1 truncate py-1 [text-box:trim-both_cap_alphabetic]">
                 {item.label}
               </span>
-              {/* The description shares the label's size and sits one
-                contrast step below it, on both states of the row. */}
+              {/* The description shares the label's size, muted on both
+                states of the row. */}
               {item.description && (
-                <span
-                  className={cn(
-                    "-my-1 min-w-0 truncate py-1 transition-[color] duration-80 [text-box:trim-both_cap_alphabetic]",
-                    isActive
-                      ? "text-muted-foreground"
-                      : "text-muted-foreground/60"
-                  )}
-                >
+                <span className="text-muted-foreground -my-1 min-w-0 truncate py-1 [text-box:trim-both_cap_alphabetic]">
                   {item.description}
                 </span>
               )}
@@ -1453,13 +1499,23 @@ export interface CommandMenuFooterProps extends HTMLAttributes<HTMLDivElement> {
 
 const CommandMenuFooter = forwardRef<HTMLDivElement, CommandMenuFooterProps>(
   ({ hints, className, children, ...props }, ref) => {
-    const { tabsMounted } = useCommandMenu();
+    const { rows, highlight, tabsMounted } = useCommandMenu();
     const dialog = useContext(CommandMenuDialogContext);
     const compact = useSize().variant === "compact";
     const labels = useUiLabels();
+    // The Enter hint names the highlighted row, so it reads as the thing
+    // Enter does ("Open Showcase") rather than a generic "Run". It rides
+    // the highlight store like a row does, and sits at the trailing edge so
+    // its changing width never moves the other hints. No row, no hint.
+    const activeIndex = useSyncExternalStore(
+      highlight.subscribe,
+      highlight.get,
+      () => null
+    );
+    const row = activeIndex === null ? undefined : rows[activeIndex];
+    const action = hints ? null : row ? (row.action ?? row.label) : null;
     const resolved: readonly CommandMenuHint[] = hints ?? [
       { label: labels.select, keys: ["up", "down"] },
-      { label: labels.run, keys: "enter" },
       ...(tabsMounted ? [{ label: labels.tabs, keys: ["left", "right"] }] : []),
       ...(dialog ? [{ label: labels.close, keys: "esc" }] : []),
     ];
@@ -1469,23 +1525,34 @@ const CommandMenuFooter = forwardRef<HTMLDivElement, CommandMenuFooterProps>(
         data-slot="command-menu-footer"
         className={cn(
           "text-muted-foreground flex shrink-0 items-center overflow-hidden",
-          compact
-            ? "h-8 gap-3 px-3 text-[11px]"
-            : "h-10 gap-4 px-4 text-[12px]",
+          compact ? "h-8 gap-3 px-3" : "h-10 gap-4 px-4",
+          typeClass("caption", compact ? "compact" : "default"),
           className
         )}
         {...props}
       >
-        {children ??
-          resolved.map((hint) => (
-            <span
-              key={hint.label}
-              className="flex shrink-0 items-center gap-1.5"
-            >
-              <span>{hint.label}</span>
-              <CommandMenuShortcut keys={hint.keys} className="ml-0" />
-            </span>
-          ))}
+        {children ?? (
+          <>
+            {resolved.map((hint) => (
+              <span
+                key={hint.label}
+                className="flex shrink-0 items-center gap-1.5"
+              >
+                <span>{hint.label}</span>
+                <CommandMenuShortcut keys={hint.keys} className="ml-0" />
+              </span>
+            ))}
+            {action !== null && (
+              <span
+                data-slot="command-menu-footer-action"
+                className="text-foreground ml-auto flex min-w-0 items-center gap-1.5"
+              >
+                <span className="truncate">{action}</span>
+                <CommandMenuShortcut keys="enter" className="ml-0" />
+              </span>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -1499,11 +1566,16 @@ CommandMenuFooter.displayName = "CommandMenuFooter";
 
 // Every mounted dialog listens for its own combo; one of them answers a
 // press. An open dialog answers first (the press closes it). Otherwise the
-// most recently mounted one with that combo does: a page that mounts a
-// second palette for a while (a docs demo) hands the key to it and gets it
-// back when it unmounts. Peers are matched on the parsed combo, so "mod+k",
-// "cmd+k" and "Mod+K" are one key.
-const mountedDialogs: { combo: string; isOpen: () => boolean }[] = [];
+// most recently mounted one with that combo whose scope holds the focus
+// does: a dialog without a scope is in scope everywhere, so an app-wide
+// palette keeps its key, and a scoped one (a docs demo, a pane) takes it
+// only while focus is inside its element. Peers are matched on the parsed
+// combo, so "mod+k", "cmd+k" and "Mod+K" are one key.
+const mountedDialogs: {
+  combo: string;
+  isOpen: () => boolean;
+  inScope: () => boolean;
+}[] = [];
 
 function comboKey(parsed: ParsedShortcut): string {
   return [
@@ -1525,6 +1597,10 @@ export interface CommandMenuDialogProps {
   /** The combo that toggles the dialog from anywhere on the page, in the
    *  shortcut syntax. `null` binds nothing. @default "mod+k" */
   shortcut?: string | null;
+  /** Focus must be inside this element for the combo to open the dialog:
+   *  for a demo or a pane that must not take an app-wide combo from the
+   *  palette mounted at the root. Closing on the combo works from anywhere. */
+  shortcutScope?: RefObject<HTMLElement | null>;
   /** Read to screen readers as the dialog's name. @default "Command menu" */
   title?: string;
   /** @default "Search for a command to run." */
@@ -1543,6 +1619,7 @@ function CommandMenuDialog({
   defaultOpen = false,
   onOpenChange,
   shortcut = "mod+k",
+  shortcutScope,
   title = "Command menu",
   description = "Search for a command to run.",
   modal,
@@ -1552,16 +1629,23 @@ function CommandMenuDialog({
 }: CommandMenuDialogProps) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = openProp ?? internalOpen;
-  const openRef = useRef(open);
-  openRef.current = open;
-  const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
   // Read through refs so `setOpen` keeps one identity for the dialog's
   // life: the listener below depends on it, and re-registering on every
   // toggle would move the dialog to the end of the peer list, changing
   // which dialog answers a shared combo with each click.
+  const openRef = useRef(open);
+  const scopeRef = useRef(shortcutScope);
+  // Where the dialog sits in the page (its content is portalled), so an
+  // app-wide palette can tell a keyboard scope it's outside of.
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
   const controlledRef = useRef(openProp !== undefined);
-  controlledRef.current = openProp !== undefined;
+  useIsoLayoutEffect(() => {
+    openRef.current = open;
+    scopeRef.current = shortcutScope;
+    onOpenChangeRef.current = onOpenChange;
+    controlledRef.current = openProp !== undefined;
+  });
 
   const setOpen = useCallback((next: boolean) => {
     if (!controlledRef.current) setInternalOpen(next);
@@ -1573,7 +1657,24 @@ function CommandMenuDialog({
     const parsed = parseShortcut(shortcut);
     if (parsed.key === "") return;
     const combo = comboKey(parsed);
-    const entry = { combo, isOpen: () => openRef.current };
+    const entry = {
+      combo,
+      isOpen: () => openRef.current,
+      inScope: () => {
+        const scope = scopeRef.current?.current;
+        if (scope) return scope.contains(document.activeElement);
+        // Without a scope it answers everywhere, except inside a keyboard
+        // scope (an embedded preview marked data-keyboard-scope) it sits
+        // outside of: there the keys belong to what's in the scope.
+        const keyScope = document.activeElement?.closest(
+          "[data-keyboard-scope]"
+        );
+        return (
+          !keyScope ||
+          !!(anchorRef.current && keyScope.contains(anchorRef.current))
+        );
+      },
+    };
     mountedDialogs.push(entry);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.defaultPrevented) return;
@@ -1581,7 +1682,12 @@ function CommandMenuDialog({
       // A bare key stays out of fields; a modifier combo fires anywhere.
       if (!hasModifier(parsed) && isEditable(e.target)) return;
       const peers = mountedDialogs.filter((d) => d.combo === combo);
-      const answers = peers.find((d) => d.isOpen()) ?? peers[peers.length - 1];
+      const answers =
+        peers.find((d) => d.isOpen()) ??
+        peers
+          .slice()
+          .reverse()
+          .find((d) => d.inScope());
       if (answers !== entry) return;
       e.preventDefault();
       setOpen(!openRef.current);
@@ -1597,26 +1703,33 @@ function CommandMenuDialog({
   const dialogCtx = useMemo(() => ({ close: () => setOpen(false) }), [setOpen]);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen} modal={modal}>
-      <DialogContent
-        size="lg"
-        container={container}
-        showCloseButton={false}
-        // Anchored near the top and sized to its rows up to a cap: the field
-        // keeps its place while the list under it grows and shrinks.
-        position="top"
-        className={cn(
-          "flex max-h-[min(440px,76dvh)] flex-col overflow-hidden p-0",
-          className
-        )}
-      >
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <DialogDescription className="sr-only">{description}</DialogDescription>
-        <CommandMenuDialogContext.Provider value={dialogCtx}>
-          {children}
-        </CommandMenuDialogContext.Provider>
-      </DialogContent>
-    </Dialog>
+    <>
+      <span ref={anchorRef} hidden />
+      <Dialog open={open} onOpenChange={setOpen} modal={modal}>
+        <DialogContent
+          size="lg"
+          container={container}
+          showCloseButton={false}
+          // Opens centered at its cap and keeps that top edge: the top is where
+          // a panel at the cap height, min(440px, 76dvh), sits centered, so
+          // the field stays put while the rows under it filter down. Below
+          // 580px of height the cap is 76dvh and the top lands on 12dvh.
+          position="top"
+          className={cn(
+            "top-[max(12dvh,calc(50dvh-220px))] flex max-h-[min(440px,76dvh)] flex-col overflow-hidden p-0",
+            className
+          )}
+        >
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {description}
+          </DialogDescription>
+          <CommandMenuDialogContext.Provider value={dialogCtx}>
+            {children}
+          </CommandMenuDialogContext.Provider>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -48,7 +48,6 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
 
 const DisplaySection = ({ account }: { account: PortfolioAccount }) => {
   const exclusion = useAccountExclusion(account);
-  const labelId = useId();
   const descriptionId = useId();
 
   return (
@@ -64,7 +63,7 @@ const DisplaySection = ({ account }: { account: PortfolioAccount }) => {
         </Item>
         <Item size="sm">
           <ItemContent>
-            <ItemTitle id={labelId}>{m.bank_account_exclude_label()}</ItemTitle>
+            <ItemTitle>{m.bank_account_exclude_label()}</ItemTitle>
             <ItemDescription className="text-pretty" id={descriptionId}>
               {m.bank_account_excluded_description()}
             </ItemDescription>
@@ -72,10 +71,13 @@ const DisplaySection = ({ account }: { account: PortfolioAccount }) => {
           <ItemActions>
             <Switch
               aria-describedby={descriptionId}
-              aria-labelledby={labelId}
               checked={exclusion.isExcluded}
+              className="p-0 [&>span:last-child]:sr-only"
               disabled={exclusion.isPending}
-              onCheckedChange={(next) => exclusion.mutate({ isExcluded: next })}
+              label={m.bank_account_exclude_label()}
+              onToggle={() =>
+                exclusion.mutate({ isExcluded: !exclusion.isExcluded })
+              }
             />
           </ItemActions>
         </Item>

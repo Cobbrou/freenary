@@ -2,7 +2,7 @@
 
 import { Button } from "@freenary/ui/components/button";
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
-import { Tooltip } from "@freenary/ui/components/tooltip";
+import { Tooltip, TooltipGroup } from "@freenary/ui/components/tooltip";
 import {
   useFluidHover,
   useRegisterFluidHoverItem,
@@ -1038,11 +1038,14 @@ function NavGroup({ buttons }: { buttons: ("previous" | "next")[] }) {
       }}
     >
       <FluidHoverHighlight hover={hover} className={cn("z-0", shape.button)} />
-      {buttons.map((b, i) => (
-        <NavSlot key={b} index={i} registerItem={hover.registerItem}>
-          <NavButton direction={b} />
-        </NavSlot>
-      ))}
+      {/* One bubble for the pair: it glides between the arrows. */}
+      <TooltipGroup>
+        {buttons.map((b, i) => (
+          <NavSlot key={b} index={i} registerItem={hover.registerItem}>
+            <NavButton direction={b} />
+          </NavSlot>
+        ))}
+      </TooltipGroup>
     </div>
   );
 }
@@ -2137,7 +2140,7 @@ function Calendar(props: CalendarProps) {
       compact,
       fill,
       pill: shape.variant === "pill",
-      sharp: false,
+      sharp: shape.variant === "sharp",
       mode,
       selectedDay:
         mode === "single" && value instanceof Date ? dayNumber(value) : null,

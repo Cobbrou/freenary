@@ -6,9 +6,24 @@ import { cn } from "@freenary/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef, type HTMLAttributes } from "react";
 
+// ---------------------------------------------------------------------------
+// Badge is a short label for status, category or metadata, in 3 variants:
+//   solid: a light tint of the color behind foreground text.
+//   dot:   a neutral outline and foreground text; only the dot is colored.
+//   ghost: the dot and its label alone, no outline and no side padding, in
+//          the surrounding text color. For rows and tables, where the label
+//          lines up with the column and lifts with the row.
+// Each color is a single hex. The solid tint is mixed against the page
+// background at render time, so the same hex works in light and dark themes.
+// ---------------------------------------------------------------------------
+
+// Tailwind's 500 step for each hue (400 for gray). Text never takes the hue:
+// it stays on the foreground color, so it keeps its contrast on every color.
+// `accent` is the app's accent (--fluid-accent, #6B97FF without the token),
+// for marks like New that should follow the brand color.
 const badgeColors = {
-  gray: "#a3a3a3",
   accent: "var(--fluid-accent, #6B97FF)",
+  gray: "#a3a3a3",
   red: "#ef4444",
   orange: "#f97316",
   amber: "#f59e0b",
@@ -30,19 +45,26 @@ const badgeColors = {
 type BadgeColor = keyof typeof badgeColors;
 
 const badgeVariants = cva(
-  "inline-flex items-center font-medium whitespace-nowrap",
+  // Shrinks to its box (a narrow table cell) and ends its label in an
+  // ellipsis rather than being cut at the edge.
+  "inline-flex max-w-full min-w-0 items-center whitespace-nowrap",
   {
     variants: {
       variant: {
         solid: "",
         dot: "border-border text-foreground border",
+        ghost: "",
       },
-      // The two-step size ladder shared by every control — see /docs/sizes.
+      // The two-step size ladder shared by every control: 24px tall by
+      // default, 20px compact. The height is fixed rather than padded so the
+      // trimmed label below can't shrink the badge.
       size: {
         default: "h-6 gap-1.5 px-2.5 text-[12px]",
         compact: "h-5 gap-1 px-2 text-[11px]",
       },
     },
+    // Ghost has nothing to pad away from, so its dot sits on the edge.
+    compoundVariants: [{ variant: "ghost", className: "px-0" }],
     defaultVariants: {
       variant: "solid",
       size: "default",
@@ -86,6 +108,8 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     },
     ref
   ) => {
+    // Corner radius comes from the shape context (rounded, pill or sharp), so
+    // badges follow the rest of the app instead of hard-coding a radius.
     const shape = useShape();
     // Resolve the size: explicit prop (legacy aliases mapped onto the
     // canonical ladder) > surrounding SizeProvider > default.
@@ -99,6 +123,10 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
     const isSolid = variant === "solid";
     const dotSize = size === "compact" ? 6 : 7;
 
+    // 15% of the hue mixed into the page background: a tint that sits at the
+    // right depth in either theme, under plain foreground text. Gray skips
+    // the mix and takes the theme's neutral fill (`--accent`), so a gray
+    // badge matches the other neutral fills around it.
     const colorStyle = isSolid
       ? color === "gray"
         ? { backgroundColor: "var(--accent)", color: "var(--foreground)" }
@@ -108,6 +136,8 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
           }
       : {};
 
+    // The dot carries the full-strength hex. Gray uses the theme's muted text
+    // color instead, so the neutral dot stays visible in both themes.
     const dotColor = color === "gray" ? "var(--muted-foreground)" : colorValue;
 
     return (
@@ -127,10 +157,15 @@ const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
             }}
           />
         )}
-        {/* text-box needs a block container — the badge root is a flex
+        {/* text-box needs a block container. The badge root is a flex
             container, so the label gets its own span. Height is fixed (h-*),
             so trimming only recenters the letterforms. */}
-        <span className="[text-box:trim-both_cap_alphabetic]">{children}</span>
+        {/* Clipped sideways only (overflow-x: clip keeps the trimmed
+            label's descenders, which hidden would cut), so a squeezed badge
+            ends in an ellipsis. */}
+        <span className="min-w-0 overflow-x-clip text-ellipsis [text-box:trim-both_cap_alphabetic]">
+          {children}
+        </span>
       </span>
     );
   }

@@ -10,6 +10,7 @@ import {
   type SidebarCollapsible,
 } from "@freenary/ui/components/sidebar-core";
 import { useUiLabels } from "@freenary/ui/lib/labels";
+import { omit } from "@freenary/ui/lib/omit";
 import { spring, exitFallbackMs } from "@freenary/ui/lib/springs";
 import { surfaceClasses } from "@freenary/ui/lib/surface-classes";
 import { useSurface, SurfaceProvider } from "@freenary/ui/lib/surface-context";
@@ -31,12 +32,12 @@ import {
 // Built on Base UI Dialog rather than Base UI Drawer: Drawer's
 // swipe-to-dismiss writes inline `transform` + `--drawer-swipe-movement-*`
 // CSS vars onto its Popup and expects CSS-transition choreography (plus a
-// mandatory <Drawer.Viewport>), which fights framer-motion's transform
+// mandatory <Drawer.Viewport>), which fights Motion's transform
 // management on the same element. Dialog provides everything we actually
 // need — scroll lock, focus trap, focus restore, Esc + outside-click
-// dismissal — while leaving the slide animation to framer-motion.
+// dismissal — while leaving the slide animation to Motion.
 
-// Props framer-motion redefines with incompatible signatures; they must not
+// Props Motion redefines with incompatible signatures; they must not
 // be forwarded from Base UI's render-prop payload onto a motion.div.
 type MotionSafeDivProps = Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -68,41 +69,30 @@ function SidebarSheet({ side, open, onClose, children }: SidebarSheetProps) {
   const substrate = useSurface();
   const labels = useUiLabels();
   const level = Math.min(substrate + 2, 8);
+  // The primitive tears its portal down the moment it closes, so the dialog
+  // is held open through the exit: `open` drives the slide, and `held` keeps
+  // the root mounted until the spring lands.
+  const [held, setHeld] = useState(open);
+  if (open && !held) setHeld(true);
+  const visible = open;
+  const exiting = !open && held;
 
-  // The primitive tears its portal down the moment it closes — an outside
-  // press would snap the panel away with no exit. So the dialog is held OPEN
-  // through the exit: `closing` slides the panel offscreen first, and only
-  // when the spring lands does the real close propagate.
-  const [closing, setClosing] = useState(false);
-  const visible = open && !closing;
-
-  const finishClose = useCallback(() => {
-    setClosing(false);
-    onClose();
-  }, [onClose]);
-
-  // A parent-driven close (trigger, shortcut, route change) gets the same
-  // exit as a primitive-driven one.
-  const wasOpen = useRef(open);
-  useEffect(() => {
-    if (wasOpen.current && !open) setClosing(true);
-    wasOpen.current = open;
-  }, [open]);
+  const finishClose = useCallback(() => setHeld(false), []);
 
   // Fallback: rAF-driven animation callbacks stall in throttled tabs.
   useEffect(() => {
-    if (!closing) return;
+    if (!exiting) return;
     const id = setTimeout(finishClose, exitFallbackMs(spring.moderate));
     return () => clearTimeout(id);
-  }, [closing, finishClose]);
+  }, [exiting, finishClose]);
 
   const offscreen = side === "left" ? "-100%" : "100%";
 
   return (
     <DialogPrimitive.Root
-      open={open || closing}
+      open={open || held}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen) setClosing(true);
+        if (!nextOpen) onClose();
       }}
     >
       <DialogPrimitive.Portal>
@@ -111,12 +101,14 @@ function SidebarSheet({ side, open, onClose, children }: SidebarSheetProps) {
             boosted to /80 in explicit dark mode. */}
         <DialogPrimitive.Backdrop
           render={(backdropProps) => {
-            const { style: _style, ...rest } =
-              backdropProps as React.HTMLAttributes<HTMLDivElement>;
+            const rest = omit(
+              backdropProps as React.HTMLAttributes<HTMLDivElement>,
+              ["style"]
+            );
             return (
               <motion.div
                 {...(rest as MotionSafeDivProps)}
-                className="fixed inset-0 z-40 bg-black/40 dark:bg-black/80"
+                className="fixed inset-0 z-[var(--z-overlay,40)] bg-black/40 dark:bg-black/80"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: visible ? 1 : 0 }}
                 transition={
@@ -158,7 +150,7 @@ function SidebarSheet({ side, open, onClose, children }: SidebarSheetProps) {
                 data-mobile="true"
                 data-side={side}
                 className={cn(
-                  "fixed inset-y-0 z-50 flex flex-col overflow-hidden outline-none",
+                  "fixed inset-y-0 z-[var(--z-modal,50)] flex flex-col overflow-hidden outline-none",
                   !visible && "pointer-events-none",
                   side === "left" ? "left-0" : "right-0",
                   surfaceClasses(level, 3)
@@ -180,7 +172,7 @@ function SidebarSheet({ side, open, onClose, children }: SidebarSheetProps) {
                       : spring.moderate.exit
                 }
                 onAnimationComplete={() => {
-                  if (closing) finishClose();
+                  if (exiting) finishClose();
                 }}
               >
                 <SurfaceProvider value={level}>{children}</SurfaceProvider>
