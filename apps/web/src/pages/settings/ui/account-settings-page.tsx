@@ -59,14 +59,8 @@ const DisplaySection = ({ account }: { account: PortfolioAccount }) => {
       <SettingsList>
         <Item size="sm">
           <ItemContent>
-            <ItemTitle>{m.bank_account_rename_label()}</ItemTitle>
-            <ItemDescription className="break-words">
-              {accountName(account)}
-            </ItemDescription>
+            <AccountRename account={account} key={account.id} />
           </ItemContent>
-          <ItemActions>
-            <AccountRename account={account} />
-          </ItemActions>
         </Item>
         <Item size="sm">
           <ItemContent>
