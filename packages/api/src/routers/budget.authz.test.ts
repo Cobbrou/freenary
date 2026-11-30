@@ -272,11 +272,6 @@ const REFUSED: [string, Attempt][] = [
       notifications.restore({ id: notificationId }),
   ],
   [
-    "notifications.clearTransactionsToCheck",
-    ({ notifications }, { notificationId }) =>
-      notifications.clearTransactionsToCheck({ id: notificationId }),
-  ],
-  [
     "portfolio.renameAccount",
     ({ portfolio }, { accountId }) =>
       portfolio.renameAccount({ accountId, name: "Taken over" }),

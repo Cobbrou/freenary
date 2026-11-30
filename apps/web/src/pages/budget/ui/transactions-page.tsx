@@ -296,8 +296,7 @@ export const TransactionsPage = () => {
       />
 
       <TransactionsToCheckDrawer
-        notificationId={check ?? null}
-        open={check !== undefined}
+        open={check === "all"}
         onOpenChange={(open) => {
           if (!open) {
             void navigate({

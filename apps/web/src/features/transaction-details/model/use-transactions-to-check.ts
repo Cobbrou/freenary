@@ -17,11 +17,10 @@ interface Confirmation {
   transaction: TransactionToCheck;
 }
 
-export const useTransactionsToCheck = (notificationId: string | null) => {
+export const useTransactionsToCheck = () => {
   const queryClient = useQueryClient();
   const options = orpc.notifications.transactionsToCheck.queryOptions({
-    enabled: notificationId !== null,
-    input: { id: notificationId ?? "" },
+    refetchOnMount: "always",
   });
 
   const query = useQuery(options);
@@ -64,21 +63,18 @@ export const useTransactionsToCheck = (notificationId: string | null) => {
 
   const clear = useMutation({
     meta: { errorShownInline: true },
-    mutationFn: (id: string) =>
-      client.notifications.clearTransactionsToCheck({ id }),
+    mutationFn: () => client.notifications.clearTransactionsToCheck(),
     onError: () => toast.error(m.to_check_clear_error()),
     onSettled: () => invalidateBudgetData(queryClient),
   });
 
   return {
-    clear: () => {
-      if (notificationId !== null) {
-        clear.mutate(notificationId);
-      }
-    },
+    clear: () => clear.mutate(),
     confirm: (transaction: TransactionToCheck, category: SpendingCategory) =>
       confirm.mutate({ category, transaction }),
     query,
-    transactions: query.data?.transactions ?? [],
+    transactions: query.isFetchedAfterMount
+      ? (query.data?.transactions ?? [])
+      : [],
   };
 };
