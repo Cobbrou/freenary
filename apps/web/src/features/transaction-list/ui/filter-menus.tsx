@@ -1,17 +1,25 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
 import { categoriesInGroup } from "@freenary/api/lib/taxonomy";
-import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
+import type { CategoryGroup } from "@freenary/api/lib/taxonomy";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { Button } from "@freenary/ui/components/button";
 import {
   DropdownContent,
+  DropdownGroup,
+  DropdownGroupLabel,
   DropdownMenu,
+  DropdownSeparator,
   DropdownTrigger,
 } from "@freenary/ui/components/dropdown";
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { RiArrowDownSLine, RiBankLine } from "@remixicon/react";
+import { Fragment } from "react";
 
-import { categoryLabel, categoryMenuIcon } from "@/entities/category";
+import {
+  categoryGroupLabel,
+  categoryLabel,
+  categoryMenuIcon,
+} from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { remixIcon } from "@/shared/lib/remix-icon";
@@ -39,9 +47,19 @@ const ChevronIcon = remixIcon(RiArrowDownSLine);
 
 const AccountIcon = remixIcon(RiBankLine);
 
-const SPENDING = categoriesInGroup("spending");
+const MENU_GROUPS = (
+  ["spending", "transfers", "investments"] as const satisfies CategoryGroup[]
+).map((group, position, groups) => ({
+  categories: categoriesInGroup(group),
+  firstIndex: groups
+    .slice(0, position)
+    .reduce((count, before) => count + categoriesInGroup(before).length, 0),
+  group,
+}));
 
-const SPENDING_VALUES: readonly string[] = SPENDING;
+const MENU_CATEGORIES: readonly string[] = MENU_GROUPS.flatMap(
+  ({ categories }) => categories
+);
 
 const NOTHING_CHECKED = -1;
 
@@ -99,20 +117,36 @@ export const FilterMenus = ({
   return (
     <div className="flex flex-wrap items-center gap-1">
       <FilterMenu
-        checkedIndex={SPENDING_VALUES.indexOf(pickedCategory ?? "")}
+        checkedIndex={MENU_CATEGORIES.indexOf(pickedCategory ?? "")}
         label={m.budget_filter_field_category()}
       >
-        {SPENDING.map((category: SpendingCategory, index) => (
-          <MenuItem
-            checked={category === pickedCategory}
-            icon={categoryMenuIcon(predefinedCategoryAppearance(category))}
-            index={index}
-            key={category}
-            label={categoryLabel(category)}
-            onSelect={() =>
-              pick({ field: "category", operator: "is", values: [category] })
-            }
-          />
+        {MENU_GROUPS.map(({ categories, firstIndex, group }) => (
+          <Fragment key={group}>
+            {firstIndex > 0 ? <DropdownSeparator /> : null}
+            <DropdownGroup>
+              <DropdownGroupLabel>
+                {categoryGroupLabel(group)}
+              </DropdownGroupLabel>
+              {categories.map((category, position) => (
+                <MenuItem
+                  checked={category === pickedCategory}
+                  icon={categoryMenuIcon(
+                    predefinedCategoryAppearance(category)
+                  )}
+                  index={firstIndex + position}
+                  key={category}
+                  label={categoryLabel(category)}
+                  onSelect={() =>
+                    pick({
+                      field: "category",
+                      operator: "is",
+                      values: [category],
+                    })
+                  }
+                />
+              ))}
+            </DropdownGroup>
+          </Fragment>
         ))}
       </FilterMenu>
       {accounts.length > 0 ? (

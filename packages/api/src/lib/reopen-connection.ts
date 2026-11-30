@@ -112,6 +112,7 @@ export const reopenConnection = (
               identificationHash,
               inConsent: true,
               providerAccountId,
+              providerShared: true,
             },
             where: { id: knownId },
           }));

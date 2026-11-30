@@ -74,6 +74,7 @@ export const mapPowensAccount = (
     currency: account.currency?.id ?? undefined,
     holderNames,
     iban: account.iban ?? undefined,
+    isShared: !account.disabled,
     name,
     providerAccountId: String(account.id),
     type: refineAccountTypeByName(

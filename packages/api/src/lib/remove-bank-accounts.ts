@@ -67,11 +67,28 @@ const windowsAround = (dates: readonly Date[]): DateWindow[] => {
 const within = (
   windows: readonly DateWindow[]
 ): Prisma.TransactionWhereInput[] =>
-  windows.map(({ from, to }) => ({
-    date: { gte: new Date(from), lte: new Date(to) },
-  }));
+  windows.flatMap(({ from, to }) => {
+    const range = { gte: new Date(from), lte: new Date(to) };
 
-type FoundLeg = ReleasedLeg & { readonly date: Date };
+    return [{ date: range }, { transactionDate: range }];
+  });
+
+interface LegDates {
+  readonly date: Date;
+  readonly transactionDate: Date | null;
+}
+
+type FoundLeg = ReleasedLeg & LegDates;
+
+const LEG_DATES = {
+  date: true,
+  transactionDate: true,
+} as const satisfies Prisma.TransactionSelect;
+
+const datesOf = (legs: readonly LegDates[]): Date[] =>
+  legs.flatMap(({ date, transactionDate }) =>
+    transactionDate ? [date, transactionDate] : [date]
+  );
 
 const keptPairedLegsAround = async (
   db: TransactionClient,
@@ -81,11 +98,9 @@ const keptPairedLegsAround = async (
   found: readonly FoundLeg[]
 ): Promise<readonly FoundLeg[]> => {
   const legs = await db.transaction.findMany({
-    select: { ...RELEASED_LEG_STATE, date: true },
+    select: { ...RELEASED_LEG_STATE, ...LEG_DATES },
     where: {
-      OR: within(
-        windowsAround([...removedDates, ...found.map(({ date }) => date)])
-      ),
+      OR: within(windowsAround([...removedDates, ...datesOf(found)])),
       account: { NOT: removed, connection: { userId } },
       categoryOverride: false,
       id: { notIn: found.map(({ id }) => id) },
@@ -108,7 +123,7 @@ export const releasePairedTransfers = async (
   removed: Prisma.BankAccountWhereInput
 ): Promise<ReleasedTransfers> => {
   const removedLegs = await db.transaction.findMany({
-    select: { date: true },
+    select: LEG_DATES,
     where: {
       account: { AND: [removed, { connection: { userId } }] },
       isInternalTransfer: true,
@@ -120,7 +135,7 @@ export const releasePairedTransfers = async (
     return NOTHING_RELEASED;
   }
 
-  const removedDates = removedLegs.map(({ date }) => date);
+  const removedDates = datesOf(removedLegs);
   const found = await keptPairedLegsAround(
     db,
     userId,
@@ -129,7 +144,9 @@ export const releasePairedTransfers = async (
     []
   );
 
-  const legs = found.map(({ date: _date, ...leg }) => leg);
+  const legs = found.map(
+    ({ date: _date, transactionDate: _transactionDate, ...leg }) => leg
+  );
 
   if (legs.length === 0) {
     return NOTHING_RELEASED;
@@ -140,10 +157,7 @@ export const releasePairedTransfers = async (
     where: { id: { in: legs.map(({ id }) => id) } },
   });
 
-  const [earliest] = windowsAround([
-    ...removedDates,
-    ...found.map(({ date }) => date),
-  ]);
+  const [earliest] = windowsAround([...removedDates, ...datesOf(found)]);
 
   return { legs, since: earliest ? new Date(earliest.from) : null };
 };

@@ -397,6 +397,7 @@
       }
     }
   ],
+  "bank_account_listed_not_shared_detail": "Your bank or its aggregator lists this account but doesn’t share it. To import it, enable it from Edit access or in your bank connection settings",
   "bank_account_loading": "Loading this bank account",
   "bank_account_missing_description": "Its bank connection was removed, or the bank stopped reporting it.",
   "bank_account_missing_home": "Back to Home",
@@ -1172,7 +1173,7 @@
   "notifications_loading": "Loading notifications",
   "notifications_retry": "Retry",
   "notifications_title": "Notifications",
-  "notifications_to_check_body": "Categorised automatically with low confidence.",
+  "notifications_to_check_body": "Freenary isn’t sure how to categorise them.",
   "notifications_to_check_bundle": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1831,8 +1832,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} transaction was categorised automatically with low confidence.",
-        "countPlural=other": "{count} transactions were categorised automatically with low confidence."
+        "countPlural=one": "Freenary isn’t sure about the category of {count} transaction.",
+        "countPlural=other": "Freenary isn’t sure about the category of {count} transactions."
       }
     }
   ],
@@ -1843,6 +1844,7 @@
   "to_check_looks_right_tooltip": "Looks right",
   "to_check_retry": "Retry",
   "to_check_row_meta": "{day} · {account}",
+  "to_check_row_meta_unknown_destination": "{day} · {account} · Destination account unknown",
   "to_check_title": "Transactions to check",
   "ui_booked": "booked",
   "ui_breadcrumb": "Breadcrumb",

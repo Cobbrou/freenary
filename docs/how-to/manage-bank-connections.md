@@ -30,7 +30,11 @@ An account kept with **Keep history** stays under its bank with the badge **Not 
 1. Next to the account, select **Delete account**.
 2. The dialog **Delete Joint account?** says how many transactions go with it. Select **Delete account**.
 
-Only an account your bank no longer shares can be deleted this way: an account it still shares would come back at the next sync. To stop sharing it, use **Edit access** first.
+Only an account your bank no longer lists or shares can be deleted this way: an account it still lists would come back at the next sync. To stop sharing it, use **Edit access** first.
+
+### Import an account your bank lists but does not share
+
+With Powens, a bank can list accounts it does not share, such as an account you did not pick when you connected it. Freenary shows each one under its bank with the badge **Not shared** and the line **Your bank or its aggregator lists this account but doesn’t share it. To import it, enable it from Edit access or in your bank connection settings**. Syncs skip it: it has no transactions, holdings or balance, and no **Delete account** button, since it would come back at the next sync. To import it, enable it through **Edit access**, or in the settings of the connection at your bank or at Powens. Its IBAN still counts as one of yours: a transfer from another account to that IBAN is filed as an internal transfer, or as savings or an investment for a savings or investment account.
 
 ### Remove a bank
 

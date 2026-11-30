@@ -71,7 +71,12 @@ const ToCheckRow = ({
             {title}
           </span>
           <span className="text-muted-foreground text-xs break-words">
-            {m.to_check_row_meta({ account: transaction.accountName, day })}
+            {transaction.reason === "unknown-destination"
+              ? m.to_check_row_meta_unknown_destination({
+                  account: transaction.accountName,
+                  day,
+                })
+              : m.to_check_row_meta({ account: transaction.accountName, day })}
           </span>
         </div>
         <TransactionAmount

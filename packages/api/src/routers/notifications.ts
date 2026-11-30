@@ -7,7 +7,10 @@ import {
   effectiveCategory,
   pipelineCategory,
 } from "../lib/transaction-category";
-import { stillToCheck } from "../notifications/transactions-to-check";
+import {
+  stillToCheck,
+  toCheckReasonOf,
+} from "../notifications/transactions-to-check";
 import { isNotificationType, NOTIFICATION_TYPES } from "../notifications/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -201,6 +204,7 @@ export const notificationsRouter = {
         id: true,
         merchantKey: true,
         normalisedDescriptor: true,
+        resolutionStage: true,
         resolvedCategory: true,
       },
       take: MAX_TO_CHECK,
@@ -229,6 +233,7 @@ export const notificationsRouter = {
         hasMerchant: t.merchantKey !== null && t.merchantKey.length > 0,
         id: t.id,
         normalisedDescriptor: t.normalisedDescriptor,
+        reason: toCheckReasonOf(t.resolutionStage),
       })),
     };
   }),

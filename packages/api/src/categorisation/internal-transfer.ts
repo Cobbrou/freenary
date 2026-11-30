@@ -1,6 +1,6 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
-import { Option } from "effect";
+import { Effect, Option } from "effect";
 
 import type { RateBook } from "../fx/rate-book";
 import { loadRateBook } from "../fx/rates";
@@ -10,6 +10,7 @@ import {
   INTERNAL_TRANSFER_ACCOUNT_TYPES,
 } from "../lib/account-types";
 import { INTERNAL_TRANSFER_CATEGORY } from "../lib/taxonomy";
+import { raiseUnknownDestinations } from "../notifications/transactions-to-check";
 import {
   ibanKeyOf,
   isDeclaredOwn,
@@ -40,6 +41,7 @@ export interface TransferCandidate {
   namesOwner?: boolean | null;
   originalAmount?: number | null;
   originalCurrency?: string | null;
+  transactionDate?: Date | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -162,12 +164,21 @@ const evidenceOf = (
     : byName;
 };
 
+const madeOn = (leg: TransferCandidate) =>
+  (leg.transactionDate ?? leg.date).getTime();
+
+const dayGapOf = (a: TransferCandidate, b: TransferCandidate): number =>
+  Math.min(
+    Math.abs(a.date.getTime() - b.date.getTime()),
+    Math.abs(madeOn(a) - madeOn(b))
+  );
+
 const withinWindow = (
   a: TransferCandidate,
   b: TransferCandidate,
   evidence: PairEvidence
 ) =>
-  Math.abs(a.date.getTime() - b.date.getTime()) <=
+  dayGapOf(a, b) <=
   (evidence === "unknown"
     ? PAIR_DATE_TOLERANCE_MS
     : CONFIRMED_PAIR_DATE_TOLERANCE_MS);
@@ -311,6 +322,8 @@ const sameCurrencyPairs = (
       continue;
     }
 
+    let best: { gap: number; leg: TransferCandidate } | null = null;
+
     for (const outgoing of sameAmountOutgoing) {
       const isOppositeLeg =
         !paired.has(outgoing.id) &&
@@ -320,12 +333,18 @@ const sameCurrencyPairs = (
         evidenceOf(outgoing, incoming) === evidence;
 
       if (isOppositeLeg) {
-        paired.add(incoming.id);
-        paired.add(outgoing.id);
-        pairs.push({ evidence, incoming, outgoing });
+        const gap = dayGapOf(outgoing, incoming);
 
-        break;
+        if (best === null || gap < best.gap) {
+          best = { gap, leg: outgoing };
+        }
       }
+    }
+
+    if (best) {
+      paired.add(incoming.id);
+      paired.add(best.leg.id);
+      pairs.push({ evidence, incoming, outgoing: best.leg });
     }
   }
 
@@ -500,7 +519,7 @@ export const transferLegUpdates = (
 
 export const transferCandidatesWhere = (
   accountIds: string[],
-  bookedSince: Date | null
+  madeSince: Date | null
 ): Prisma.TransactionWhereInput => ({
   OR: [
     { isInternalTransfer: false },
@@ -509,14 +528,37 @@ export const transferCandidatesWhere = (
   accountId: { in: accountIds },
   categoryOverride: false,
   date:
-    bookedSince === null
+    madeSince === null
       ? undefined
       : {
-          gte: new Date(
-            bookedSince.getTime() - CONFIRMED_PAIR_DATE_TOLERANCE_MS
-          ),
+          gte: new Date(madeSince.getTime() - CONFIRMED_PAIR_DATE_TOLERANCE_MS),
         },
 });
+
+const MAX_BOOKING_DELAY_MS = 31 * DAY_MS;
+
+const madeSinceOf = async (
+  accountIds: string[],
+  bookedSince: Date | null
+): Promise<Date | null> => {
+  if (bookedSince === null || accountIds.length === 0) {
+    return bookedSince;
+  }
+
+  const { _min: earliest } = await prisma.transaction.aggregate({
+    _min: { transactionDate: true },
+    where: { accountId: { in: accountIds }, date: { gte: bookedSince } },
+  });
+
+  const floor = new Date(bookedSince.getTime() - MAX_BOOKING_DELAY_MS);
+  const made = earliest.transactionDate;
+
+  if (made === null || made >= bookedSince) {
+    return bookedSince;
+  }
+
+  return made < floor ? floor : made;
+};
 
 const HOLDER_FUNDED_SAVINGS = new Set<SavingCategory | null>([
   "savings",
@@ -683,6 +725,10 @@ const matchInternal = async (
   );
 
   const accountsByIban = accountsByIbanOf(accounts);
+  const accountIds = [...ibanOf.keys()];
+  const madeSince = isRematch
+    ? null
+    : await madeSinceOf(accountIds, bookedSince);
 
   const [legs, stored] = await Promise.all([
     accounts.length === 0
@@ -707,10 +753,11 @@ const matchInternal = async (
             resolutionConfidence: true,
             resolutionStage: true,
             resolvedCategory: true,
+            transactionDate: true,
           },
           where: isRematch
-            ? rematchCandidatesWhere([...ibanOf.keys()])
-            : transferCandidatesWhere([...ibanOf.keys()], bookedSince),
+            ? rematchCandidatesWhere(accountIds)
+            : transferCandidatesWhere(accountIds, madeSince),
         }),
     loadOwnCounterparties(userId, { withLearned: !isRematch }),
   ]);
@@ -759,14 +806,12 @@ const matchInternal = async (
     ownWithPaired
   );
 
+  const typeOf = new Map(accounts.map((account) => [account.id, account.type]));
+
   const updates =
     candidates.length === 0
       ? NO_UPDATES
-      : transferLegUpdates(
-          pairs,
-          new Map(accounts.map((account) => [account.id, account.type])),
-          singles
-        );
+      : transferLegUpdates(pairs, typeOf, singles);
 
   const stillFlagged = new Set(
     [...updates.flagged.values(), ...updates.saved.values()].flat()
@@ -799,6 +844,8 @@ const matchInternal = async (
   if (writes.length > 0) {
     await prisma.$transaction(writes);
   }
+
+  await Effect.runPromise(raiseUnknownDestinations(userId));
 
   if (!isRematch && candidates.length > 0) {
     await rememberOwnerNames(userId, learnedOwnerNames, "pairing");

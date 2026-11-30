@@ -23,6 +23,7 @@ const account = (
   id,
   inConsent: true,
   name: null,
+  providerShared: true,
   transactionCount: 0,
   type: "CHECKING",
   ...overrides,

@@ -408,7 +408,23 @@ const replaceBalances = async (
   ]);
 };
 
-const refreshProviderAccounts = async (
+export const providerAccountFields = (account: ProviderAccount) => {
+  const isShared = account.isShared !== false;
+  const fields = {
+    holderNameKeys: ownerNameKeysOf(account.holderNames ?? []),
+    iban: account.iban ?? null,
+    inConsent: isShared,
+    name: account.name ?? null,
+    providerShared: isShared,
+    type: account.type,
+  };
+
+  return fields.inConsent
+    ? { ...mainBalanceFields(account), ...fields }
+    : fields;
+};
+
+export const refreshProviderAccounts = async (
   provider: BankingProvider,
   connection: ConnectionWithAccounts,
   user: ProviderUserSession | null
@@ -427,13 +443,7 @@ const refreshProviderAccounts = async (
   const rows: SyncAccount[] = [];
 
   for (const account of accounts) {
-    const fields = {
-      ...mainBalanceFields(account),
-      holderNameKeys: ownerNameKeysOf(account.holderNames ?? []),
-      iban: account.iban ?? null,
-      name: account.name ?? null,
-      type: account.type,
-    };
+    const fields = providerAccountFields(account);
 
     // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
     const row = await prisma.bankAccount.upsert({
@@ -452,6 +462,10 @@ const refreshProviderAccounts = async (
       },
     });
 
+    if (!fields.inConsent) {
+      continue;
+    }
+
     const balances = reportedBalances(account);
 
     if (balances) {
@@ -461,6 +475,17 @@ const refreshProviderAccounts = async (
 
     rows.push(row);
   }
+
+  await prisma.bankAccount.updateMany({
+    data: { providerShared: true },
+    where: {
+      connectionId: connection.id,
+      providerAccountId: {
+        notIn: accounts.map(({ providerAccountId }) => providerAccountId),
+      },
+      providerShared: false,
+    },
+  });
 
   if ((await refreshHolderNames(connection.userId)) > 0) {
     await prisma.syncRun.updateMany({

@@ -4,6 +4,7 @@ import type { ResolutionResult } from "../categorisation/types";
 import {
   isLowConfidence,
   lowConfidenceTransactionIds,
+  toCheckReasonOf,
 } from "./transactions-to-check";
 
 const resolution = (
@@ -76,5 +77,12 @@ describe("lowConfidenceTransactionIds", () => {
         now
       )
     ).toEqual(["edge", "new"]);
+  });
+});
+
+describe("toCheckReasonOf", () => {
+  it("tells a transfer to an unknown account from an unsure classifier", () => {
+    expect(toCheckReasonOf("own-counterparty")).toBe("unknown-destination");
+    expect(toCheckReasonOf("cached-model")).toBe("low-confidence");
   });
 });

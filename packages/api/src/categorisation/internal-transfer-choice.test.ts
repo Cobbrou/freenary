@@ -29,8 +29,9 @@ describe("counterpartyMemoryOf", () => {
     expect(counterpartyMemoryOf(transfer, "other-income")).toBe("not-mine");
   });
 
-  it("only forgets what the member declared when a transfer becomes savings", () => {
-    expect(counterpartyMemoryOf(transfer, "savings")).toBe("forget");
+  it("keeps the counterparty as the member's when a transfer becomes savings or an investment", () => {
+    expect(counterpartyMemoryOf(transfer, "savings")).toBe("none");
+    expect(counterpartyMemoryOf(transfer, "securities")).toBe("none");
   });
 
   it("only forgets what the member declared on any other change", () => {

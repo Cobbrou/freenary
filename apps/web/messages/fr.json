@@ -406,6 +406,7 @@
       }
     }
   ],
+  "bank_account_listed_not_shared_detail": "Votre banque ou son agrégateur liste ce compte sans le partager. Pour l’importer, activez-le depuis Modifier l’accès ou dans les paramètres de connexion de votre banque",
   "bank_account_loading": "Chargement de ce compte bancaire",
   "bank_account_missing_description": "Sa connexion bancaire a été supprimée, ou la banque ne le transmet plus.",
   "bank_account_missing_home": "Revenir à l’accueil",
@@ -1181,7 +1182,7 @@
   "notifications_loading": "Chargement des notifications",
   "notifications_retry": "Réessayer",
   "notifications_title": "Notifications",
-  "notifications_to_check_body": "Catégorisées automatiquement avec une confiance faible.",
+  "notifications_to_check_body": "Freenary n’est pas sûr de leur catégorie.",
   "notifications_to_check_bundle": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -1840,8 +1841,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} transaction a été catégorisée automatiquement avec une confiance faible.",
-        "countPlural=other": "{count} transactions ont été catégorisées automatiquement avec une confiance faible."
+        "countPlural=one": "Freenary n’est pas sûr de la catégorie de {count} transaction.",
+        "countPlural=other": "Freenary n’est pas sûr de la catégorie de {count} transactions."
       }
     }
   ],
@@ -1852,6 +1853,7 @@
   "to_check_looks_right_tooltip": "C’est correct",
   "to_check_retry": "Réessayer",
   "to_check_row_meta": "{day} · {account}",
+  "to_check_row_meta_unknown_destination": "{day} · {account} · Compte de destination inconnu",
   "to_check_title": "Transactions à vérifier",
   "ui_booked": "réservé",
   "ui_breadcrumb": "Fil d’Ariane",

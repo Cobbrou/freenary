@@ -349,6 +349,10 @@ describe("transferCandidatesWhere", () => {
       date: { gte: new Date("2026-04-28T00:00:00Z") },
     });
   });
+
+  it("loads every transaction when nothing bounds the run", () => {
+    expect(transferCandidatesWhere(["checking"], null).date).toBeUndefined();
+  });
 });
 
 describe("pairedLegs across currencies", () => {
@@ -863,6 +867,68 @@ describe("transfers into a linked savings account whose bank names nothing", () 
         }),
       ])
     ).toEqual([]);
+  });
+
+  it("pairs a deposit the Livret A books days later by the day the transfer was made", () => {
+    const madeOn = new Date("2026-10-07T00:00:00Z");
+
+    expect(
+      savedBy([
+        linkedLeg("to-livret", "checking", -80_000, {
+          date: madeOn,
+          transactionDate: madeOn,
+        }),
+        linkedLeg("livret-in", "livret", 80_000, {
+          date: new Date("2026-10-16T00:00:00Z"),
+          transactionDate: madeOn,
+        }),
+      ])
+    ).toEqual(new Map([["savings", ["to-livret"]]]));
+  });
+
+  it("compares booking days when a bank gives no transaction day", () => {
+    expect(
+      pairedLegs([
+        linkedLeg("out", "checking", -20_000, { transactionDate: null }),
+        linkedLeg("livret-in", "livret", 20_000, {
+          date: new Date(MAY_SECOND.getTime() + 9 * DAY_MS),
+          transactionDate: null,
+        }),
+      ])
+    ).toEqual([]);
+  });
+
+  it("keeps pairing legs booked close together whatever their transaction days", () => {
+    expect(
+      pairIds(
+        pairedLegs([
+          linkedLeg("out", "checking", -20_000, {
+            transactionDate: new Date(MAY_SECOND.getTime() - 9 * DAY_MS),
+          }),
+          linkedLeg("livret-in", "livret", 20_000, {
+            date: new Date(MAY_SECOND.getTime() + DAY_MS),
+          }),
+        ])
+      )
+    ).toEqual([["out", "livret-in"]]);
+  });
+
+  it("pairs a deposit with the closest debit of the same amount", () => {
+    expect(
+      pairIds(
+        pairedLegs([
+          linkedLeg("earlier", "checking", -20_000, {
+            date: new Date(MAY_SECOND.getTime() - 3 * DAY_MS),
+            transactionDate: null,
+          }),
+          linkedLeg("closest", "checking", -20_000, { transactionDate: null }),
+          linkedLeg("livret-in", "livret", 20_000, {
+            date: new Date(MAY_SECOND.getTime() + DAY_MS),
+            transactionDate: null,
+          }),
+        ])
+      )
+    ).toEqual([["closest", "livret-in"]]);
   });
 
   it("prefers a pair an IBAN confirms", () => {

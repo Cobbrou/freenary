@@ -19,6 +19,19 @@ interface ConnectedAccountRowProps {
   onDelete: () => void;
 }
 
+const accountDetail = (
+  account: ConnectedAccount,
+  transactions: string
+): string => {
+  if (account.inConsent) {
+    return transactions;
+  }
+
+  return account.providerShared
+    ? `${transactions} · ${m.bank_account_not_shared_detail()}`
+    : m.bank_account_listed_not_shared_detail();
+};
+
 export const ConnectedAccountRow = ({
   account,
   isDeleting,
@@ -46,12 +59,10 @@ export const ConnectedAccountRow = ({
           )}
         </ItemTitle>
         <ItemDescription className="line-clamp-none">
-          {account.inConsent
-            ? transactions
-            : `${transactions} · ${m.bank_account_not_shared_detail()}`}
+          {accountDetail(account, transactions)}
         </ItemDescription>
       </ItemContent>
-      {account.inConsent ? null : (
+      {account.inConsent || !account.providerShared ? null : (
         <ItemActions>
           <DeleteAccountDialog
             accountName={label}
