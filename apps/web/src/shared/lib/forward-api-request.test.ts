@@ -3,7 +3,13 @@ import { gzipSync } from "node:zlib";
 
 import { z } from "zod";
 
-import { forwardApiRequest, isForwardedPath } from "./forward-api-request";
+import {
+  applySecurityHeaders,
+  forwardApiRequest,
+  isForwardedPath,
+  PAGE_SECURITY_HEADERS,
+  SECURITY_HEADERS,
+} from "./forward-api-request";
 
 const WEB_ORIGIN = "https://app.example.com";
 const UNREACHABLE_ORIGIN = "http://127.0.0.1:1";
@@ -46,11 +52,15 @@ const echoServer = Bun.serve({
         acceptEncoding: request.headers.get("accept-encoding"),
         body: await request.text(),
         cookie: request.headers.get("cookie"),
+        forwarded: request.headers.get("forwarded"),
         forwardedFor: request.headers.get("x-forwarded-for"),
+        forwardedHost: request.headers.get("x-forwarded-host"),
+        forwardedProto: request.headers.get("x-forwarded-proto"),
         host: request.headers.get("host"),
         keepAlive: request.headers.get("keep-alive"),
         method: request.method,
         path: `${url.pathname}${url.search}`,
+        realIp: request.headers.get("x-real-ip"),
         upgrade: request.headers.get("upgrade"),
       },
       { headers: { "X-Echo-Method": request.method } }
@@ -283,6 +293,28 @@ describe("forwardApiRequest", () => {
     });
   });
 
+  it("strips caller-supplied non-XFF forwarding headers", async () => {
+    const response = await withServerUrl(echoServer.url.origin, () =>
+      forwardApiRequest(
+        new Request(`${WEB_ORIGIN}/rpc/viewer`, {
+          headers: {
+            Forwarded: "for=1.2.3.4;proto=http;host=evil.example",
+            "X-Forwarded-Host": "evil.example",
+            "X-Forwarded-Proto": "http",
+            "X-Real-IP": "1.2.3.4",
+          },
+        })
+      )
+    );
+
+    expect(await response?.json()).toMatchObject({
+      forwarded: null,
+      forwardedHost: null,
+      forwardedProto: null,
+      realIp: null,
+    });
+  });
+
   it("returns a compressed answer decoded, without its stale encoding headers", async () => {
     const response = await withServerUrl(echoServer.url.origin, () =>
       forwardApiRequest(new Request(`${WEB_ORIGIN}/rpc/gzipped`))
@@ -364,5 +396,42 @@ describe("forwardApiRequest", () => {
     const response = await pending;
 
     expect(response?.status).toBe(499);
+  });
+});
+
+describe("security headers", () => {
+  it("constrains object-src and base-uri on rendered pages", () => {
+    expect(PAGE_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
+      "object-src 'none'"
+    );
+
+    expect(PAGE_SECURITY_HEADERS["Content-Security-Policy"]).toContain(
+      "base-uri 'self'"
+    );
+  });
+
+  it("preserves an existing upstream Content-Security-Policy on forwarded responses", () => {
+    const upstreamPolicy = "default-src 'none'; frame-ancestors 'none'";
+    const response = new Response("ok", {
+      headers: { "Content-Security-Policy": upstreamPolicy },
+    });
+
+    applySecurityHeaders(response, SECURITY_HEADERS, true);
+
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      upstreamPolicy
+    );
+
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+  });
+
+  it("sets fallback Content-Security-Policy when upstream omits it", () => {
+    const response = new Response("ok");
+
+    applySecurityHeaders(response, SECURITY_HEADERS, true);
+
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      "frame-ancestors 'none'"
+    );
   });
 });
