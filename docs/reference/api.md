@@ -102,7 +102,7 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `budget.getTransactions` | `POST /api-reference/budget/getTransactions` | Signed in | `accountId` string; `cursor` string; `direction` `"incoming"` or `"outgoing"`; `filters` array of object; `from` string (date), required; `limit` integer; `search` string; `sort` `"date"` or `"amount"`; `to` string (date), required |
 | `budget.recategorise` | `POST /api-reference/budget/recategorise` | Signed in | none |
 | `budget.syncAccounts` | `POST /api-reference/budget/syncAccounts` | Signed in | `connectionId` string; `force` boolean |
-| `budget.updateTransactionCategory` | `POST /api-reference/budget/updateTransactionCategory` | Signed in | `category` one of 28 values or null, required; `transactionId` string, required |
+| `budget.updateTransactionCategory` | `POST /api-reference/budget/updateTransactionCategory` | Signed in | `applyToMerchant` boolean; `category` one of 28 values or null, required; `transactionId` string, required |
 
 ## dashboards
 

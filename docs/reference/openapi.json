@@ -1954,6 +1954,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "applyToMerchant": {
+                    "type": "boolean",
+                    "default": true
+                  },
                   "category": {
                     "anyOf": [
                       {

@@ -20,8 +20,10 @@ import { CategoryIcon, SpendingCategoryPicker } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
+import { useCategoryScope } from "../model/use-category-scope";
 import { useTransactionsToCheck } from "../model/use-transactions-to-check";
 import type { TransactionToCheck } from "../model/use-transactions-to-check";
+import { CategoryScopeDialog } from "./category-scope-dialog";
 
 const SKELETON_ROWS = ["first", "second", "third", "fourth"] as const;
 
@@ -34,14 +36,18 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = {
 
 const CONFIRM_SELECTOR = "[data-to-check-confirm]";
 
+interface ToCheckChoice {
+  category: SpendingCategory;
+  transaction: TransactionToCheck;
+}
+
 const ToCheckRow = ({
   onConfirm,
+  onPick,
   transaction,
 }: {
-  onConfirm: (
-    transaction: TransactionToCheck,
-    category: SpendingCategory
-  ) => void;
+  onConfirm: (choice: ToCheckChoice) => void;
+  onPick: (choice: ToCheckChoice) => void;
   transaction: TransactionToCheck;
 }) => {
   const title = transactionTitle(transaction);
@@ -79,13 +85,15 @@ const ToCheckRow = ({
           className="w-[200px]"
           currency={transaction.currency}
           direction={transaction.amount > 0 ? "incoming" : "outgoing"}
-          onValueChange={(category) => onConfirm(transaction, category)}
+          onValueChange={(category) => onPick({ category, transaction })}
           value={transaction.category}
         />
         <Button
           aria-label={m.to_check_looks_right({ title })}
           data-to-check-confirm=""
-          onClick={() => onConfirm(transaction, transaction.category)}
+          onClick={() =>
+            onConfirm({ category: transaction.category, transaction })
+          }
           size="icon-compact"
           title={m.to_check_looks_right_tooltip()}
           variant="tertiary"
@@ -118,10 +126,13 @@ const ToCheckSkeleton = () => (
   </div>
 );
 
-const nextConfirmButton = (
+const confirmButtonIn = (row: HTMLElement | undefined): HTMLElement | null =>
+  row?.querySelector<HTMLElement>(CONFIRM_SELECTOR) ?? null;
+
+const confirmButtons = (
   list: HTMLElement | null,
   transactionId: string
-): HTMLElement | null => {
+): { next: HTMLElement | null; own: HTMLElement | null } => {
   const rows = [
     ...(list?.querySelectorAll<HTMLElement>("[data-to-check-id]") ?? []),
   ];
@@ -130,9 +141,10 @@ const nextConfirmButton = (
     (row) => row.dataset.toCheckId === transactionId
   );
 
-  const neighbour = rows[index + 1] ?? rows[index - 1];
-
-  return neighbour?.querySelector<HTMLElement>(CONFIRM_SELECTOR) ?? null;
+  return {
+    next: confirmButtonIn(rows[index + 1] ?? rows[index - 1]),
+    own: confirmButtonIn(rows[index]),
+  };
 };
 
 const ToCheckBody = ({
@@ -144,6 +156,7 @@ const ToCheckBody = ({
 }) => {
   const toCheck = useTransactionsToCheck();
   const listRef = useRef<HTMLUListElement>(null);
+  const focusAfterChoice = useRef<HTMLElement | null>(null);
   const { query, transactions } = toCheck;
   const isEmptied =
     query.isSuccess &&
@@ -158,13 +171,32 @@ const ToCheckBody = ({
   }, [isEmptied, onEmptied]);
 
   const handleConfirm = (
-    transaction: TransactionToCheck,
-    category: SpendingCategory
+    { category, transaction }: ToCheckChoice,
+    applyToMerchant: boolean
   ) => {
-    const target = nextConfirmButton(listRef.current, transaction.id);
+    const target =
+      confirmButtons(listRef.current, transaction.id).next ?? closeRef.current;
 
-    toCheck.confirm(transaction, category);
-    (target ?? closeRef.current)?.focus();
+    toCheck.confirm(transaction, category, applyToMerchant);
+    focusAfterChoice.current = target;
+    target?.focus();
+  };
+
+  const scope = useCategoryScope(handleConfirm);
+
+  const handlePick = (choice: ToCheckChoice) => {
+    if (choice.category === choice.transaction.category) {
+      handleConfirm(choice, true);
+
+      return;
+    }
+
+    focusAfterChoice.current = confirmButtons(
+      listRef.current,
+      choice.transaction.id
+    ).own;
+
+    scope.request(choice, choice.transaction.hasMerchant);
   };
 
   return (
@@ -219,13 +251,21 @@ const ToCheckBody = ({
             {transactions.map((transaction) => (
               <ToCheckRow
                 key={transaction.id}
-                onConfirm={handleConfirm}
+                onConfirm={(choice) => handleConfirm(choice, true)}
+                onPick={handlePick}
                 transaction={transaction}
               />
             ))}
           </ul>
         ) : null}
       </ScrollArea>
+      <CategoryScopeDialog
+        finalFocus={() => focusAfterChoice.current ?? true}
+        merchant={scope.asked ? transactionTitle(scope.asked.transaction) : ""}
+        onChoose={scope.handleChoose}
+        onDismiss={scope.handleDismiss}
+        open={scope.open}
+      />
     </>
   );
 };

@@ -1,4 +1,5 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
+import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import { Button } from "@freenary/ui/components/button";
 import {
   Drawer,
@@ -26,7 +27,9 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
 
+import { useCategoryScope } from "../model/use-category-scope";
 import { useTransactionCategory } from "../model/use-transaction-category";
+import { CategoryScopeDialog } from "./category-scope-dialog";
 import { TransactionCategoryPicker } from "./transaction-category-picker";
 import { TransactionDetailRow } from "./transaction-detail-row";
 import {
@@ -90,6 +93,12 @@ const ExchangeRows = ({ transaction }: { transaction: Transaction }) => {
 
 const TransactionDetails = ({ transaction }: { transaction: Transaction }) => {
   const updateCategory = useTransactionCategory(transaction);
+  const scope = useCategoryScope(
+    (category: SpendingCategory | null, applyToMerchant: boolean) =>
+      updateCategory.mutate({ applyToMerchant, category })
+  );
+
+  const hasMerchant = transaction.hasMerchant === true;
   const { variant } = useSize();
 
   const isIncoming = transaction.amount > 0;
@@ -172,8 +181,14 @@ const TransactionDetails = ({ transaction }: { transaction: Transaction }) => {
                 currency={transaction.currency}
                 direction={isIncoming ? "incoming" : "outgoing"}
                 isOverridden={isOverridden}
-                onSelect={(category) => updateCategory.mutate(category)}
-                onReset={() => updateCategory.mutate(null)}
+                onSelect={(category) => scope.request(category, hasMerchant)}
+                onReset={() => scope.request(null, hasMerchant)}
+              />
+              <CategoryScopeDialog
+                merchant={title}
+                onChoose={scope.handleChoose}
+                onDismiss={scope.handleDismiss}
+                open={scope.open}
               />
             </TransactionDetailRow>
 

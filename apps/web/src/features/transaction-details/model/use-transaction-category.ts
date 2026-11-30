@@ -7,6 +7,11 @@ import type { Transaction } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 
+interface CategoryChange {
+  applyToMerchant: boolean;
+  category: SpendingCategory | null;
+}
+
 const isBudgetQuery = ({ queryKey: [key] }: { queryKey: readonly unknown[] }) =>
   key === "budget" || (Array.isArray(key) && key[0] === "budget");
 
@@ -37,11 +42,12 @@ export const useTransactionCategory = (transaction: Transaction) => {
   return useMutation<
     unknown,
     Error,
-    SpendingCategory | null,
+    CategoryChange,
     { previousCategory: SpendingCategory; txId: string }
   >({
-    mutationFn: (category: SpendingCategory | null) =>
+    mutationFn: ({ applyToMerchant, category }) =>
       client.budget.updateTransactionCategory({
+        applyToMerchant,
         category,
         transactionId: transaction.id,
       }),
@@ -52,7 +58,7 @@ export const useTransactionCategory = (transaction: Transaction) => {
 
       toast.error(m.budget_category_update_error());
     },
-    onMutate: async (newCategory) => {
+    onMutate: async ({ category: newCategory }) => {
       await queryClient.cancelQueries({ predicate: isBudgetQuery });
 
       const previousCategory = transaction.category;
