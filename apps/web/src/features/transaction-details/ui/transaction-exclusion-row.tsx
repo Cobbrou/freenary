@@ -15,7 +15,6 @@ import {
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { Switch } from "@freenary/ui/components/switch";
 import { RiMore2Fill } from "@remixicon/react";
-import { useId } from "react";
 
 import { isExcluded } from "@/entities/budget";
 import type { Transaction } from "@/entities/budget";
@@ -79,7 +78,6 @@ export const TransactionExclusionRow = ({
   transaction: Transaction;
 }) => {
   const exclusion = useTransactionExclusion(transaction);
-  const labelId = useId();
   const excludedBy = transaction.exclusion ?? null;
   const reason = transaction.exclusionReason ?? null;
 
@@ -91,7 +89,7 @@ export const TransactionExclusionRow = ({
     <>
       <Item className="px-0" render={<li />} size="sm">
         <ItemContent>
-          <ItemTitle id={labelId}>{m.budget_detail_exclude_label()}</ItemTitle>
+          <ItemTitle>{m.budget_detail_exclude_label()}</ItemTitle>
           {excludedBy === "ACCOUNT" || excludedBy === "MERCHANT" ? (
             <ItemDescription className="text-pretty">
               {EXCLUSION_DESCRIPTIONS[excludedBy]()}
@@ -105,11 +103,15 @@ export const TransactionExclusionRow = ({
         </ItemContent>
         <ItemActions>
           <Switch
-            aria-labelledby={labelId}
             checked={isExcluded(transaction)}
+            className="p-0 [&>span:last-child]:sr-only"
             disabled={excludedBy === "ACCOUNT" || excludedBy === "MERCHANT"}
-            onCheckedChange={(next) =>
-              exclusion.mutate({ isExcluded: next, scope: "transaction" })
+            label={m.budget_detail_exclude_label()}
+            onToggle={() =>
+              exclusion.mutate({
+                isExcluded: !isExcluded(transaction),
+                scope: "transaction",
+              })
             }
           />
         </ItemActions>

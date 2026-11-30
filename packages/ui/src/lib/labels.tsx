@@ -39,6 +39,13 @@ export interface UiLabels {
   loading: string;
   /** Busy state of a file thumbnail waiting on its preview. */
   loadingPreview: string;
+  /** Name of an attachment that arrives without a filename. */
+  attachment: string;
+  /** The stepper buttons of a number Input. */
+  increase: string;
+  decrease: string;
+  /** A breadcrumb button that holds only the ellipsis of a collapsed trail. */
+  showHiddenSteps: string;
   /** Collapsed overflow of a breadcrumb trail. */
   more: string;
   /** Calendar navigation tooltips. */
@@ -87,6 +94,10 @@ const DEFAULT_UI_LABELS: UiLabels = {
   filterResults: "Filter results",
   loading: "Loading",
   loadingPreview: "Loading preview",
+  attachment: "Attachment",
+  increase: "Increase",
+  decrease: "Decrease",
+  showHiddenSteps: "Show hidden steps",
   more: "More",
   nextMonth: "Next month",
   open: "Open",

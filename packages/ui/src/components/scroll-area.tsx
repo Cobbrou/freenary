@@ -62,7 +62,7 @@ const ScrollArea = forwardRef<
             <div
               data-slot="scroll-area-viewport"
               className={cn(
-                "size-full rounded-[inherit]",
+                "size-full rounded-[inherit] focus-visible:outline-offset-[-1px]",
                 orientation === "vertical" && "overflow-y-auto",
                 orientation === "horizontal" && "overflow-x-auto",
                 orientation === "both" && "overflow-auto",
@@ -82,7 +82,10 @@ const ScrollArea = forwardRef<
           >
             <ScrollAreaPrimitive.Viewport
               data-slot="scroll-area-viewport"
-              className={cn("size-full rounded-[inherit]", viewportClassName)}
+              className={cn(
+                "size-full rounded-[inherit] focus-visible:outline-offset-[-1px]",
+                viewportClassName
+              )}
             >
               {/* Content gives Base UI an intrinsic size to measure
                   horizontal overflow against. */}
@@ -123,14 +126,14 @@ const ScrollBar = forwardRef<
       // Base UI keeps the scrollbar mounted while scrollable; visibility is
       // a plain opacity transition off its hover/scroll state attributes,
       // matching the cue fade — 160ms in, 120ms out (exits faster, per the
-      // animation guidelines); spring tokens are framer-motion configs and
+      // animation guidelines); spring tokens are Motion configs and
       // don't apply here.
       className={cn(
         // The 10px track stays as a comfortable hit target; the thumb inside
         // it rests narrow and low-contrast, then widens + darkens on hover so
         // it gets out of the way until you reach for it.
         "group/scrollbar absolute z-20 flex touch-none select-none",
-        // Show immediately; on hide, wait out the 150ms thumb shrink before
+        // Show immediately; on hide, wait out the 160ms thumb shrink before
         // fading so the thumb visibly narrows back first instead of the fade
         // masking it.
         "opacity-0 transition-opacity delay-160 duration-120 ease-out",

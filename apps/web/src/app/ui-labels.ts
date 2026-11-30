@@ -3,16 +3,19 @@ import type { UiLabels } from "@freenary/ui/lib/labels";
 import { m } from "@/paraglide/messages.js";
 
 export const uiLabels = (): UiLabels => ({
+  attachment: m.ui_attachment(),
   booked: m.ui_booked(),
   breadcrumb: m.ui_breadcrumb(),
   clear: m.ui_clear(),
   close: m.ui_close(),
   collapseSidebar: m.ui_collapse_sidebar(),
+  decrease: m.ui_decrease(),
   dismiss: m.ui_dismiss(),
   end: m.ui_end(),
   endTime: m.ui_end_time(),
   expandSidebar: m.ui_expand_sidebar(),
   filterResults: m.ui_filter_results(),
+  increase: m.ui_increase(),
   loading: m.ui_loading(),
   loadingPreview: m.ui_loading_preview(),
   more: m.ui_more(),
@@ -31,6 +34,7 @@ export const uiLabels = (): UiLabels => ({
   resizeSidebar: m.ui_resize_sidebar(),
   run: m.ui_run(),
   select: m.ui_select(),
+  showHiddenSteps: m.ui_show_hidden_steps(),
   sidebar: m.ui_sidebar(),
   start: m.ui_start(),
   startTime: m.ui_start_time(),

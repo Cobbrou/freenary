@@ -5,7 +5,10 @@ import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlig
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import {
   useFluidHover,
+  useFluidHoverSelect,
   useRegisterFluidHoverItem,
+  type FluidHoverActiveStore,
+  type ItemRect,
 } from "@freenary/ui/hooks/use-fluid-hover";
 import {
   useMergeSplitBlocks,
@@ -13,28 +16,32 @@ import {
   SelectionBackgrounds,
 } from "@freenary/ui/hooks/use-merge-split";
 import { Elevated } from "@freenary/ui/lib/elevated";
-import { useIcon, type IconComponent } from "@freenary/ui/lib/icon-context";
+import { useIcons, type IconComponent } from "@freenary/ui/lib/icon-context";
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import {
+  PopupShield,
   popupMotionClass,
   popupScrollAreaClass,
   popupViewportClass,
   isDisabledRow,
 } from "@freenary/ui/lib/popup";
-import { useShape, shapeMap } from "@freenary/ui/lib/shape-context";
+import { useShape, usePopupShape } from "@freenary/ui/lib/shape-context";
 import {
   SizeProvider,
   useSize,
+  typeClass,
   type SizeVariant,
 } from "@freenary/ui/lib/size-context";
 import { spring, exitFallbackMs } from "@freenary/ui/lib/springs";
 import { cn } from "@freenary/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, animate, useMotionValue } from "motion/react";
 import {
   forwardRef,
+  memo,
   useRef,
   useEffect,
+  useLayoutEffect,
   useState,
   useCallback,
   useMemo,
@@ -53,8 +60,9 @@ import {
 // (aria-activedescendant — the input keeps focus while arrows move a
 // highlight through the rows), positioning, dismissal, and the hidden form
 // input. This layer keeps the fluid-hover overlays, the spring open/
-// close animation (via actionsRef deferred unmount), and the animated
-// checkmark — the same visuals as Select.
+// close animation (every close calls preventUnmountOnClose, and the content
+// releases the unmount through actionsRef once the exit spring ends), and
+// the animated checkmark — the same visuals as Select.
 //
 // Items are data: pass `items` to the root and render rows from the
 // ComboboxList function child. String items are their own value and label;
@@ -64,6 +72,9 @@ import {
 // chip's accessible name stays the plain label, and the list rows are the
 // consumer's own markup, so they draw it themselves.
 // ---------------------------------------------------------------------------
+
+const useIsoLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type ComboboxItemData =
   | string
@@ -129,6 +140,8 @@ const ComboboxContext = createContext<ComboboxContextValue | null>(null);
 interface Highlight {
   index: number;
   keyboard: boolean;
+  /** Put there by the list itself (autoHighlight), not by a key. */
+  auto: boolean;
 }
 const ComboboxHighlightContext = createContext<Highlight | null>(null);
 
@@ -142,7 +155,7 @@ function useComboboxContext() {
 // Content context for fluid hover
 interface ComboboxContentContextValue {
   registerItem: (index: number, element: HTMLElement | null) => void;
-  activeIndex: number | null;
+  activeStore: FluidHoverActiveStore;
 }
 
 const ComboboxContentContext =
@@ -285,7 +298,9 @@ function Combobox<
   // on the create row is not a selection: it asks the consumer for the item,
   // and selects whatever comes back.
   const onCreateRef = useRef(onCreate);
-  onCreateRef.current = onCreate;
+  useIsoLayoutEffect(() => {
+    onCreateRef.current = onCreate;
+  });
   const handleValueChange = useCallback(
     (next: T[] | T | null) => {
       const picked = Array.isArray(next) ? next : next == null ? [] : [next];
@@ -302,6 +317,17 @@ function Combobox<
           nextValues = [...nextValues, itemValue(made)];
         }
       }
+      if (isMultiple) {
+        // The primitive only knows the values that have an item. A value
+        // whose item isn't loaded stays selected, in its place; new picks
+        // go last.
+        const pickedSet = new Set(nextValues);
+        const kept = values.filter(
+          (v) => !itemsByValue.has(v) || pickedSet.has(v)
+        );
+        const keptSet = new Set(kept);
+        nextValues = [...kept, ...nextValues.filter((v) => !keptSet.has(v))];
+      }
       if (value === undefined) setInternalValues(nextValues);
       onValueChange?.(
         (isMultiple
@@ -309,7 +335,7 @@ function Combobox<
           : (nextValues[0] ?? "")) as ComboboxValue<Multiple>
       );
     },
-    [value, onValueChange, isMultiple]
+    [value, onValueChange, isMultiple, values, itemsByValue]
   );
 
   // The create row must survive the filter that hides every other miss.
@@ -370,7 +396,9 @@ function Combobox<
           itemToStringValue={itemValue}
           filter={filterFn}
           open={open}
-          onOpenChange={(next) => {
+          onOpenChange={(next, details) => {
+            // Hold the unmount for the exit spring; the content releases it.
+            if (!next) details.preventUnmountOnClose();
             setOpen(next);
             onOpenChange?.(next);
           }}
@@ -387,6 +415,7 @@ function Combobox<
                 : {
                     index: details.index,
                     keyboard: details.reason !== "pointer",
+                    auto: details.reason === "none",
                   }
             )
           }
@@ -399,6 +428,8 @@ function Combobox<
         >
           {children}
         </ComboboxPrimitive.Root>
+        {/* The field stays live under the open list: typing, chips, clear. */}
+        <PopupShield open={open} anchor={anchorRef} />
       </ComboboxHighlightContext.Provider>
     </ComboboxContext.Provider>
   );
@@ -412,12 +443,6 @@ Combobox.displayName = "Combobox";
 // ComboboxInput — the field: leading icon, text input, clear ✕, chevron.
 // ---------------------------------------------------------------------------
 
-// The field follows the global pill/rounded shape; the popup does not. Like
-// Dropdown, the list keeps the smaller "rounded" radii whatever the rest of
-// the UI is shaped: pill corners on a popover distort its padding and break
-// the concentric fit of the rows' hover and selection backgrounds inside it.
-const popupShape = shapeMap.rounded;
-
 // The first row is highlighted the moment the list opens and follows the
 // query as it filters, so Enter always has a target. AriaCombobox accepts
 // "always" for this; ComboboxRoot's prop type still says boolean.
@@ -426,7 +451,9 @@ const ALWAYS_HIGHLIGHT = "always" as unknown as boolean;
 const fieldVariants = cva(
   [
     "group flex cursor-text items-center ring-1",
-    "transition-all duration-80",
+    // Listed, never `all`: the chips field springs its height, and size or
+    // padding changes must snap instead of easing against that spring.
+    "transition-[color,background-color,border-radius,box-shadow,opacity] duration-80",
     "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
   ],
   {
@@ -450,6 +477,19 @@ const fieldVariants = cva(
 
 // The clear and chevron buttons share one quiet style; they sit inside the
 // field's ring so they need no frame of their own.
+// Chips and the small buttons inside the field follow the shape: round for
+// pill, 1px for sharp. Rounded keeps each class's own radius.
+const chipRadius = {
+  pill: "rounded-full",
+  rounded: "rounded-md",
+  sharp: "rounded-[1px]",
+};
+const fieldButtonRadius = {
+  pill: "rounded-full",
+  rounded: "",
+  sharp: "rounded-[1px]",
+};
+
 const fieldButtonClass =
   "flex shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors duration-80 hover:text-foreground focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] data-[disabled]:pointer-events-none";
 // The clear ✕ is a real icon button: the hover fill says "press me", where
@@ -458,8 +498,20 @@ const clearButtonClass = cn(
   fieldButtonClass,
   "hover:bg-hover active:bg-active transition-[color,background-color]"
 );
+// The clear target grows to the field's full height, and only 2px sideways so
+// it never reaches the chevron across the gap.
+const clearHitArea = (compact: boolean) =>
+  cn(
+    "relative before:absolute before:-inset-x-0.5",
+    compact ? "before:-inset-y-1" : "before:-inset-y-1.5"
+  );
 // A chip's ✕ sits on the chip's own hover-tinted fill, so it steps up a notch.
-const chipRemoveClass = cn(fieldButtonClass, "hover:bg-active rounded");
+// The 16/20px × grows by the chip's own 2px edge (a pseudo-element), so the
+// target reaches the chip's full height without overlapping the next chip.
+const chipRemoveClass = cn(
+  fieldButtonClass,
+  "hover:bg-active relative rounded before:absolute before:-inset-0.5"
+);
 
 interface ComboboxFieldProps
   extends
@@ -492,8 +544,9 @@ function FieldControls({
   iconSize: number;
 }) {
   const labels = useUiLabels();
-  const XIcon = useIcon("x");
-  const pill = useShape().variant === "pill";
+  const icons = useIcons();
+  const XIcon = icons.x;
+  const shape = useShape();
   return (
     <>
       {clearable && (
@@ -509,8 +562,9 @@ function FieldControls({
             aria-label={labels.clear}
             className={cn(
               clearButtonClass,
-              pill && "rounded-full",
-              compact ? "size-5" : "size-6"
+              fieldButtonRadius[shape.variant],
+              compact ? "size-5" : "size-6",
+              clearHitArea(compact)
             )}
           >
             <XIcon size={iconSize} strokeWidth={1.5} />
@@ -598,7 +652,7 @@ const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
             }}
             className={cn(
               "text-foreground placeholder:text-muted-foreground min-w-0 flex-1 rounded-none bg-transparent font-[inherit] outline-none",
-              sizeClasses.text,
+              sizeClasses.field,
               // The caret is as tall as the line box (Chrome, Safari); the
               // ladder's leading keeps it in proportion to the field.
               compact ? "leading-5" : "leading-6"
@@ -612,7 +666,9 @@ const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
           />
         </ComboboxPrimitive.InputGroup>
         {error && (
-          <span className="text-destructive pl-3 text-[12px]">{error}</span>
+          <span className="text-destructive pl-3 text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)]">
+            {error}
+          </span>
         )}
       </div>
     );
@@ -630,6 +686,47 @@ ComboboxInput.displayName = "ComboboxInput";
 
 type ComboboxChipsProps = ComboboxFieldProps;
 
+/** Springs the chips field's height to the measured chip row stack (plus
+ *  `padY`, the field's vertical padding) as chips wrap and unwrap. The
+ *  height lives in a MotionValue driving an inline style, and for a reason:
+ *  the field must stay pinned at its old height through the reflow that
+ *  wraps a chip, or its auto height lands on the new row before any spring
+ *  can start and the growth snaps. First measure sets the pin; every later
+ *  one springs it. Measured (offsetHeight + ResizeObserver), never
+ *  `height: "auto"`: framer resolves "auto" from the element's *visual*
+ *  (transformed) size, so under a scaled ancestor (the /demo card) the
+ *  spring would overshoot. Layout metrics are transform-immune. */
+function useChipRowHeight(padY: number) {
+  const height = useMotionValue<number | "auto">("auto");
+  const roRef = useRef<ResizeObserver | null>(null);
+  const padRef = useRef(padY);
+  useIsoLayoutEffect(() => {
+    padRef.current = padY;
+  });
+  const measure = useCallback(
+    (el: HTMLDivElement | null) => {
+      roRef.current?.disconnect();
+      roRef.current = null;
+      if (!el) return;
+      const measure = () => {
+        if (el.offsetHeight <= 0) return;
+        const target = el.offsetHeight + padRef.current;
+        if (height.get() === "auto") height.set(target);
+        else if (height.get() !== target) animate(height, target, spring.fast);
+      };
+      // The observer reports the row once on observing, before the next
+      // paint: the first measure rides that. Read here instead, in the
+      // ref, each field forced a layout of its own as it mounted (a table
+      // of tag cells, one per row).
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      roRef.current = ro;
+    },
+    [height]
+  );
+  return { measure, height };
+}
+
 const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
   (
     {
@@ -645,16 +742,23 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
     ref
   ) => {
     const labels = useUiLabels();
-    const XIcon = useIcon("x");
+    const icons = useIcons();
+    const XIcon = icons.x;
     const shape = useShape();
     const sizeClasses = useSize(size);
     const compact = sizeClasses.variant === "compact";
-    const { anchorRef, open, disabled, inputValue } = useComboboxContext();
+    const { anchorRef, open, disabled, inputValue, values } =
+      useComboboxContext();
+    const { measure: measureChipRows, height: chipRowsHeight } =
+      useChipRowHeight(compact ? 8 : 12);
 
     return (
       <div className="flex flex-col gap-1">
         <ComboboxPrimitive.Chips
           ref={anchorRef}
+          // The field springs to the chip rows' measured height as they
+          // wrap and unwrap, instead of snapping a row taller or shorter.
+          render={<motion.div style={{ height: chipRowsHeight }} />}
           // Chips stamps no state attributes of its own (InputGroup does);
           // the field ladder and the chevron read these.
           data-disabled={disabled || undefined}
@@ -691,7 +795,19 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
               />
             </span>
           )}
-          <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          <div
+            ref={measureChipRows}
+            className={cn(
+              "relative flex min-w-0 flex-1 flex-wrap items-center gap-1",
+              // A chip leads the field: the row pulls left so the chip sits
+              // an even distance from every edge. The offset lives here, not
+              // on the container's padding, so it can never be eased against
+              // the chip's spring and drag the caret with it; the row snaps
+              // instead, in the same frame as the chip. An icon keeps the full inset — it leads,
+              // not the chip.
+              !Icon && values.length > 0 && "-ml-1"
+            )}
+          >
             <ComboboxPrimitive.Value>
               {(selected: ComboboxItemData[] | null) => (
                 <>
@@ -718,17 +834,22 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
                             transition: spring.fast.exit,
                           }}
                           transition={spring.fast}
+                          // Grow from the left edge, where the typed text
+                          // just was — not from the middle of the chip.
+                          style={{ originX: 0 }}
                           className="inline-flex max-w-full shrink-0"
                         >
                           <ComboboxPrimitive.Chip
                             aria-label={label}
                             className={cn(
                               "bg-hover text-foreground inline-flex max-w-full shrink-0 items-center gap-0.5 pr-0.5 pl-2 outline-none",
-                              shape.variant === "pill"
-                                ? "rounded-full"
-                                : "rounded-md",
+                              chipRadius[shape.variant],
                               "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
-                              compact ? "h-5 text-[11px]" : "h-6 text-[12px]"
+                              compact ? "h-5" : "h-6",
+                              typeClass(
+                                "caption",
+                                compact ? "compact" : "default"
+                              )
                             )}
                           >
                             {prefix != null && (
@@ -741,7 +862,7 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
                               aria-label={`${labels.remove} ${label}`}
                               className={cn(
                                 chipRemoveClass,
-                                shape.variant === "pill" && "rounded-full",
+                                fieldButtonRadius[shape.variant],
                                 compact ? "size-4" : "size-5"
                               )}
                             >
@@ -767,9 +888,10 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
                       aria-invalid={!!error || undefined}
                       className={cn(
                         "text-foreground placeholder:text-muted-foreground w-full min-w-0 rounded-none bg-transparent font-[inherit] outline-none",
-                        // Line box = row height, so the caret spans the chip row.
-                        compact ? "h-5 leading-5" : "h-6 leading-6",
-                        sizeClasses.text
+                        sizeClasses.field,
+                        // Line box = row height, so the caret spans the chip
+                        // row. After the role: cn() keeps the later leading.
+                        compact ? "h-5 leading-5" : "h-6 leading-6"
                       )}
                       {...props}
                     />
@@ -785,7 +907,9 @@ const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
           />
         </ComboboxPrimitive.Chips>
         {error && (
-          <span className="text-destructive pl-3 text-[12px]">{error}</span>
+          <span className="text-destructive pl-3 text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)]">
+            {error}
+          </span>
         )}
       </div>
     );
@@ -808,15 +932,28 @@ interface ComboboxContentProps {
   side?: PositionerProps["side"];
   align?: PositionerProps["align"];
   sideOffset?: number;
+  /** Keeps the popup inside this element's box rather than the window's
+   *  (a table's, a panel's): it shifts or flips to stay within. */
+  collisionBoundary?: Element | null;
+  /** Space kept from the boundary's edges, in px. @default 0 */
+  collisionPadding?: number;
 }
 
 const ComboboxContent = forwardRef<HTMLDivElement, ComboboxContentProps>(
   (
-    { className, children, side = "bottom", align = "start", sideOffset = 6 },
+    {
+      className,
+      children,
+      side = "bottom",
+      align = "start",
+      sideOffset = 6,
+      collisionBoundary,
+      collisionPadding,
+    },
     ref
   ) => {
     const { open, actionsRef, anchorRef } = useComboboxContext();
-    const shape = popupShape;
+    const shape = usePopupShape();
 
     // Release Base UI's deferred unmount once the exit tween has played.
     // onAnimationComplete on the motion.div is the primary signal; this
@@ -841,7 +978,9 @@ const ComboboxContent = forwardRef<HTMLDivElement, ComboboxContentProps>(
           side={side}
           align={align}
           sideOffset={sideOffset}
-          className="z-50 outline-none"
+          collisionBoundary={collisionBoundary ?? undefined}
+          collisionPadding={collisionPadding}
+          className="z-[var(--z-popover,60)] outline-none"
         >
           <motion.div
             className={popupMotionClass}
@@ -852,7 +991,7 @@ const ComboboxContent = forwardRef<HTMLDivElement, ComboboxContentProps>(
                 : { opacity: 0, y: "var(--popup-enter-y)", scaleY: 0.96 }
             }
             transition={open ? spring.fast : spring.fast.exit}
-            // Base UI defers unmount while actionsRef is set; release it once
+            // The close held Base UI's unmount (preventUnmountOnClose); release it once
             // the exit spring has finished so the close animation fully plays.
             onAnimationComplete={() => {
               if (!open) actionsRef.current?.unmount();
@@ -894,15 +1033,16 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
     const { open, values, multiple, inputValue, createRow } =
       useComboboxContext();
     const highlight = useContext(ComboboxHighlightContext);
-    const PlusIcon = useIcon("plus");
-    const shape = popupShape;
+    const icons = useIcons();
+    const PlusIcon = icons.plus;
+    const shape = usePopupShape();
     const containerRef = useRef<HTMLDivElement>(null);
 
     const hover = useFluidHover(containerRef, {
       isItemDisabled: isDisabledRow,
     });
     const {
-      activeIndex,
+      activeStore,
       setActiveIndex,
       itemRects,
       isMeasured,
@@ -922,6 +1062,36 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
       if (!open) return;
       remeasure();
     }, [open, remeasure]);
+
+    // Typing re-filters the rows underneath the overlays, and those frames
+    // must snap, not glide — an overlay springing to wherever its row LANDED
+    // reads as the list smearing on every keystroke. The primitive filters
+    // internally, so the query is the reflow signal (picks don't change it,
+    // keeping multiple mode's merge/split glide). The flag arms on the
+    // query's render and holds until the rects measured from the new row
+    // set land — measurement coalesces on a rAF, one render behind.
+    // `armedRects` holds the rects of the old row set while armed; the flag
+    // clears a frame after rects from the new row set have rendered.
+    const [reflow, setReflow] = useState<{
+      query: string;
+      armedRects: ItemRect[] | null;
+    }>(() => ({ query: inputValue, armedRects: null }));
+    if (reflow.query !== inputValue) {
+      setReflow({ query: inputValue, armedRects: itemRects });
+    }
+    const reflowSnap = reflow.armedRects !== null;
+    const reflowLanded =
+      reflow.armedRects !== null && itemRects !== reflow.armedRects;
+    useEffect(() => {
+      if (!reflowLanded) return;
+      const armed = reflow.armedRects;
+      const frame = requestAnimationFrame(() =>
+        setReflow((r) =>
+          r.armedRects === armed ? { ...r, armedRects: null } : r
+        )
+      );
+      return () => cancelAnimationFrame(frame);
+    }, [reflowLanded, reflow.armedRects]);
 
     // Detect the checked rows. Their indices shift as the query filters the
     // list, so the typed value is a dependency too.
@@ -954,20 +1124,34 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
     // A keyboard (or auto) highlight drives the hover background — the only
     // indicator: the row Enter would pick reads like the row the pointer
     // would pick, with no ring.
+    // While the pointer is over the list, the pointer owns the background.
+    // Crossing the 2px seam between rows, Base UI drops its highlight and
+    // autoHighlight puts it straight back on the first row: followed, the
+    // fill slid up toward that row and faded, then popped in on the row the
+    // pointer reached. Only a real key moves it there.
+    const pointerInside = useRef(false);
+    // A list that closes under the pointer gets no mouseleave.
     useEffect(() => {
+      if (!open) pointerInside.current = false;
+    }, [open]);
+    useEffect(() => {
+      if (pointerInside.current && (!highlight || highlight.auto)) return;
       // A dropped highlight (the input is the stop again) takes the hover
       // background with it — otherwise it would linger on the last row.
       if (!highlight) setActiveIndex(null);
       else if (highlight.keyboard) setActiveIndex(highlight.index);
     }, [highlight, setActiveIndex]);
 
-    // Reset every overlay index as the close begins, so the reopen doesn't
-    // spring an overlay from a stale row.
-    useEffect(() => {
-      if (open) return;
-      setCheckedIndices([]);
-      setActiveIndex(null);
-    }, [open, setActiveIndex]);
+    // Reset every overlay index as the close begins (during the render that
+    // closes it), so the reopen doesn't spring an overlay from a stale row.
+    const [overlaysOpen, setOverlaysOpen] = useState(open);
+    if (overlaysOpen !== open) {
+      setOverlaysOpen(open);
+      if (!open) {
+        setCheckedIndices([]);
+        setActiveIndex(null);
+      }
+    }
 
     // Overlays read rects only once the hook reports the row set fully
     // measured — positioning one from an incomplete pass mounts it at the
@@ -988,14 +1172,47 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
     );
 
     const contentCtx = useMemo(
-      () => ({ registerItem, activeIndex }),
-      [registerItem, activeIndex]
+      () => ({ registerItem, activeStore }),
+      [registerItem, activeStore]
     );
+
+    // No matches keeps the popup at the height the last matches gave it, so
+    // ComboboxEmpty sits where the rows were and the popup doesn't jump on
+    // each keystroke into and out of an empty query. Watching the rows
+    // themselves catches every filter pass; the observer fires before paint.
+    useIsoLayoutEffect(() => {
+      const list = containerRef.current;
+      const surface = list?.closest<HTMLElement>(
+        '[data-slot="scroll-area"]'
+      )?.parentElement;
+      if (!list || !surface) return;
+      let shownHeight = 0;
+      const sync = () => {
+        if (list.querySelector('[role="option"]')) {
+          surface.style.minHeight = "";
+          shownHeight = surface.offsetHeight;
+        } else if (shownHeight) {
+          surface.style.minHeight = `${shownHeight}px`;
+        }
+      };
+      sync();
+      const observer = new MutationObserver(sync);
+      observer.observe(list, { childList: true, subtree: true });
+      return () => {
+        observer.disconnect();
+        surface.style.minHeight = "";
+      };
+    }, []);
 
     return (
       <ComboboxContentContext.Provider value={contentCtx}>
+        {/* With no options the list gives up its flex-1, so the free height
+            the floor holds goes to ComboboxEmpty's my-auto and centers it. */}
         <ScrollArea
-          className={popupScrollAreaClass}
+          className={cn(
+            popupScrollAreaClass,
+            "[&:not(:has([role=option]))]:flex-none"
+          )}
           viewportClassName={cn(popupViewportClass, "scroll-fade")}
         >
           <ComboboxPrimitive.List
@@ -1008,9 +1225,18 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
                 (ref as React.MutableRefObject<HTMLDivElement | null>).current =
                   node;
             }}
-            onMouseEnter={handlers.onMouseEnter}
-            onMouseMove={handlers.onMouseMove}
-            onMouseLeave={handlers.onMouseLeave}
+            onMouseEnter={() => {
+              pointerInside.current = true;
+              handlers.onMouseEnter();
+            }}
+            onMouseMove={(e) => {
+              pointerInside.current = true;
+              handlers.onMouseMove(e);
+            }}
+            onMouseLeave={() => {
+              pointerInside.current = false;
+              handlers.onMouseLeave();
+            }}
             onClick={handlers.onClick}
             className={cn(
               // The list is the overlays' offsetParent, so rows and overlays
@@ -1025,7 +1251,15 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
               reopens is one AnimatePresence re-adopts under its old key and
               animates from the row it had before. */}
             {/* Selected background */}
-            {open && multiple && <SelectionBackgrounds blocks={blocks} />}
+            {open && multiple && (
+              <SelectionBackgrounds
+                blocks={
+                  reflowSnap
+                    ? blocks.map((b) => ({ ...b, instant: true }))
+                    : blocks
+                }
+              />
+            )}
             {open && !multiple && (
               <AnimatePresence>
                 {checkedRect && (
@@ -1042,17 +1276,25 @@ const ComboboxList = forwardRef<HTMLDivElement, ComboboxListProps>(
                       opacity: 1,
                     }}
                     exit={{ opacity: 0, transition: spring.moderate.exit }}
-                    transition={{
-                      ...spring.moderate,
-                      opacity: { duration: 0.08 },
-                    }}
+                    transition={
+                      reflowSnap
+                        ? { duration: 0 }
+                        : { ...spring.moderate, opacity: { duration: 0.08 } }
+                    }
                   />
                 )}
               </AnimatePresence>
             )}
 
-            {/* Hover background */}
-            {open && <FluidHoverHighlight hover={hover} className={shape.bg} />}
+            {/* Hover background. Snaps (no travel) while a filter reflow is
+              moving the rows underneath. */}
+            {open && (
+              <FluidHoverHighlight
+                hover={hover}
+                className={shape.bg}
+                transition={reflowSnap ? false : undefined}
+              />
+            )}
 
             {/* The overlays above are plain children, so the rows come from
               an explicit Collection (a function child on List would have
@@ -1095,127 +1337,134 @@ interface ComboboxItemProps extends HTMLAttributes<HTMLDivElement> {
   disabled?: boolean;
 }
 
-const ComboboxItem = forwardRef<HTMLDivElement, ComboboxItemProps>(
-  (
-    { className, children, icon: Icon, value, disabled = false, ...props },
-    ref
-  ) => {
-    const comboboxCtx = useComboboxContext();
-    const contentCtx = useContext(ComboboxContentContext);
-    const index = useContext(ComboboxItemIndexContext);
-    const internalRef = useRef<HTMLDivElement>(null);
-    const shape = popupShape;
-    const sizeClasses = useSize();
-    const compact = sizeClasses.variant === "compact";
-    const hasMounted = useRef(false);
+// Memoized: the list re-renders on every highlight change (it reads the
+// highlight context) and builds its rows inline, so without memo every row
+// would render again per pointer move. Rows read their own lit state from
+// the fluid hover store.
+const ComboboxItem = memo(
+  forwardRef<HTMLDivElement, ComboboxItemProps>(
+    (
+      { className, children, icon: Icon, value, disabled = false, ...props },
+      ref
+    ) => {
+      const comboboxCtx = useComboboxContext();
+      const contentCtx = useContext(ComboboxContentContext);
+      const index = useContext(ComboboxItemIndexContext);
+      const internalRef = useRef<HTMLDivElement>(null);
+      const shape = usePopupShape();
+      const sizeClasses = useSize();
+      const compact = sizeClasses.variant === "compact";
 
-    useEffect(() => {
-      hasMounted.current = true;
-    }, []);
+      // Register with fluid hover. Depends on the (stable) registerItem
+      // rather than the content context, which is rebuilt on every activeIndex
+      // change.
+      const registerItem = contentCtx?.registerItem;
+      useRegisterFluidHoverItem(registerItem, index, internalRef);
 
-    // Register with fluid hover. Depends on the (stable) registerItem
-    // rather than the content context, which is rebuilt on every activeIndex
-    // change.
-    const registerItem = contentCtx?.registerItem;
-    useRegisterFluidHoverItem(registerItem, index, internalRef);
+      const isActive = useFluidHoverSelect(
+        contentCtx?.activeStore,
+        (i) => i === index
+      );
+      const isChecked = comboboxCtx.values.includes(value);
+      // Base UI matches rows to `items` by value, so the row hands back the
+      // item it was rendered from.
+      const item = comboboxCtx.itemsByValue.get(value) ?? value;
 
-    const isActive = contentCtx?.activeIndex === index;
-    const isChecked = comboboxCtx.values.includes(value);
-    const skipAnimation = !hasMounted.current;
-    // Base UI matches rows to `items` by value, so the row hands back the
-    // item it was rendered from.
-    const item = comboboxCtx.itemsByValue.get(value) ?? value;
-
-    return (
-      <ComboboxPrimitive.Item
-        value={item}
-        index={index}
-        disabled={disabled}
-        render={
-          <div
-            ref={(node: HTMLDivElement | null) => {
-              (
-                internalRef as React.MutableRefObject<HTMLDivElement | null>
-              ).current = node;
-              if (typeof ref === "function") ref(node);
-              else if (ref)
-                (ref as React.MutableRefObject<HTMLDivElement | null>).current =
-                  node;
-            }}
-            data-fluid-hover-index={index}
-            data-value={value}
-            className={cn(
-              // Fixed height so the text-box trim on the label doesn't
-              // shrink the row; shrink-0 because the list is a max-height
-              // flex column.
-              `relative z-10 flex ${sizeClasses.control} shrink-0 items-center ${sizeClasses.gap} ${shape.item} ${sizeClasses.itemPx} ${sizeClasses.text} cursor-pointer outline-none select-none`,
-              "transition-[color] duration-80",
-              isActive || isChecked
-                ? "text-foreground"
-                : "text-muted-foreground",
-              disabled && "pointer-events-none opacity-50",
-              className
-            )}
-            {...props}
-          />
-        }
-      >
-        {Icon && (
-          <Icon
-            size={sizeClasses.icon}
-            strokeWidth={isActive || isChecked ? 2 : 1.5}
-            className="shrink-0 transition-[color,stroke-width] duration-80"
-          />
-        )}
-
-        {/* py-1/-my-1 keeps truncate's overflow:hidden from clipping
-            ascenders/descenders outside the trimmed box. */}
-        <span className="-my-1 min-w-0 flex-1 truncate py-1 [text-box:trim-both_cap_alphabetic]">
-          {children}
-        </span>
-
-        {/* Always-rendered fixed slot so the check appearing/disappearing
-            never changes the row's intrinsic width. */}
-        <span
-          aria-hidden
-          className={cn("shrink-0", compact ? "h-3.5 w-3.5" : "h-4 w-4")}
+      return (
+        <ComboboxPrimitive.Item
+          value={item}
+          index={index}
+          disabled={disabled}
+          render={
+            <div
+              ref={(node: HTMLDivElement | null) => {
+                (
+                  internalRef as React.MutableRefObject<HTMLDivElement | null>
+                ).current = node;
+                if (typeof ref === "function") ref(node);
+                else if (ref)
+                  (
+                    ref as React.MutableRefObject<HTMLDivElement | null>
+                  ).current = node;
+              }}
+              data-fluid-hover-index={index}
+              data-value={value}
+              className={cn(
+                // Fixed height so the text-box trim on the label doesn't
+                // shrink the row; shrink-0 because the list is a max-height
+                // flex column.
+                `relative z-10 flex ${sizeClasses.control} shrink-0 items-center ${sizeClasses.gap} ${shape.item} ${sizeClasses.itemPx} ${sizeClasses.text} cursor-pointer outline-none select-none`,
+                "transition-[color] duration-80",
+                isActive || isChecked
+                  ? "text-foreground"
+                  : "text-muted-foreground",
+                disabled && "pointer-events-none opacity-50",
+                className
+              )}
+              {...props}
+            />
+          }
         >
-          <AnimatePresence>
-            {isChecked && (
-              <motion.svg
-                key="check"
-                width={sizeClasses.icon}
-                height={sizeClasses.icon}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-foreground"
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 1 }}
-              >
-                <motion.path
-                  d="M4 12L9 17L20 6"
-                  initial={{ pathLength: skipAnimation ? 1 : 0 }}
-                  animate={{
-                    pathLength: 1,
-                    transition: { duration: 0.08, ease: "easeOut" },
-                  }}
-                  exit={{
-                    pathLength: 0,
-                    transition: { duration: 0.04, ease: "easeIn" },
-                  }}
-                />
-              </motion.svg>
-            )}
-          </AnimatePresence>
-        </span>
-      </ComboboxPrimitive.Item>
-    );
-  }
+          {Icon && (
+            <Icon
+              size={sizeClasses.icon}
+              strokeWidth={isActive || isChecked ? 2 : 1.5}
+              className="shrink-0 transition-[color,stroke-width] duration-80"
+            />
+          )}
+
+          {/* py-1/-my-1 keeps truncate's overflow:hidden from clipping
+            ascenders/descenders outside the trimmed box. */}
+          <span className="-my-1 min-w-0 flex-1 truncate py-1 [text-box:trim-both_cap_alphabetic]">
+            {children}
+          </span>
+
+          {/* Always-rendered fixed slot so the check appearing/disappearing
+            never changes the row's intrinsic width. */}
+          <span
+            aria-hidden
+            className={cn("shrink-0", compact ? "h-3.5 w-3.5" : "h-4 w-4")}
+          >
+            {/* initial={false}: a row checked at mount shows the finished
+              check instead of drawing it, so default selections don't
+              animate on page load. */}
+            <AnimatePresence initial={false}>
+              {isChecked && (
+                <motion.svg
+                  key="check"
+                  width={sizeClasses.icon}
+                  height={sizeClasses.icon}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="text-foreground"
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 1 }}
+                >
+                  <motion.path
+                    d="M4 12L9 17L20 6"
+                    initial={{ pathLength: 0 }}
+                    animate={{
+                      pathLength: 1,
+                      transition: { duration: 0.08, ease: "easeOut" },
+                    }}
+                    exit={{
+                      pathLength: 0,
+                      transition: { duration: 0.04, ease: "easeIn" },
+                    }}
+                  />
+                </motion.svg>
+              )}
+            </AnimatePresence>
+          </span>
+        </ComboboxPrimitive.Item>
+      );
+    }
+  )
 );
 
 ComboboxItem.displayName = "ComboboxItem";
@@ -1241,7 +1490,7 @@ const ComboboxEmpty = forwardRef<HTMLDivElement, ComboboxEmptyProps>(
       <ComboboxPrimitive.Empty
         ref={ref}
         className={cn(
-          "text-muted-foreground px-3 text-center [&:not(:empty)]:py-6",
+          "text-muted-foreground my-auto px-3 text-center [&:not(:empty)]:py-6",
           sizeClasses.text,
           className
         )}

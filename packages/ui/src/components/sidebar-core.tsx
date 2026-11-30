@@ -1,12 +1,20 @@
 "use client";
 
 import { Button, type ButtonProps } from "@freenary/ui/components/button";
-import { Tooltip } from "@freenary/ui/components/tooltip";
+import {
+  Tooltip,
+  TooltipGroup,
+  TooltipShortcut,
+} from "@freenary/ui/components/tooltip";
 import { fontWeights } from "@freenary/ui/lib/font-weight";
-import { useIcon } from "@freenary/ui/lib/icon-context";
+import { useIcons } from "@freenary/ui/lib/icon-context";
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import { useShape } from "@freenary/ui/lib/shape-context";
-import { useSize, useSizeVariant } from "@freenary/ui/lib/size-context";
+import {
+  useSize,
+  useSizeVariant,
+  typeClass,
+} from "@freenary/ui/lib/size-context";
 import { spring, exitFallbackMs } from "@freenary/ui/lib/springs";
 import { surfaceClasses } from "@freenary/ui/lib/surface-classes";
 import { useSurface, SurfaceProvider } from "@freenary/ui/lib/surface-context";
@@ -22,8 +30,8 @@ import {
   useMemo,
   useRef,
   useId,
+  useSyncExternalStore,
   forwardRef,
-  cloneElement,
   isValidElement,
   Children,
   type ReactNode,
@@ -33,6 +41,10 @@ import {
   type HTMLAttributes,
   type Ref,
 } from "react";
+
+// SSR-safe layout effect (client components still server-render in Next).
+const useIsoLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -128,6 +140,18 @@ function useIsMobile(breakpoint: number): boolean {
   return !!isMobile;
 }
 
+const subscribeNever = () => () => {};
+
+/** False on the server and while hydrating, true after: a client-only value
+ *  without a hydration mismatch. */
+function useIsClient() {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false
+  );
+}
+
 // ─── SidebarProvider ─────────────────────────────────────────────────────────
 
 export interface SidebarProviderProps extends HTMLAttributes<HTMLDivElement> {
@@ -186,9 +210,13 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
     const registerSide = useCallback((next: SidebarSide) => setSide(next), []);
 
     // Live width: the prop is the starting point, the rail's drag-resize
-    // updates it at runtime.
+    // updates it at runtime. A new prop resets it, during that render.
     const [width, setWidth] = useState(widthProp);
-    useEffect(() => setWidth(widthProp), [widthProp]);
+    const [syncedWidthProp, setSyncedWidthProp] = useState(widthProp);
+    if (syncedWidthProp !== widthProp) {
+      setSyncedWidthProp(widthProp);
+      setWidth(widthProp);
+    }
     const [isResizing, setIsResizing] = useState(false);
 
     // Default shortcut mirrors the sidebar's edge: "[" left, "]" right.
@@ -202,7 +230,9 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
     const [internalOpen, setInternalOpen] = useState(defaultOpen);
     const open = openProp ?? internalOpen;
     const openRef = useRef(open);
-    openRef.current = open;
+    useIsoLayoutEffect(() => {
+      openRef.current = open;
+    });
 
     const setOpen = useCallback(
       (value: boolean | ((prev: boolean) => boolean)) => {
@@ -226,13 +256,15 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
     // the mode) always dismisses the peek — including a PENDING intent
     // timer, or a hover armed just before the pin would fire setIsPeeking on
     // an open sidebar (the effect's deps never re-run for the late timer).
+    // The peek itself is cleared during the render that pins or disables
+    // it; the timer is cleared after that commit.
     const [isPeeking, setIsPeeking] = useState(false);
     const peekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    if ((open || peek === "none") && isPeeking) setIsPeeking(false);
     useEffect(() => {
       if (open || peek === "none") {
         if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
         peekTimerRef.current = null;
-        setIsPeeking(false);
       }
     }, [open, peek]);
     const cancelPeekTimer = useCallback(() => {
@@ -270,6 +302,11 @@ const SidebarProvider = forwardRef<HTMLDivElement, SidebarProviderProps>(
         // isn't enough: the innermost provider containing focus wins.
         const root = wrapperRef.current;
         if (!root) return;
+        // Focus inside a keyboard scope (an embedded preview marked
+        // data-keyboard-scope) that this provider sits outside: the keys
+        // belong to what's in the scope.
+        const scope = target.closest?.("[data-keyboard-scope]");
+        if (scope && !scope.contains(root)) return;
         if (root.contains(target)) {
           if (
             mountedProviders.some(
@@ -414,13 +451,65 @@ type SlotProps = {
   children?: ReactNode;
 } & Record<string, unknown>;
 
-function composeRefs<T>(...refs: (Ref<T> | undefined)[]): Ref<T> {
-  return (node: T | null) => {
-    for (const r of refs) {
-      if (typeof r === "function") r(node);
-      else if (r) (r as React.MutableRefObject<T | null>).current = node;
-    }
-  };
+function assignRef<T>(target: Ref<T> | undefined, node: T | null) {
+  if (typeof target === "function") target(node);
+  else if (target) (target as React.MutableRefObject<T | null>).current = node;
+}
+
+/** Calls `onToggle` as a popup trigger opens and closes, read from the
+ *  attributes the primitives set on the trigger itself (Radix data-state,
+ *  Base UI data-popup-open, aria-expanded). Returns a ref callback for the
+ *  trigger. Watched on that one element on purpose: a `:has()` rule keyed
+ *  on those attributes made every menu anywhere on the page recalc the
+ *  whole document's style as it opened (about 25ms on a long page). */
+export function useTriggerOpen(
+  onToggle: ((open: boolean) => void) | undefined
+) {
+  const toggleRef = useRef(onToggle);
+  useIsoLayoutEffect(() => {
+    toggleRef.current = onToggle;
+  });
+  const watch = useRef<{
+    el: HTMLElement | null;
+    observer: MutationObserver | null;
+    open: boolean;
+  }>({
+    el: null,
+    observer: null,
+    open: false,
+  });
+  useEffect(
+    () => () => {
+      const w = watch.current;
+      w.observer?.disconnect();
+      if (w.open) toggleRef.current?.(false);
+      watch.current = { el: null, observer: null, open: false };
+    },
+    []
+  );
+  // Slot templates hand the ref a fresh callback each render (null, then
+  // the same node): only a new element starts a new watch.
+  return useCallback((el: HTMLElement | null) => {
+    const w = watch.current;
+    if (!el || el === w.el || typeof MutationObserver === "undefined") return;
+    w.observer?.disconnect();
+    const read = () => {
+      const open =
+        el.getAttribute("data-state") === "open" ||
+        el.hasAttribute("data-popup-open") ||
+        el.getAttribute("aria-expanded") === "true";
+      if (open === w.open) return;
+      w.open = open;
+      toggleRef.current?.(open);
+    };
+    w.el = el;
+    w.observer = new MutationObserver(read);
+    w.observer.observe(el, {
+      attributes: true,
+      attributeFilter: ["data-state", "data-popup-open", "aria-expanded"],
+    });
+    read();
+  }, []);
 }
 
 /** Resolves the element to clone: `render` wins, else `asChild`'s single
@@ -446,20 +535,35 @@ export function resolveSlotTemplate(
   return { template: null, content: children };
 }
 
-/** Renders `content` into the template element (merging class/style/handlers,
- *  composing refs) or into the default tag when there is no template. */
-export function slotElement(
-  template: ReactElement<SlotProps> | null,
-  DefaultTag: ElementType,
-  props: SlotProps & { ref?: Ref<HTMLElement> },
-  content: ReactNode
-): ReactElement {
+/** Renders `children` into the template element (merging class/style/
+ *  handlers, composing refs) or into the default tag when there is no
+ *  template. A component rather than a helper the parts call during their
+ *  render: the forwarded ref it composes arrives as the `elementRef` prop,
+ *  and only lands on the element at commit. */
+export function SlotElement({
+  template,
+  defaultTag: DefaultTag,
+  elementRef,
+  props,
+  children,
+}: {
+  template: ReactElement<SlotProps> | null;
+  defaultTag: ElementType;
+  elementRef?: Ref<HTMLElement>;
+  props: SlotProps;
+  children?: ReactNode;
+}): ReactElement {
   if (!template) {
     const Tag = DefaultTag as ElementType;
-    return <Tag {...props}>{content}</Tag>;
+    return (
+      <Tag {...props} ref={elementRef}>
+        {children}
+      </Tag>
+    );
   }
+  const TemplateTag = template.type as ElementType;
   const templateProps = template.props;
-  const merged: SlotProps & { ref?: Ref<HTMLElement> } = {
+  const merged: SlotProps = {
     ...props,
     ...templateProps,
     className: cn(props.className, templateProps.className),
@@ -483,8 +587,16 @@ export function slotElement(
   const templateRef =
     (templateProps as { ref?: Ref<HTMLElement> }).ref ??
     (template as unknown as { ref?: Ref<HTMLElement> }).ref;
-  merged.ref = composeRefs(props.ref, templateRef);
-  return cloneElement(template, merged, content);
+  // Both refs get the element, through a callback that only runs at commit.
+  const composedRef = (node: HTMLElement | null) => {
+    assignRef(elementRef, node);
+    assignRef(templateRef, node);
+  };
+  return (
+    <TemplateTag key={template.key ?? undefined} {...merged} ref={composedRef}>
+      {children}
+    </TemplateTag>
+  );
 }
 
 // ─── SidebarShell (shared desktop DOM for both flavors) ──────────────────────
@@ -498,17 +610,26 @@ export function slotElement(
 // snapping it away: opacity fades while `display` rides the same transition
 // with allow-discrete, so none applies only once the fade lands (and
 // @starting-style fades it back in when the window grows). Literal classes
-// per breakpoint — Tailwind's scanner can't see composed strings.
+// per breakpoint — Tailwind's scanner can't see composed strings. The fade
+// classes only join after hydration: the server-rendered rail is there on
+// first paint and must not fade in with it (a bare duration is enough to fade
+// it, since transition-property starts at `all`).
 const BREAKPOINT_FADE_BASE =
   "transition-[opacity,display] ease-out [transition-behavior:allow-discrete] motion-reduce:transition-none";
 const BREAKPOINT_HIDDEN: Record<number, string> = {
-  640: "max-sm:hidden max-sm:opacity-0 max-sm:duration-160 sm:duration-240 sm:starting:opacity-0",
-  768: "max-md:hidden max-md:opacity-0 max-md:duration-160 md:duration-240 md:starting:opacity-0",
-  1024: "max-lg:hidden max-lg:opacity-0 max-lg:duration-160 lg:duration-240 lg:starting:opacity-0",
-  1280: "max-xl:hidden max-xl:opacity-0 max-xl:duration-160 xl:duration-240 xl:starting:opacity-0",
+  640: "max-sm:hidden max-sm:opacity-0",
+  768: "max-md:hidden max-md:opacity-0",
+  1024: "max-lg:hidden max-lg:opacity-0",
+  1280: "max-xl:hidden max-xl:opacity-0",
+};
+const BREAKPOINT_FADE: Record<number, string> = {
+  640: "max-sm:duration-160 sm:duration-240 sm:starting:opacity-0",
+  768: "max-md:duration-160 md:duration-240 md:starting:opacity-0",
+  1024: "max-lg:duration-160 lg:duration-240 lg:starting:opacity-0",
+  1280: "max-xl:duration-160 xl:duration-240 xl:starting:opacity-0",
 };
 
-// Props framer-motion redefines with incompatible signatures; they must not
+// Props Motion redefines with incompatible signatures; they must not
 // be forwarded onto a motion.div.
 type MotionSafeDivProps = Omit<
   HTMLAttributes<HTMLDivElement>,
@@ -646,50 +767,57 @@ const SidebarShell = forwardRef<HTMLDivElement, SidebarShellProps>(
     // very commit whose animate target changes; effects run too late), then
     // `dragFlip` holds the spring through its settle so pointer moves landing
     // right after a flip retarget the spring instead of snapping.
-    const [dragFlip, setDragFlip] = useState(false);
-    const prevOpenRef = useRef(open);
-    const openFlipped = prevOpenRef.current !== open;
+    // Counts drag flips, so each one restarts the hold; 0 is no hold.
+    const [dragFlip, setDragFlip] = useState(0);
     // Pinning open from an active peek: the panel is already fully on screen
     // as the overlay card, so while the width spring makes room the shell
     // must not clip — otherwise the visible sidebar wipes in from a mask it
-    // never left. Detected synchronously (the provider clears isPeeking an
-    // effect later); the state hold keeps the clip off through the spring.
+    // never left. The state hold keeps the clip off through the spring.
     const [pinFromPeekHold, setPinFromPeekHold] = useState(false);
-    const pinnedFromPeek =
-      (openFlipped && open && isPeeking) || pinFromPeekHold;
+    // Both holds start in the render whose `open` flipped (comparing with
+    // the last render's `open` and `isPeeking`, kept as state): the provider
+    // clears isPeeking in that same render, so only the previous render
+    // still knows the card was up.
+    const [prevOpen, setPrevOpen] = useState(open);
+    const [wasPeeking, setWasPeeking] = useState(isPeeking);
+    if (prevOpen !== open) {
+      setPrevOpen(open);
+      if (isResizing) setDragFlip((n) => n + 1);
+      if (open && wasPeeking) setPinFromPeekHold(true);
+    }
+    if (wasPeeking !== isPeeking) setWasPeeking(isPeeking);
+    if (!isResizing && dragFlip !== 0) setDragFlip(0);
     useEffect(() => {
-      if (!(open && isPeeking)) return;
-      setPinFromPeekHold(true);
+      if (dragFlip === 0) return;
+      const id = setTimeout(
+        () => setDragFlip(0),
+        exitFallbackMs(spring.moderate)
+      );
+      return () => clearTimeout(id);
+    }, [dragFlip]);
+    useEffect(() => {
+      if (!pinFromPeekHold) return;
       const id = setTimeout(
         () => setPinFromPeekHold(false),
         exitFallbackMs(spring.slow)
       );
       return () => clearTimeout(id);
-    }, [open, isPeeking]);
-    useEffect(() => {
-      const flipped = prevOpenRef.current !== open;
-      prevOpenRef.current = open;
-      if (!isResizing) {
-        setDragFlip(false);
-        return;
-      }
-      if (!flipped) return;
-      setDragFlip(true);
-      const id = setTimeout(
-        () => setDragFlip(false),
-        exitFallbackMs(spring.moderate)
-      );
-      return () => clearTimeout(id);
-    }, [open, isResizing]);
+    }, [pinFromPeekHold]);
+    const pinnedFromPeek = pinFromPeekHold;
+    const isClient = useIsClient();
+    // Below the drawer breakpoint the rail also gives its width back, on the
+    // same exit tween as the CSS dissolve (slow.exit = 160ms), so the inset
+    // slides into the space instead of snapping when display:none lands.
+    const shown = open && !isMobile;
     const widthTransition = reduceMotion
       ? { duration: 0 }
       : isResizing
-        ? openFlipped || dragFlip
+        ? dragFlip !== 0
           ? open
             ? spring.moderate
             : spring.moderate.exit
           : { duration: 0 }
-        : open
+        : shown
           ? spring.slow
           : spring.slow.exit;
 
@@ -716,22 +844,24 @@ const SidebarShell = forwardRef<HTMLDivElement, SidebarShellProps>(
           // strip or the overlay card — and the shell must rise above the
           // inset (a later sibling) so the card paints over it. Pinning from
           // a peek keeps both through the width spring for the same reason.
-          peekEnabled || pinnedFromPeek ? "z-40" : "overflow-hidden",
+          peekEnabled || pinnedFromPeek
+            ? "z-[var(--z-sticky,30)]"
+            : "overflow-hidden",
           // Flex order (not DOM order) decides the side, so consumers can
           // keep Sidebar before SidebarInset regardless of `side`.
           side === "right" && "order-last",
           // The inset rail has no card edge of its own, so its scroll hairline
           // hugs the rows' 8px gutter instead of running panel-wide.
           variant === "inset" && "[--scroll-divider-inset:8px]",
-          BREAKPOINT_FADE_BASE,
           BREAKPOINT_HIDDEN[mobileBreakpoint],
+          isClient && [BREAKPOINT_FADE_BASE, BREAKPOINT_FADE[mobileBreakpoint]],
           // A non-standard breakpoint has no literal utility in the map, so
           // JS hides the shell (no fade, but never rail + drawer at once).
           !BREAKPOINT_HIDDEN[mobileBreakpoint] && isMobile && "hidden",
           className
         )}
         initial={false}
-        animate={{ width: open ? width : "0rem" }}
+        animate={{ width: shown ? width : "0rem" }}
         transition={widthTransition}
         // Hover-mode dismissal lives on the shell root: the pointer can land
         // on the overlay without ever crossing it (the card slides in under
@@ -894,8 +1024,8 @@ const SidebarShell = forwardRef<HTMLDivElement, SidebarShellProps>(
                 style={
                   variant !== "sidebar"
                     ? ({
-                        "--rail-fade-start": `${shape.bgRadius >= 20 ? 24 : 12}px`,
-                        "--rail-fade-end": `${(shape.bgRadius >= 20 ? 24 : 12) + 24}px`,
+                        "--rail-fade-start": `${shape.containerRadius}px`,
+                        "--rail-fade-end": `${shape.containerRadius + 24}px`,
                       } as CSSProperties)
                     : undefined
                 }
@@ -912,15 +1042,6 @@ SidebarShell.displayName = "SidebarShell";
 // ─── SidebarTrigger ──────────────────────────────────────────────────────────
 
 export type SidebarTriggerProps = ButtonProps;
-
-/** Keystroke chip rendered inside the (inverted) tooltip surface. */
-function ShortcutKbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="border-background/30 text-background/80 -my-1 flex h-4 min-w-4 items-center justify-center rounded border px-1 font-sans text-[10px]">
-      {children}
-    </kbd>
-  );
-}
 
 /** The tooltips always show the toggle keystroke, falling back to the
  *  side's default key even when the provider's binding is disabled. */
@@ -957,8 +1078,9 @@ const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>(
     // same shared intent timer, so moving from the trigger into the peeked
     // card (or back) cancels the pending dismissal.
     const hoverPeek = peek === "hover" && !isMobile && !open;
-    const PanelLeftIcon = useIcon("panel-left");
-    const PanelRightIcon = useIcon("panel-right");
+    const icons = useIcons();
+    const PanelLeftIcon = icons["panel-left"];
+    const PanelRightIcon = icons["panel-right"];
     const TriggerIcon = side === "right" ? PanelRightIcon : PanelLeftIcon;
     const iconSize =
       useSizeVariant() === "compact"
@@ -969,17 +1091,8 @@ const SidebarTrigger = forwardRef<HTMLButtonElement, SidebarTriggerProps>(
     return (
       <Tooltip
         side="bottom"
-        content={
-          <span className="flex items-center gap-1.5">
-            {/* A flex row escapes the surface's text-box trim, so the label
-                re-applies it — otherwise the shortcut row would sit taller
-                than a tooltip without a chip. */}
-            <span className="[text-box:trim-both_cap_alphabetic]">
-              {collapsed ? labels.expandSidebar : labels.collapseSidebar}
-            </span>
-            <ShortcutKbd>{shortcutKey}</ShortcutKbd>
-          </span>
-        }
+        content={collapsed ? labels.expandSidebar : labels.collapseSidebar}
+        shortcut={shortcutKey}
       >
         <Button
           ref={ref}
@@ -1137,7 +1250,7 @@ const SidebarRail = forwardRef<HTMLButtonElement, SidebarRailProps>(
                 <span style={semibold}>{labels.railClick}</span>{" "}
                 {labels.railClickHint}
               </span>
-              <ShortcutKbd>{shortcutKey}</ShortcutKbd>
+              <TooltipShortcut>{shortcutKey}</TooltipShortcut>
             </span>
           </span>
         }
@@ -1202,9 +1315,11 @@ const SidebarInset = forwardRef<HTMLElement, SidebarInsetProps>(
           "transition-[margin] duration-80",
           // Container radius follows the shape system (literal classes so
           // Tailwind's scanner emits both).
-          shape.bgRadius >= 20
-            ? "peer-data-[variant=inset]:rounded-3xl"
-            : "peer-data-[variant=inset]:rounded-xl",
+          {
+            pill: "peer-data-[variant=inset]:rounded-3xl",
+            rounded: "peer-data-[variant=inset]:rounded-xl",
+            sharp: "peer-data-[variant=inset]:rounded-[1px]",
+          }[shape.variant],
           "peer-data-[variant=inset]:bg-surface-2 peer-data-[variant=inset]:shadow-surface-2",
           className
         )}
@@ -1236,7 +1351,7 @@ const SidebarInput = forwardRef<HTMLInputElement, SidebarInputProps>(
           "focus:bg-card focus:ring-border",
           "focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
           size.variant === "compact" ? "h-7" : "h-8",
-          size.text,
+          size.field,
           shape.input,
           className
         )}
@@ -1291,10 +1406,6 @@ SidebarSeparator.displayName = "SidebarSeparator";
 
 // ─── SidebarGroup family ─────────────────────────────────────────────────────
 
-// SSR-safe layout effect (client components still server-render in Next).
-const useIsoLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect;
-
 interface SidebarGroupContextValue {
   open: boolean;
   toggle: () => void;
@@ -1302,6 +1413,9 @@ interface SidebarGroupContextValue {
   /** How many header action buttons overlay the label's right edge — the
    *  collapsible label pads itself so its chevron clears them. */
   actionsCount: number;
+  /** True while a header action's popup is open: the chevron stays shown. */
+  actionOpen: boolean;
+  onActionToggle: (open: boolean) => void;
 }
 
 const SidebarGroupContext = createContext<SidebarGroupContextValue | null>(
@@ -1359,21 +1473,20 @@ const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(
     // clipped box shaves the 2px focus ring off a group's first and last
     // rows — so clipping lifts once an open group has settled.
     const [settled, setSettled] = useState(open);
-    useEffect(() => {
-      if (!open) setSettled(false);
-    }, [open]);
+    if (!open && settled) setSettled(false);
 
     // Height animates only when THIS group toggles. When the measured height
     // changes underneath it instead — a nested sub-menu collapsing inside the
     // group — the wrapper must snap: a spring re-targeted every frame chases
     // the child's own animation, lands well after it, and drags everything
-    // below the group along late. Tracked with a ref so a controlled `open`
-    // is covered too, and cleared once the toggle's animation lands.
-    const prevOpenRef = useRef(open);
-    const togglingRef = useRef(false);
-    if (prevOpenRef.current !== open) {
-      prevOpenRef.current = open;
-      togglingRef.current = true;
+    // below the group along late. Tracked against the previous `open` so a
+    // controlled `open` is covered too, and cleared once the toggle's
+    // animation lands.
+    const [prevOpen, setPrevOpen] = useState(open);
+    const [toggling, setToggling] = useState(false);
+    if (prevOpen !== open) {
+      setPrevOpen(open);
+      setToggling(true);
     }
 
     // The label and any header actions stay put; everything else after the
@@ -1427,18 +1540,18 @@ const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(
                   : { opacity: open ? 1 : 0 }
               }
               // Do NOT simplify this to `open ? spring.moderate : …`. The
-              // togglingRef arm is what stops a re-measure from springing —
+              // toggling arm is what stops a re-measure from springing —
               // without it a nested collapse makes this wrapper chase its own
               // child and everything below the group moves late.
               transition={
-                togglingRef.current
+                toggling
                   ? open
                     ? spring.moderate
                     : spring.moderate.exit
                   : { duration: 0 }
               }
               onAnimationComplete={() => {
-                togglingRef.current = false;
+                setToggling(false);
                 if (open) setSettled(true);
               }}
             >
@@ -1451,9 +1564,23 @@ const SidebarGroup = forwardRef<HTMLDivElement, SidebarGroupProps>(
       }
     }
 
+    const [openActions, setOpenActions] = useState(0);
+    const onActionToggle = useCallback(
+      (next: boolean) =>
+        setOpenActions((n) => Math.max(0, n + (next ? 1 : -1))),
+      []
+    );
+    const actionOpen = openActions > 0;
     const ctx = useMemo(
-      () => ({ open, toggle, contentId, actionsCount }),
-      [open, toggle, contentId, actionsCount]
+      () => ({
+        open,
+        toggle,
+        contentId,
+        actionsCount,
+        actionOpen,
+        onActionToggle,
+      }),
+      [open, toggle, contentId, actionsCount, actionOpen, onActionToggle]
     );
 
     return (
@@ -1484,7 +1611,8 @@ const SidebarGroupLabel = forwardRef<HTMLDivElement, SidebarGroupLabelProps>(
     const sizeClasses = useSize();
     const group = useContext(SidebarGroupContext);
     const shape = useShape();
-    const ChevronRightIcon = useIcon("chevron-right");
+    const icons = useIcons();
+    const ChevronRightIcon = icons["chevron-right"];
     const { template, content } = resolveSlotTemplate(
       render,
       asChild,
@@ -1516,92 +1644,100 @@ const SidebarGroupLabel = forwardRef<HTMLDivElement, SidebarGroupLabelProps>(
     // treatment is unchanged — hover only raises the label's contrast and
     // reveals a chevron (kept visible while collapsed as the reopen cue).
     if (group) {
-      return slotElement(
-        template,
-        "button",
-        {
-          ref: ref as Ref<HTMLElement>,
-          type: template ? undefined : "button",
-          "data-sidebar": "group-label",
-          "aria-expanded": group.open,
-          "aria-controls": group.contentId,
-          onClick: group.toggle,
-          // The action cluster overlays the label's right edge, so the label
-          // pads past it — far enough that the hover-revealed chevron lands
-          // one cluster gap (4px) to its left and the whole trailing run
-          // keeps a single rhythm. Cluster width is 24px per action plus 4px
-          // between them; add that gap again, less the 8px the group's
-          // padding already gives back: 28n + 6. The cluster is always
-          // visible, so the reservation is permanent.
-          style:
-            group.actionsCount > 0
-              ? ({
-                  "--group-actions-pad": `${group.actionsCount * 28 + 6}px`,
-                } as CSSProperties)
-              : undefined,
-          className: cn(
-            "text-muted-foreground/70 flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 px-2 text-left outline-none select-none",
-            "hover:text-muted-foreground transition-colors duration-80",
-            group.actionsCount > 0 && "pr-[var(--group-actions-pad)]",
-            "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
-            shape.item,
-            sizeVariant === "compact" ? "text-[11px]" : "text-[12px]",
-            className
-          ),
-          ...props,
-        },
-        <>
-          {labelContent}
-          {/* The chevron occupies an action-sized box, so it reads as one more
-              icon in the row rather than a smaller glyph tacked on the end.
-              One chevron-right glyph for both states, sprung 90° to point
-              down while the group is open — the motion wrapper is what
-              animates: Tailwind's rotate-* sets the standalone CSS `rotate`
-              property, which transition-transform never covers. While open
-              the whole box collapses to zero width at rest so the label text
-              keeps the full row; hover/focus (or an open action popup)
-              reveals it. Collapsed keeps it visible as the reopen cue. */}
-          {/* No width/opacity transition: animating the box's width slides
-              the glyph in from the side — the chevron should simply be
-              there once the header is hovered. */}
-          <span
-            className={cn(
-              "ml-auto flex h-6 shrink-0 items-center justify-center overflow-hidden",
-              group.open
-                ? "w-0 opacity-0 group-focus-within/group-header:w-6 group-focus-within/group-header:opacity-100 group-hover/group-header:w-6 group-hover/group-header:opacity-100 group-has-[[data-sidebar=group-action]:is([data-state=open],[data-popup-open],[aria-expanded=true])]/group-header:w-6 group-has-[[data-sidebar=group-action]:is([data-state=open],[data-popup-open],[aria-expanded=true])]/group-header:opacity-100 pointer-coarse:w-6 pointer-coarse:opacity-100"
-                : "w-6 opacity-100"
-            )}
-          >
-            <motion.span
-              className="inline-flex"
-              animate={{ rotate: group.open ? 90 : 0 }}
-              transition={spring.fast}
+      return (
+        <SlotElement
+          template={template}
+          defaultTag="button"
+          elementRef={ref as Ref<HTMLElement>}
+          props={{
+            type: template ? undefined : "button",
+            "data-sidebar": "group-label",
+            "aria-expanded": group.open,
+            "aria-controls": group.contentId,
+            onClick: group.toggle,
+            // The action cluster overlays the label's right edge, so the label
+            // pads past it — far enough that the hover-revealed chevron lands
+            // one cluster gap (4px) to its left and the whole trailing run
+            // keeps a single rhythm. Cluster width is 24px per action plus 4px
+            // between them; add that gap again, less the 8px the group's
+            // padding already gives back: 28n + 6. The cluster is always
+            // visible, so the reservation is permanent.
+            style:
+              group.actionsCount > 0
+                ? ({
+                    "--group-actions-pad": `${group.actionsCount * 28 + 6}px`,
+                  } as CSSProperties)
+                : undefined,
+            className: cn(
+              "text-muted-foreground flex h-8 w-full shrink-0 cursor-pointer items-center gap-2 px-2 text-left outline-none select-none",
+              "hover:text-muted-foreground transition-colors duration-80",
+              group.actionsCount > 0 && "pr-[var(--group-actions-pad)]",
+              "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+              shape.item,
+              typeClass("caption", sizeVariant),
+              className
+            ),
+            ...props,
+          }}
+        >
+          <>
+            {labelContent}
+            {/* The chevron occupies an action-sized box, so it reads as one more
+                icon in the row rather than a smaller glyph tacked on the end.
+                One chevron-right glyph for both states, sprung 90° to point
+                down while the group is open — the motion wrapper is what
+                animates: Tailwind's rotate-* sets the standalone CSS `rotate`
+                property, which transition-transform never covers. While open
+                the whole box collapses to zero width at rest so the label text
+                keeps the full row; hover/focus (or an open action popup)
+                reveals it. Collapsed keeps it visible as the reopen cue. */}
+            {/* No width/opacity transition: animating the box's width slides
+                the glyph in from the side — the chevron should simply be
+                there once the header is hovered. */}
+            <span
+              className={cn(
+                "ml-auto flex h-6 shrink-0 items-center justify-center overflow-hidden",
+                group.open && group.actionOpen
+                  ? "w-6 opacity-100"
+                  : group.open
+                    ? "w-0 opacity-0 group-focus-within/group-header:w-6 group-focus-within/group-header:opacity-100 group-hover/group-header:w-6 group-hover/group-header:opacity-100 pointer-coarse:w-6 pointer-coarse:opacity-100"
+                    : "w-6 opacity-100"
+              )}
             >
-              <ChevronRightIcon
-                size={sizeClasses.icon}
-                strokeWidth={1.5}
-                className="shrink-0"
-              />
-            </motion.span>
-          </span>
-        </>
+              <motion.span
+                className="inline-flex"
+                animate={{ rotate: group.open ? 90 : 0 }}
+                transition={spring.fast}
+              >
+                <ChevronRightIcon
+                  size={sizeClasses.icon}
+                  strokeWidth={1.5}
+                  className="shrink-0"
+                />
+              </motion.span>
+            </span>
+          </>
+        </SlotElement>
       );
     }
 
-    return slotElement(
-      template,
-      "div",
-      {
-        ref: ref as Ref<HTMLElement>,
-        "data-sidebar": "group-label",
-        className: cn(
-          "text-muted-foreground/70 flex h-8 shrink-0 items-center gap-2 px-2 outline-none",
-          sizeVariant === "compact" ? "text-[11px]" : "text-[12px]",
-          className
-        ),
-        ...props,
-      },
-      labelContent
+    return (
+      <SlotElement
+        template={template}
+        defaultTag="div"
+        elementRef={ref as Ref<HTMLElement>}
+        props={{
+          "data-sidebar": "group-label",
+          className: cn(
+            "text-muted-foreground flex h-8 shrink-0 items-center gap-2 px-2 outline-none",
+            typeClass("caption", sizeVariant),
+            className
+          ),
+          ...props,
+        }}
+      >
+        {labelContent}
+      </SlotElement>
     );
   }
 );
@@ -1623,39 +1759,49 @@ const SidebarGroupAction = forwardRef<
   const shape = useShape();
   const sizeClasses = useSize();
   const inCluster = useContext(GroupActionsContext);
+  const group = useContext(SidebarGroupContext);
+  const watchOpen = useTriggerOpen(group?.onActionToggle);
   const { template, content } = resolveSlotTemplate(render, asChild, children);
-  return slotElement(
-    template,
-    "button",
-    {
-      ref: ref as Ref<HTMLElement>,
-      type: template ? undefined : "button",
-      "data-sidebar": "group-action",
-      className: cn(
-        inCluster
-          ? "text-muted-foreground relative flex size-6 items-center justify-center outline-none"
-          : // size-6 matches the rows' action hit-box, and right-3.5 puts that
-            // 24px box's centre 26px from the sidebar's inner edge — the axis
-            // the rows' badges and actions already sit on.
-            "text-muted-foreground absolute top-3 right-3.5 flex size-6 items-center justify-center outline-none",
-        "hover:bg-hover hover:text-foreground transition-colors duration-80",
-        "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
-        // Normalize bare icons to the site's 1.5 stroke (library defaults
-        // vary), thickening to 2 on hover — the same treatment Button's
-        // icon-only span applies.
-        "[&_svg]:size-[var(--icon-size)] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:transition-[stroke-width] [&_svg]:duration-80 hover:[&_svg]:stroke-[2]",
-        shape.item,
-        className
-      ),
-      ...props,
-      // After ...props: the spread would otherwise replace this object
-      // wholesale and drop the icon-size the glyph is sized from.
-      style: {
-        ...({ "--icon-size": `${sizeClasses.icon}px` } as CSSProperties),
-        ...(props.style ?? {}),
-      },
-    },
-    content
+  return (
+    <SlotElement
+      template={template}
+      defaultTag="button"
+      elementRef={(node: HTMLElement | null) => {
+        watchOpen(node);
+        if (typeof ref === "function") ref(node as HTMLButtonElement | null);
+        else if (ref)
+          (ref as React.MutableRefObject<HTMLElement | null>).current = node;
+      }}
+      props={{
+        type: template ? undefined : "button",
+        "data-sidebar": "group-action",
+        className: cn(
+          inCluster
+            ? "text-muted-foreground relative flex size-6 items-center justify-center outline-none"
+            : // size-6 matches the rows' action hit-box, and right-3.5 puts that
+              // 24px box's centre 26px from the sidebar's inner edge — the axis
+              // the rows' badges and actions already sit on.
+              "text-muted-foreground absolute top-3 right-3.5 flex size-6 items-center justify-center outline-none",
+          "hover:bg-hover hover:text-foreground transition-colors duration-80",
+          "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+          // Normalize bare icons to the site's 1.5 stroke (library defaults
+          // vary), thickening to 2 on hover — the same treatment Button's
+          // icon-only span applies.
+          "[&_svg]:size-[var(--icon-size)] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:transition-[stroke-width] [&_svg]:duration-80 hover:[&_svg]:stroke-[2]",
+          shape.item,
+          className
+        ),
+        ...props,
+        // After ...props: the spread would otherwise replace this object
+        // wholesale and drop the icon-size the glyph is sized from.
+        style: {
+          ...({ "--icon-size": `${sizeClasses.icon}px` } as CSSProperties),
+          ...(props.style ?? {}),
+        },
+      }}
+    >
+      {content}
+    </SlotElement>
   );
 });
 SidebarGroupAction.displayName = "SidebarGroupAction";
@@ -1683,7 +1829,8 @@ const SidebarGroupActions = forwardRef<
       {...props}
     >
       <GroupActionsContext.Provider value={true}>
-        {children}
+        {/* One bubble for the cluster: it glides between the actions. */}
+        <TooltipGroup>{children}</TooltipGroup>
       </GroupActionsContext.Provider>
     </div>
   );

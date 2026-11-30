@@ -6,12 +6,13 @@ import {
   useRegisterFluidHoverItem,
 } from "@freenary/ui/hooks/use-fluid-hover";
 import { fontWeights } from "@freenary/ui/lib/font-weight";
-import { useIcon, type IconComponent } from "@freenary/ui/lib/icon-context";
+import { useIcons, type IconComponent } from "@freenary/ui/lib/icon-context";
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import { useShape } from "@freenary/ui/lib/shape-context";
 import {
   SizeProvider,
   useSize,
+  typeClass,
   type SizeVariant,
 } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
@@ -156,15 +157,9 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
     const containerRef = useRef<HTMLDivElement>(null);
     const shape = useShape();
 
-    // >1 column wraps into a grid, where nearest-item must be resolved in two
-    // dimensions; a single column is a plain vertical list.
-    const axis = columns > 1 ? "xy" : "y";
-    // A card grid has generous whitespace, so a gap click only routes when it
-    // lands within a hand's width of the highlighted card.
-    const hover = useFluidHover(containerRef, {
-      axis,
-      gapClick: { maxDistance: 16 },
-    });
+    // The card under the pointer lights, in a column or a grid alike; the
+    // gaps between cards light nothing, so a click there lands nowhere.
+    const hover = useFluidHover(containerRef);
     const { activeIndex, handlers, registerItem } = hover;
 
     // Assign each valid child a stable fluid hover index so callers never thread
@@ -314,7 +309,8 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
     const sizeClasses = useSize(size);
     const compact = sizeClasses.variant === "compact";
     const group = useContext(CardGroupContext);
-    const XIcon = useIcon("x");
+    const icons = useIcons();
+    const XIcon = icons.x;
     const labels = useUiLabels();
     const Link = useContext(CardLinkContext);
 
@@ -395,7 +391,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
             target={external ? "_blank" : undefined}
             rel={external ? "noopener noreferrer" : undefined}
             aria-label={label}
-            className="absolute inset-0 z-20 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+            className="absolute inset-0 z-20 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] focus-visible:ring-inset"
           />
         ) : (
           <button
@@ -403,7 +399,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
             onClick={onClick}
             aria-label={label}
             aria-pressed={selected || undefined}
-            className="absolute inset-0 z-20 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+            className="absolute inset-0 z-20 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)] focus-visible:ring-inset"
           />
         )
       ) : null;
@@ -626,15 +622,15 @@ const CardTitle = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(
         ref={ref}
         data-slot="card-title"
         className={cn(
-          "inline-grid grid-cols-[minmax(0,1fr)] leading-snug",
-          compact ? "text-[13px]" : "text-[14px]",
+          "inline-grid grid-cols-[minmax(0,1fr)]",
+          typeClass("subtitle", compact ? "compact" : "default"),
           className
         )}
         {...props}
       >
         <span
           className={cn(
-            "invisible col-start-1 row-start-1 min-w-0 overflow-hidden text-ellipsis",
+            "invisible col-start-1 row-start-1 min-w-0 overflow-x-clip text-ellipsis",
             trim
           )}
           style={{ fontVariationSettings: fontWeights.semibold }}
@@ -644,7 +640,7 @@ const CardTitle = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(
         </span>
         <span
           className={cn(
-            "text-foreground col-start-1 row-start-1 min-w-0 overflow-hidden text-ellipsis transition-[font-variation-settings] duration-80",
+            "text-foreground col-start-1 row-start-1 min-w-0 overflow-x-clip text-ellipsis transition-[font-variation-settings] duration-80",
             trim
           )}
           style={{
@@ -677,8 +673,8 @@ const CardDescription = forwardRef<
       ref={ref}
       data-slot="card-description"
       className={cn(
-        "text-muted-foreground leading-normal",
-        compact ? "text-[13px]" : "text-[14px]",
+        "text-muted-foreground",
+        typeClass("subtitle", compact ? "compact" : "default"),
         className
       )}
       {...props}
@@ -811,7 +807,11 @@ function CardMedia({
               alt={logoAlt ?? ""}
               width={size}
               height={size}
-              className={cn("object-contain", shape.bg)}
+              className={cn(
+                // Inset image edge: no layout change, theme-neutral ink.
+                "object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
+                shape.bg
+              )}
               style={{ width: size, height: size }}
             />
           </span>
@@ -864,9 +864,11 @@ function CardImage({ src, alt, className }: CardImageProps) {
       data-slot="card-image"
       // The image keeps a fixed 2px corner radius in every state — stacked or
       // inline, framed or borderless — rather than inheriting a frame's larger
-      // clip. (A framed tile still clips the surrounding surface as before.)
+      // clip. The inset outline paints over the edge pixels, so it neither
+      // changes this geometry nor disappears when a pale image meets the page.
+      // (A framed tile still clips the surrounding surface as before.)
       className={cn(
-        "rounded-[2px] object-cover",
+        "rounded-[2px] object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
         orientation === "inline" ? "size-40 shrink-0" : "aspect-[16/9] w-full",
         className
       )}
@@ -879,9 +881,11 @@ function CardImage({ src, alt, className }: CardImageProps) {
 CardImage.displayName = "CardImage";
 
 // ── CardEyebrow ──────────────────────────────────────────
-// Small uppercase label above the title (e.g. "New Model"). Typographically
-// it's the caption role of the type scale in uppercase — see /docs/sizes.
+// Small label above the title (e.g. "New Model"). Deprecated: Fluid
+// Functionalism doesn't use eyebrows, a card starts with its title. Kept so
+// existing code keeps compiling.
 
+/** @deprecated No eyebrows: a card starts with its title. */
 const CardEyebrow = forwardRef<
   HTMLSpanElement,
   HTMLAttributes<HTMLSpanElement>
@@ -892,8 +896,8 @@ const CardEyebrow = forwardRef<
       ref={ref}
       data-slot="card-eyebrow"
       className={cn(
-        compact ? "text-[11px]" : "text-[12px]",
-        "text-muted-foreground tracking-wide uppercase",
+        typeClass("caption", compact ? "compact" : "default"),
+        "text-muted-foreground",
         className
       )}
       style={{ fontVariationSettings: fontWeights.semibold }}
@@ -935,15 +939,15 @@ function CardFeature({ icon: Icon, title, description }: CardFeatureProps) {
             "text-foreground [text-box:trim-both_cap_alphabetic]",
             sizeClasses.text
           )}
-          style={{ fontVariationSettings: fontWeights.medium }}
+          style={{ fontVariationSettings: fontWeights.semibold }}
         >
           {title}
         </span>
         {description && (
           <span
             className={cn(
-              "text-muted-foreground leading-relaxed",
-              compact ? "text-[11px]" : "text-[12px]"
+              "text-muted-foreground",
+              typeClass("caption", compact ? "compact" : "default")
             )}
           >
             {description}
@@ -993,7 +997,8 @@ function CardButton({
 }: CardButtonProps) {
   const shape = useShape();
   const Link = useContext(CardLinkContext);
-  const ArrowRight = useIcon("arrow-right");
+  const icons = useIcons();
+  const ArrowRight = icons["arrow-right"];
   const sizeClasses = useSize();
   const compact = sizeClasses.variant === "compact";
   const position = iconPosition ?? (external ? "end" : "start");
@@ -1024,7 +1029,7 @@ function CardButton({
 
   const classes = cn(
     "group/action relative z-30 inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 px-2.5 outline-none",
-    compact ? "text-[11px]" : "text-[12px]",
+    typeClass("caption", compact ? "compact" : "default"),
     "transition-colors duration-80",
     "focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
     "disabled:pointer-events-none disabled:opacity-50",
@@ -1040,7 +1045,7 @@ function CardButton({
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
         className={classes}
-        style={{ fontVariationSettings: fontWeights.medium }}
+        style={{ fontVariationSettings: fontWeights.normal }}
       >
         {inner}
       </Link>
@@ -1053,7 +1058,7 @@ function CardButton({
       onClick={onClick}
       disabled={disabled}
       className={classes}
-      style={{ fontVariationSettings: fontWeights.medium }}
+      style={{ fontVariationSettings: fontWeights.normal }}
     >
       {inner}
     </button>
