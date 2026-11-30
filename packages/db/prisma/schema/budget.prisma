@@ -80,8 +80,10 @@ model BankAccount {
   balanceMinor       BigInt?
   /// When the provider last valued the balance.
   balanceAt          DateTime?
-  /// False once a reconnection came back without this account. Its history stays, and syncs skip it.
+  /// False when the connection lists this account without sharing its data: a reconnection came back without it, or the provider reports it disabled. Its history stays, and syncs skip it.
   inConsent          Boolean         @default(true)
+  /// False while the provider's latest account list returns this account as not shared (for example disabled at Powens). A sync would bring it back, so it cannot be deleted.
+  providerShared     Boolean         @default(true)
   /// True when the member left this account out of every figure: its
   /// transactions, balances and holdings. Its transactions stay listed.
   excluded           Boolean         @default(false)
@@ -398,6 +400,9 @@ model SyncRun {
   /// True when an account's exclusion changed while a run was going, so the
   /// next run matches every internal transfer again.
   transfersStale       Boolean   @default(false)
+  /// When the last match looked for transfers to an unknown account, so each
+  /// debit is raised once as it turns due, even after its notification is cleared.
+  unknownDestinationsCheckedAt DateTime?
 
   @@map("sync_run")
 }

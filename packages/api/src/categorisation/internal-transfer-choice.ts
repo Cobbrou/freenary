@@ -130,9 +130,11 @@ export const counterpartyMemoryOf = (
     tx.isInternalTransfer ||
     effectiveCategory(tx) === INTERNAL_TRANSFER_CATEGORY;
 
-  return wasTransfer && CATEGORY_GROUP_OF[category] !== "investments"
-    ? "not-mine"
-    : "forget";
+  if (!wasTransfer) {
+    return "forget";
+  }
+
+  return CATEGORY_GROUP_OF[category] === "investments" ? "none" : "not-mine";
 };
 
 export const rememberCounterpartyFor = async (

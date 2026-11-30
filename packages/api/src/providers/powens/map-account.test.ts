@@ -81,6 +81,16 @@ describe("mapPowensAccount", () => {
     ).toBeUndefined();
   });
 
+  test("tells an account the member did not share from the ones Powens syncs", () => {
+    expect(
+      mapPowensAccount({ disabled: "2026-11-23 10:00:00", id: 1, type: "pea" })
+        .isShared
+    ).toBe(false);
+
+    expect(mapPowensAccount({ disabled: null, id: 1 }).isShared).toBe(true);
+    expect(mapPowensAccount({ id: 1 }).isShared).toBe(true);
+  });
+
   test("falls back to the original name", () => {
     expect(
       mapPowensAccount({ id: 1, name: null, original_name: "CCP 0001" }).name

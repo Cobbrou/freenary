@@ -103,6 +103,7 @@ export interface ProviderAccount {
   balanceMinor?: number;
   balanceAt?: string;
   balances?: ProviderBalance[];
+  isShared?: boolean;
 }
 
 export interface ProviderHolding {

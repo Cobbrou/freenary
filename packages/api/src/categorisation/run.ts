@@ -14,7 +14,7 @@ import type { BudgetPipelineReason, SyncReporter } from "../lib/sync-progress";
 import { applyExclusions } from "../lib/transaction-exclusion";
 import {
   lowConfidenceTransactionIds,
-  notifyTransactionsToCheck,
+  raiseTransactionsToCheck,
 } from "../notifications/transactions-to-check";
 import {
   classifierCallBudget,
@@ -116,24 +116,6 @@ const writeResolutions = (
     { concurrency: 1 }
   ).pipe(Effect.map((written) => written.reduce((sum, one) => sum + one, 0)));
 };
-
-const raiseTransactionsToCheck = (
-  userId: string,
-  transactionIds: readonly string[]
-): Effect.Effect<void> =>
-  Effect.tryPromise(() =>
-    notifyTransactionsToCheck(userId, transactionIds)
-  ).pipe(
-    Effect.matchEffect({
-      onFailure: (cause) =>
-        Effect.logWarning(
-          "Raising the transactions to check notification failed",
-          transactionIds.length,
-          cause
-        ),
-      onSuccess: () => Effect.void,
-    })
-  );
 
 const categoriseUncategorised = async (
   userId: string,

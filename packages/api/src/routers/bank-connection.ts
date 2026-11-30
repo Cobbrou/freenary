@@ -350,7 +350,7 @@ const deleteAccountsRefusal = async (
 
   return kept + deleted === accountIds.length
     ? new ORPCError("PRECONDITION_FAILED", {
-        message: "Bank account is still shared by its bank",
+        message: "Bank account is still listed by its bank",
       })
     : new ORPCError("NOT_FOUND", { message: "Bank account not found" });
 };
@@ -376,6 +376,7 @@ export const bankConnectionRouter = {
           connection: { userId },
           id: { in: accountIds },
           inConsent: false,
+          providerShared: true,
         } satisfies Prisma.BankAccountWhereInput;
 
         const releasedLegs = await releasePairedTransfers(db, userId, removed);
@@ -541,6 +542,7 @@ export const bankConnectionRouter = {
             id: true,
             inConsent: true,
             name: true,
+            providerShared: true,
             type: true,
           },
         },

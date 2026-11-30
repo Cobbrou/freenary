@@ -18,6 +18,7 @@ import {
   earliestImportedDay,
   importAccountsInSeries,
   mainBalanceFields,
+  providerAccountFields,
   reportedBalances,
   staleTransactionsWhere,
   syncWindow,
@@ -480,5 +481,32 @@ describe("mainBalanceFields", () => {
     });
 
     expect(mainBalanceFields(providerAccount)).toEqual({});
+  });
+});
+
+describe("providerAccountFields", () => {
+  it("records an account the bank lists without sharing it, with no balance to count", () => {
+    const fields = providerAccountFields({
+      ...providerAccount,
+      balanceMinor: 1_250_000,
+      currency: "EUR",
+      isShared: false,
+      name: "PEA",
+      type: "PEA",
+    });
+
+    expect(fields.inConsent).toBe(false);
+    expect(fields).not.toHaveProperty("balanceMinor");
+    expect(fields.name).toBe("PEA");
+  });
+
+  it("keeps the balance of a shared account", () => {
+    expect(
+      providerAccountFields({
+        ...providerAccount,
+        balanceMinor: 4200,
+        currency: "EUR",
+      })
+    ).toMatchObject({ balanceMinor: 4200, inConsent: true });
   });
 });

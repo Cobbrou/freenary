@@ -248,6 +248,10 @@ export const PowensAccountSchema = Schema.Struct({
   type: Schema.optional(Schema.NullOr(PowensAccountTypeSchema)),
 });
 
+export const PowensAccountsSchema = Schema.Struct({
+  accounts: Schema.optional(Schema.NullOr(Schema.Array(PowensAccountSchema))),
+});
+
 export const PowensAccountOwnershipSchema = Schema.Struct({
   id_account: Schema.optional(Schema.NullOr(Schema.Number)),
   multiple_holders: NullableBoolean,

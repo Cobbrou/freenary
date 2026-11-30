@@ -13,6 +13,7 @@ import type {
 import type { PowensConnector } from "./client";
 import {
   PowensAccountOwnershipsSchema,
+  PowensAccountsSchema,
   PowensConnectionSchema,
   PowensConnectorsSchema,
   PowensInvestmentsSchema,
@@ -61,7 +62,6 @@ const WEBVIEW_CONNECT_URL = "https://webview.powens.com/connect";
 const WEBVIEW_RECONNECT_URL = "https://webview.powens.com/reconnect";
 const FALLBACK_CURRENCY = "EUR";
 const DAY_START = "00:00:00";
-const CONNECTION_WITH_ACCOUNTS = "accounts";
 const CONNECTION_WITH_ACCOUNTS_AND_CONNECTOR = "accounts,connector";
 
 const STATES_ONLY_THE_ACCOUNT_HOLDER_CAN_CLEAR = {
@@ -88,15 +88,31 @@ const requireUser = (
     )
   );
 
+const connectionPath = (providerSessionId: string) =>
+  `/users/me/connections/${encodeURIComponent(providerSessionId)}`;
+
 const getConnection = (
   user: ProviderUserSession,
   providerSessionId: string,
-  expand: string
+  expand: string | null
 ) =>
   powensJson(
     "connection",
     PowensConnectionSchema,
-    `/users/me/connections/${encodeURIComponent(providerSessionId)}?expand=${expand}`,
+    expand
+      ? `${connectionPath(providerSessionId)}?expand=${expand}`
+      : connectionPath(providerSessionId),
+    { token: user.accessToken }
+  );
+
+const getEveryAccount = (
+  user: ProviderUserSession,
+  providerSessionId: string
+) =>
+  powensJson(
+    "connection accounts",
+    PowensAccountsSchema,
+    `${connectionPath(providerSessionId)}/accounts?all`,
     { token: user.accessToken }
   );
 
@@ -112,7 +128,7 @@ const closeConnection = Effect.fn("powens.closeConnection")(
 
     yield* powensDeleteIfPresent(
       "connection deletion",
-      `/users/me/connections/${encodeURIComponent(request.providerSessionId)}`,
+      connectionPath(request.providerSessionId),
       user.accessToken
     );
   }
@@ -195,13 +211,7 @@ const fetchAccounts = Effect.fn("powens.fetchAccounts")(function* fetchAccounts(
   request: ConnectionRequest
 ) {
   const user = yield* requireUser(request.user);
-  const connection = yield* getConnection(
-    user,
-    request.providerSessionId,
-    CONNECTION_WITH_ACCOUNTS
-  );
-
-  const { state } = connection;
+  const { state } = yield* getConnection(user, request.providerSessionId, null);
 
   if (state && Object.hasOwn(STATES_ONLY_THE_ACCOUNT_HOLDER_CAN_CLEAR, state)) {
     return yield* new PowensConnectionUnusable({
@@ -210,8 +220,9 @@ const fetchAccounts = Effect.fn("powens.fetchAccounts")(function* fetchAccounts(
   }
 
   const holders = yield* holderNamesByAccount(user.accessToken);
+  const { accounts } = yield* getEveryAccount(user, request.providerSessionId);
 
-  return (connection.accounts ?? []).flatMap((account) =>
+  return (accounts ?? []).flatMap((account) =>
     account.deleted
       ? []
       : [mapPowensAccount(account, holders.get(account.id) ?? [])]
