@@ -13,6 +13,7 @@ type ToCheckList = Awaited<
 export type TransactionToCheck = ToCheckList["transactions"][number];
 
 interface Confirmation {
+  applyToMerchant: boolean;
   category: SpendingCategory;
   transaction: TransactionToCheck;
 }
@@ -32,8 +33,9 @@ export const useTransactionsToCheck = () => {
     { previous: ToCheckList | undefined }
   >({
     meta: { errorShownInline: true },
-    mutationFn: ({ category, transaction }) =>
+    mutationFn: ({ applyToMerchant, category, transaction }) =>
       client.budget.updateTransactionCategory({
+        applyToMerchant,
         category,
         transactionId: transaction.id,
       }),
@@ -70,8 +72,11 @@ export const useTransactionsToCheck = () => {
 
   return {
     clear: () => clear.mutate(),
-    confirm: (transaction: TransactionToCheck, category: SpendingCategory) =>
-      confirm.mutate({ category, transaction }),
+    confirm: (
+      transaction: TransactionToCheck,
+      category: SpendingCategory,
+      applyToMerchant: boolean
+    ) => confirm.mutate({ applyToMerchant, category, transaction }),
     query,
     transactions: query.isFetchedAfterMount
       ? (query.data?.transactions ?? [])

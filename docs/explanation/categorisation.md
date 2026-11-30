@@ -101,15 +101,20 @@ When no step gives a category, the transaction stays uncategorised. With a `syst
 
 A classifier answer under the confidence that would make it automatic, `0.85`, still gives the transaction its category, but Freenary flags it as low confidence. Only transactions booked in the last 60 days are flagged, so connecting a bank or syncing the whole history does not flag older transactions; they keep their category. After each categorisation that flags such transactions, Freenary sends the member one notification, such as **7 transactions to check**, that holds the transactions flagged in that run. A transaction already held by another notification is not added again.
 
-The notification center sits at the bottom of the sidebar, under **Notifications**, with the number of unread notifications next to it. Opening this notification opens the **Transactions to check** panel. The panel lists every transaction still to check from all of the member's notifications that are not dismissed, not only the ones of the notification opened, newest first and up to 500. Each row has a category picker and a check mark. The check mark keeps the category and picking another category changes it: both record a correction, as below, so the row leaves the list. **Dismiss all** in the panel empties the list without changing any transaction, and deletes all those notifications. A notification goes away once none of its transactions is left to check.
+The notification center sits at the bottom of the sidebar, under **Notifications**, with the number of unread notifications next to it. Opening this notification opens the **Transactions to check** panel. The panel lists every transaction still to check from all of the member's notifications that are not dismissed, not only the ones of the notification opened, newest first and up to 500. Each row has a category picker and a check mark. The check mark keeps the category and records a correction, as below. Picking another category changes it, after the choice [Corrections](#corrections) describes. Either way the row leaves the list. **Dismiss all** in the panel empties the list without changing any transaction, and deletes all those notifications. A notification goes away once none of its transactions is left to check.
 
 Dismissing the notification leaves the transactions as they are, and **Undo** in the message that follows brings it back. Freenary deletes read notifications after 30 days.
 
 ## Corrections
 
-When a member sets the category of a transaction, Freenary keeps that category on the transaction and records a correction for the member and the merchant key. It copies the category to the member's other transactions with the same merchant key, except those set by hand. Every later transaction from that merchant gets the category at step 2.
+When a member changes or resets the category of a transaction that has a merchant key, Freenary asks where the change applies:
 
-Corrections belong to one member. Clearing the category deletes the correction and clears the categories it wrote, so the next categorisation runs the steps again for those transactions.
+- **All, including future ones**: Freenary keeps that category on the transaction and records a correction for the member and the merchant key. It copies the category to the member's other transactions with the same merchant key, except those set by hand. Every later transaction from that merchant gets the category at step 2. What [Filing a transfer by hand](#filing-a-transfer-by-hand) describes about counterparties and other transactions also happens.
+- **Only this one**: Freenary keeps that category on this transaction alone. It records no correction, leaves the member's other transactions as they are, and remembers nothing about the counterparty, so later transactions from that merchant are categorised as before.
+
+Freenary does not ask for a transaction without a merchant key: it applies the change as for **All, including future ones**, which records no correction since there is no merchant key. Closing the question changes nothing.
+
+Corrections belong to one member. Clearing the category for all transactions deletes the correction and clears the categories it wrote, so the next categorisation runs the steps again for those transactions. Clearing it for this one only touches this transaction: it takes the category of the member's correction for its merchant key when there is one, and otherwise shows again the category the pipeline last wrote for it.
 
 The category a member sees is the one set by hand when there is one, then the one the pipeline wrote, then `uncategorised`.
 

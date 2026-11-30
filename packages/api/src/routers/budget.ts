@@ -4,10 +4,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { applyCategoryChoice } from "../categorisation/category-choice";
-import {
-  COUNTERPARTY_SELECT,
-  rememberCounterpartyFor,
-} from "../categorisation/internal-transfer-choice";
+import { COUNTERPARTY_SELECT } from "../categorisation/internal-transfer-choice";
 import { refreshHolderNames } from "../categorisation/own-counterparty";
 import {
   cadenceWindow,
@@ -681,6 +678,7 @@ export const budgetRouter = {
   updateTransactionCategory: protectedProcedure
     .input(
       z.object({
+        applyToMerchant: z.boolean().default(true),
         category: z.enum(SPENDING_CATEGORIES).nullable(),
         transactionId: z.string(),
       })
@@ -708,16 +706,8 @@ export const budgetRouter = {
         });
       }
 
-      const { additionalUpdated, released } = await prisma.$transaction(
-        async (db) => ({
-          additionalUpdated: await applyCategoryChoice(db, userId, tx, input),
-          released: await rememberCounterpartyFor(
-            db,
-            userId,
-            tx,
-            input.category
-          ),
-        })
+      const { additionalUpdated, released } = await prisma.$transaction((db) =>
+        applyCategoryChoice(db, userId, tx, input)
       );
 
       if (released > 0) {
