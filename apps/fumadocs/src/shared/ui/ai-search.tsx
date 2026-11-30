@@ -61,7 +61,7 @@ const SEARCH_TOOL_PART = "tool-search";
 const READ_TOOL_PART = "tool-read";
 
 const ROLE_NAMES = {
-  assistant: "fumadocs",
+  assistant: "Freenary",
   system: "unknown",
   user: "you",
 } satisfies Record<ChatUIMessage["role"], string>;
@@ -89,7 +89,7 @@ export function AISearchPanelHeader({
 
       <button
         aria-label="Close"
-        tabIndex={-1}
+        type="button"
         className={cn(
           buttonVariants({
             size: "icon-sm",

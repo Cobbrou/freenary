@@ -79,9 +79,15 @@ export const chatHandler = async (ctx: { request: Request }) => {
   const chatRequest = await guardChatRequest(ctx.request);
 
   if (chatRequest instanceof Response) return chatRequest;
+  if (!process.env.OPENROUTER_API_KEY) {
+    return new Response("OPENROUTER_API_KEY is not configured", {
+      status: 503,
+    });
+  }
 
   const stream = streamText({
     model: openrouter.chat(process.env.OPENROUTER_MODEL ?? DEFAULT_MODEL),
+    abortSignal: ctx.request.signal,
     stopWhen: stepCountIs(MAX_TOOL_STEPS),
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     tools: {
@@ -109,7 +115,11 @@ export const chatHandler = async (ctx: { request: Request }) => {
 };
 
 function getSearchServer() {
-  searchServer ??= createSearchServer();
+  searchServer ??= createSearchServer().catch((error) => {
+    searchServer = undefined;
+
+    throw error;
+  });
 
   return searchServer;
 }
