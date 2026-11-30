@@ -1,16 +1,25 @@
 import prisma from "@freenary/db";
-import { Data, Effect, Schedule } from "effect";
+import { Cause, Clock, Data, Duration, Effect, Schedule } from "effect";
 
-import { fetchEcbRates } from "./ecb";
+import { fetchCurrencies, fetchRates } from "./frankfurter";
+import type {
+  ExchangeRatesUnavailable,
+  FetchResponse,
+  ListedCurrency,
+} from "./frankfurter";
 import { REFERENCE_CURRENCY, rateBookOf } from "./rate-book";
 import type { RateBook, RateRow } from "./rate-book";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
-const FIRST_ECB_DAY = "1999-01-04";
 const DEFAULT_HISTORY_DAYS = 2 * 365;
 const LOOKBACK_DAYS = 14;
+const DAYS_PER_REQUEST = 366;
 const REFRESH_INTERVAL = "6 hours";
+const CURRENCY_LIST_TIMEOUT = "5 seconds";
+const CURRENCY_LIST_TTL_MS = 24 * 60 * 60 * 1000;
+const IGNORED_BACKFILL_DAYS = 7;
 const INSERT_BATCH_SIZE = 5000;
+const FIRST_EUR_DAY = "1999-01-01";
 
 class ExchangeRatesNotStored extends Data.TaggedError(
   "ExchangeRatesNotStored"
@@ -29,40 +38,224 @@ const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 
 const dayBefore = (date: Date): Date => new Date(date.getTime() - MS_PER_DAY);
 
-const laterDay = (a: string, b: string): string => (a > b ? a : b);
+const laterDay = (first: string, second: string): string =>
+  first > second ? first : second;
 
-export interface StoredRange {
-  earliest: Date | null;
-  latest: Date | null;
+const earlierDay = (first: string, second: string): string =>
+  first < second ? first : second;
+
+const dayOf = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+
+const daysBetween = (first: string, second: string): number =>
+  (dayOf(second).getTime() - dayOf(first).getTime()) / MS_PER_DAY;
+
+export interface DayRange {
+  endDay: string;
+  startDay: string;
 }
 
-export const missingRateRanges = (
-  stored: StoredRange,
-  earliestNeeded: Date,
-  today: Date
-): { endDay?: string; startDay: string }[] => {
-  const wantedStart = laterDay(isoDay(earliestNeeded), FIRST_ECB_DAY);
+interface MissingRange extends DayRange {
+  backfill: boolean;
+}
 
-  if (stored.earliest === null || stored.latest === null) {
-    return [{ startDay: wantedStart }];
+export interface RateRequestGroup {
+  currencies: string[];
+  ranges: DayRange[];
+}
+
+export interface StoredRange {
+  earliest: Date;
+  latest: Date;
+}
+
+export type PublishedSpan = Pick<ListedCurrency, "firstDay" | "lastDay">;
+
+const OPEN_SPAN: PublishedSpan = { firstDay: null, lastDay: null };
+
+export const missingRateRanges = (
+  stored: StoredRange | undefined,
+  earliestNeeded: Date,
+  today: Date,
+  published: PublishedSpan = OPEN_SPAN
+): MissingRange[] => {
+  const wantedStart = laterDay(
+    laterDay(isoDay(earliestNeeded), FIRST_EUR_DAY),
+    published.firstDay ?? FIRST_EUR_DAY
+  );
+
+  const wantedEnd = earlierDay(
+    isoDay(today),
+    published.lastDay ?? isoDay(today)
+  );
+
+  if (wantedStart > wantedEnd) {
+    return [];
   }
 
-  const ranges: { endDay?: string; startDay: string }[] = [];
+  if (stored === undefined) {
+    return [{ backfill: true, endDay: wantedEnd, startDay: wantedStart }];
+  }
 
-  if (wantedStart < isoDay(stored.earliest)) {
+  const ranges: MissingRange[] = [];
+  const latest = isoDay(stored.latest);
+
+  if (latest < wantedEnd) {
     ranges.push({
+      backfill: false,
+      endDay: wantedEnd,
+      startDay: isoDay(new Date(stored.latest.getTime() + MS_PER_DAY)),
+    });
+  }
+
+  if (
+    daysBetween(wantedStart, isoDay(stored.earliest)) > IGNORED_BACKFILL_DAYS
+  ) {
+    ranges.push({
+      backfill: true,
       endDay: isoDay(dayBefore(stored.earliest)),
       startDay: wantedStart,
     });
   }
 
-  if (isoDay(stored.latest) < isoDay(today)) {
-    ranges.push({
-      startDay: isoDay(new Date(stored.latest.getTime() + MS_PER_DAY)),
+  return ranges;
+};
+
+export const requestRanges = (range: DayRange): DayRange[] => {
+  const end = dayOf(range.endDay);
+  const requests: DayRange[] = [];
+
+  for (
+    let start = dayOf(range.startDay);
+    start <= end;
+    start = new Date(start.getTime() + DAYS_PER_REQUEST * MS_PER_DAY)
+  ) {
+    const last = new Date(
+      start.getTime() + (DAYS_PER_REQUEST - 1) * MS_PER_DAY
+    );
+
+    requests.push({
+      endDay: isoDay(last < end ? last : end),
+      startDay: isoDay(start),
     });
   }
 
-  return ranges;
+  return requests;
+};
+
+export const plannedRateRequests = (
+  currencies: readonly string[],
+  stored: ReadonlyMap<string, StoredRange>,
+  earliestNeeded: Date,
+  today: Date,
+  published: ReadonlyMap<string, PublishedSpan> = new Map()
+): RateRequestGroup[] => {
+  const groups = new Map<
+    string,
+    { currencies: string[]; range: MissingRange }
+  >();
+
+  for (const currency of currencies) {
+    for (const range of missingRateRanges(
+      stored.get(currency),
+      earliestNeeded,
+      today,
+      published.get(currency)
+    )) {
+      const key = `${range.backfill}/${range.startDay}/${range.endDay}`;
+      const group = groups.get(key);
+
+      if (group) {
+        group.currencies.push(currency);
+      } else {
+        groups.set(key, { currencies: [currency], range });
+      }
+    }
+  }
+
+  return [...groups.values()]
+    .toSorted(
+      (first, second) =>
+        Number(first.range.backfill) - Number(second.range.backfill)
+    )
+    .map(({ currencies: quoted, range }) => {
+      const requests = requestRanges(range);
+
+      return {
+        currencies: quoted,
+        ranges: range.backfill ? requests.toReversed() : requests,
+      };
+    });
+};
+
+export const currenciesInUse = async (): Promise<string[]> => {
+  const [accounts, balances, transactions, originals, holdings, members] =
+    await prisma.$transaction([
+      prisma.bankAccount.findMany({
+        distinct: ["currency"],
+        select: { currency: true },
+      }),
+      prisma.accountBalance.findMany({
+        distinct: ["currency"],
+        select: { currency: true },
+      }),
+      prisma.transaction.findMany({
+        distinct: ["currency"],
+        select: { currency: true },
+      }),
+      prisma.transaction.findMany({
+        distinct: ["originalCurrency"],
+        select: { originalCurrency: true },
+      }),
+      prisma.holding.findMany({
+        distinct: ["currency"],
+        select: { currency: true },
+      }),
+      prisma.user.findMany({
+        distinct: ["reportingCurrency"],
+        select: { reportingCurrency: true },
+      }),
+    ]);
+
+  const codes = [
+    ...accounts.map((row) => row.currency),
+    ...balances.map((row) => row.currency),
+    ...transactions.map((row) => row.currency),
+    ...originals.map((row) => row.originalCurrency),
+    ...holdings.map((row) => row.currency),
+    ...members.map((row) => row.reportingCurrency),
+  ];
+
+  return [
+    ...new Set(
+      codes.filter(
+        (code): code is string => code !== null && code !== REFERENCE_CURRENCY
+      )
+    ),
+  ].toSorted();
+};
+
+const storedRanges = async (
+  currencies: readonly string[]
+): Promise<Map<string, StoredRange>> => {
+  const groups = await prisma.exchangeRate.groupBy({
+    _max: { date: true },
+    _min: { date: true },
+    by: ["currency"],
+    where: { currency: { in: [...currencies] } },
+  });
+
+  return new Map(
+    groups.flatMap((group) =>
+      group._min.date && group._max.date
+        ? [
+            [
+              group.currency,
+              { earliest: group._min.date, latest: group._max.date },
+            ] as const,
+          ]
+        : []
+    )
+  );
 };
 
 const earliestNeededDay = async (today: Date): Promise<Date> => {
@@ -100,80 +293,185 @@ const storeRates = async (rates: readonly RateRow[]): Promise<number> => {
   return stored;
 };
 
-export const refreshExchangeRates = Effect.fn("fx.refreshExchangeRates")(
-  function* refreshExchangeRates(
-    fetchText: (url: string, init: RequestInit) => Promise<Response>,
-    today: Date = new Date()
+const warn = (message: string) =>
+  Effect.sync(() => {
+    console.warn(`[exchange-rates] ${message}`);
+  });
+
+const fetchAndStore = Effect.fn("fx.fetchAndStoreRates")(
+  function* fetchAndStore(
+    fetchResponse: FetchResponse,
+    currencies: readonly string[],
+    range: DayRange
   ) {
-    const [stored, earliestNeeded] = yield* Effect.tryPromise({
+    const fetched = yield* fetchRates(
+      fetchResponse,
+      currencies,
+      range.startDay,
+      range.endDay
+    );
+
+    return yield* Effect.tryPromise({
       catch: notStored,
       try: () =>
-        Promise.all([
-          prisma.exchangeRate.aggregate({
-            _max: { date: true },
-            _min: { date: true },
-          }),
-          earliestNeededDay(today),
-        ]),
+        storeRates(
+          fetched.map((rate) => ({
+            currency: rate.currency,
+            date: dayOf(rate.date),
+            ratePerEur: rate.ratePerEur,
+          }))
+        ),
+    });
+  }
+);
+
+const skipGroup = (
+  failure: { readonly message: string },
+  group: RateRequestGroup,
+  range: DayRange
+) =>
+  warn(
+    `${failure.message}. The rates of ${group.currencies.join(", ")} from ${range.startDay} to ${range.endDay} are asked for again in ${REFRESH_INTERVAL}.`
+  ).pipe(Effect.as(null));
+
+const storeGroup = Effect.fn("fx.storeRateGroup")(function* storeGroup(
+  fetchResponse: FetchResponse,
+  group: RateRequestGroup
+) {
+  let added = 0;
+
+  for (const range of group.ranges) {
+    const stored = yield* fetchAndStore(
+      fetchResponse,
+      group.currencies,
+      range
+    ).pipe(
+      Effect.catchTags({
+        ExchangeRatesNotStored: (failure) => skipGroup(failure, group, range),
+        ExchangeRatesUnavailable: (failure) => skipGroup(failure, group, range),
+      })
+    );
+
+    if (stored === null) {
+      break;
+    }
+
+    added += stored;
+  }
+
+  return added;
+});
+
+type CurrencyList = (
+  maxAgeMs: number
+) => Effect.Effect<ListedCurrency[], ExchangeRatesUnavailable>;
+
+export const cachedCurrencyList = (
+  fetchResponse: FetchResponse
+): CurrencyList => {
+  let cached: { currencies: ListedCurrency[]; fetchedAt: number } | undefined;
+
+  return (maxAgeMs) =>
+    Effect.gen(function* listCurrencies() {
+      const now = yield* Clock.currentTimeMillis;
+
+      if (cached && now - cached.fetchedAt < maxAgeMs) {
+        return cached.currencies;
+      }
+
+      const currencies = yield* fetchCurrencies(fetchResponse);
+
+      cached = { currencies, fetchedAt: yield* Clock.currentTimeMillis };
+
+      return currencies;
+    });
+};
+
+const listFrankfurterCurrencies = cachedCurrencyList(fetch);
+
+export const refreshExchangeRates = Effect.fn("fx.refreshExchangeRates")(
+  function* refreshExchangeRates(
+    fetchResponse: FetchResponse,
+    listCurrencies: CurrencyList,
+    today: Date = new Date()
+  ) {
+    const inUse = yield* Effect.tryPromise({
+      catch: notStored,
+      try: currenciesInUse,
     });
 
-    const ranges = missingRateRanges(
-      { earliest: stored._min.date, latest: stored._max.date },
+    if (inUse.length === 0) {
+      return 0;
+    }
+
+    const stored = yield* Effect.tryPromise({
+      catch: notStored,
+      try: () => storedRanges(inUse),
+    });
+
+    const earliestNeeded = yield* Effect.tryPromise({
+      catch: notStored,
+      try: () => earliestNeededDay(today),
+    });
+
+    if (
+      plannedRateRequests(inUse, stored, earliestNeeded, today).length === 0
+    ) {
+      return 0;
+    }
+
+    const published = new Map(
+      (yield* listCurrencies(Duration.toMillis(REFRESH_INTERVAL))).map(
+        (listed) => [listed.code, listed] as const
+      )
+    );
+
+    const groups = plannedRateRequests(
+      inUse.filter((code) => published.has(code)),
+      stored,
       earliestNeeded,
-      today
+      today,
+      published
     );
 
     let added = 0;
 
-    for (const range of ranges) {
-      const fetched = yield* fetchEcbRates(
-        fetchText,
-        range.startDay,
-        range.endDay
-      );
-
-      added += yield* Effect.tryPromise({
-        catch: notStored,
-        try: () =>
-          storeRates(
-            fetched.map((rate) => ({
-              currency: rate.currency,
-              date: new Date(`${rate.date}T00:00:00.000Z`),
-              ratePerEur: rate.ratePerEur,
-            }))
-          ),
-      });
+    for (const group of groups) {
+      added += yield* storeGroup(fetchResponse, group);
     }
 
     return added;
   }
 );
 
-const warnRefreshFailed = (failure: { readonly message: string }) =>
-  Effect.sync(() => {
-    console.warn(
-      `[exchange-rates] ${failure.message}. The stored rates stay in use and the refresh runs again in ${REFRESH_INTERVAL}.`
-    );
-  });
-
-const refreshQuietly = (
-  fetchText: (url: string, init: RequestInit) => Promise<Response>
-) =>
-  refreshExchangeRates(fetchText).pipe(
-    Effect.asVoid,
-    Effect.catchTags({
-      EcbRatesUnavailable: warnRefreshFailed,
-      ExchangeRatesNotStored: warnRefreshFailed,
-    })
+const refreshFailed = (detail: string) =>
+  warn(
+    `${detail}. The stored rates stay in use and the refresh runs again in ${REFRESH_INTERVAL}.`
   );
 
-export const refreshExchangeRatesNow = (): Promise<void> =>
-  Effect.runPromise(refreshQuietly(fetch));
+const refreshQuietly = (
+  fetchResponse: FetchResponse,
+  listCurrencies: CurrencyList
+) =>
+  refreshExchangeRates(fetchResponse, listCurrencies).pipe(
+    Effect.asVoid,
+    Effect.catchTags({
+      ExchangeRatesNotStored: (failure) => refreshFailed(failure.message),
+      ExchangeRatesUnavailable: (failure) => refreshFailed(failure.message),
+    }),
+    Effect.catchCause((cause) => refreshFailed(Cause.pretty(cause)))
+  );
+
+export const refreshExchangeRatesNow = (
+  fetchResponse: FetchResponse = fetch,
+  listCurrencies: CurrencyList = listFrankfurterCurrencies
+): Promise<void> =>
+  Effect.runPromise(refreshQuietly(fetchResponse, listCurrencies));
 
 export const exchangeRateRefresh = {
   start: () => {
     Effect.runFork(
-      refreshQuietly(fetch).pipe(
+      refreshQuietly(fetch, listFrankfurterCurrencies).pipe(
         Effect.repeat(Schedule.spaced(REFRESH_INTERVAL))
       )
     );
@@ -220,15 +518,33 @@ export const loadRateBook = async (
   to: Date
 ): Promise<RateBook> => rateBookOf(await ratesBetween(currencies, from, to));
 
-export const availableRateCurrencies = async (): Promise<string[]> => {
+const storedRateCurrencies = async (): Promise<string[]> => {
   const rows = await prisma.exchangeRate.findMany({
     distinct: ["currency"],
-    orderBy: { currency: "asc" },
     select: { currency: true },
   });
 
-  return [REFERENCE_CURRENCY, ...rows.map((row) => row.currency)].toSorted();
+  return rows.map((row) => row.currency);
 };
+
+export const reportingCurrencyChoices = Effect.fn(
+  "fx.reportingCurrencyChoices"
+)(function* reportingCurrencyChoices(listCurrencies: CurrencyList) {
+  const stored = Effect.promise(storedRateCurrencies);
+  const currencies = yield* listCurrencies(CURRENCY_LIST_TTL_MS).pipe(
+    Effect.map((listed) => listed.map((currency) => currency.code)),
+    Effect.timeoutOrElse({
+      duration: CURRENCY_LIST_TIMEOUT,
+      orElse: () => stored,
+    }),
+    Effect.catchTag("ExchangeRatesUnavailable", () => stored)
+  );
+
+  return [REFERENCE_CURRENCY, ...currencies].toSorted();
+});
+
+export const rateCurrencyOptions = (): Promise<string[]> =>
+  Effect.runPromise(reportingCurrencyChoices(listFrankfurterCurrencies));
 
 export const latestRateDate = async (): Promise<Date | null> => {
   const latest = await prisma.exchangeRate.aggregate({ _max: { date: true } });

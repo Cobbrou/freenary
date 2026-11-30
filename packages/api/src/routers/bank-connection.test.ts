@@ -14,7 +14,7 @@ import {
 } from "../lib/remove-bank-accounts";
 import { NOTIFICATION_TYPES } from "../notifications/types";
 import { mockSessionCode } from "../providers/mock/session";
-import { codeOf, contextOf } from "../testing";
+import { codeOf, contextOf, storeRatesUpToToday } from "../testing";
 import { appRouter } from "./index";
 
 type Client = RouterClient<typeof appRouter>;
@@ -257,6 +257,7 @@ const categorisationFinished = (userId: string) =>
 
 beforeAll(async () => {
   await startTestDatabase();
+  await storeRatesUpToToday();
 });
 
 describe("bankConnection.deleteAccounts", () => {

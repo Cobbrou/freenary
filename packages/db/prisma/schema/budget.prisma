@@ -121,12 +121,11 @@ model AccountBalance {
   @@map("account_balance")
 }
 
-/// Euro foreign exchange reference rate of the European Central Bank for one
-/// currency on one working day.
+/// Euro exchange reference rate from Frankfurter for one currency on one day.
 model ExchangeRate {
   /// ISO 4217 currency code.
   currency   String
-  /// Working day the rate was published for.
+  /// Day the rate was published for.
   date       DateTime @db.Date
   /// Units of `currency` for one euro.
   ratePerEur Float

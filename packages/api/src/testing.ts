@@ -1,8 +1,11 @@
+import prisma from "@freenary/db";
 import { ORPCError, safe } from "@orpc/client";
 
 import type { Context } from "./context";
 
 const SIGNED_IN_AT = new Date("2026-01-01T00:00:00.000Z");
+const FIRST_RATE_DAY = new Date("1999-01-01T00:00:00.000Z");
+const TEST_FOREIGN_CURRENCIES = ["GBP", "USD"];
 
 export const guestContext = (): Context => ({
   auth: null,
@@ -48,4 +51,17 @@ export const codeOf = async (answer: Promise<unknown>): Promise<string> => {
   }
 
   throw error;
+};
+
+export const storeRatesUpToToday = async (): Promise<void> => {
+  await prisma.exchangeRate.createMany({
+    data: TEST_FOREIGN_CURRENCIES.flatMap((currency) =>
+      [FIRST_RATE_DAY, new Date()].map((date) => ({
+        currency,
+        date,
+        ratePerEur: 1.1,
+      }))
+    ),
+    skipDuplicates: true,
+  });
 };
