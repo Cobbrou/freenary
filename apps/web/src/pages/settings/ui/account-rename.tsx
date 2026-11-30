@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
-import { ACCOUNT_TYPE_LABELS } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
 import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
@@ -34,8 +33,6 @@ export const AccountRename = ({ account }: { account: PortfolioAccount }) => {
 
   const trimmed = draft.trim();
   const isDirty = trimmed !== currentName;
-  const save = (name: string | null) =>
-    rename.mutate({ accountId: account.id, name });
 
   return (
     <form
@@ -44,7 +41,10 @@ export const AccountRename = ({ account }: { account: PortfolioAccount }) => {
         event.preventDefault();
 
         if (isDirty) {
-          save(trimmed.length > 0 ? trimmed : null);
+          rename.mutate({
+            accountId: account.id,
+            name: trimmed.length > 0 ? trimmed : null,
+          });
         }
       }}
     >
@@ -72,25 +72,12 @@ export const AccountRename = ({ account }: { account: PortfolioAccount }) => {
             {m.bank_account_rename_confirm()}
           </Button>
         ) : null}
-        {account.customName === null || isDirty ? null : (
-          <Button
-            disabled={rename.isPending}
-            onClick={() => save(null)}
-            size="compact"
-            type="button"
-            variant="ghost"
-          >
-            {m.bank_account_rename_restore()}
-          </Button>
-        )}
       </div>
       <p
         className="text-muted-foreground text-xs text-pretty"
         id={descriptionId}
       >
-        {m.bank_account_rename_description({
-          bankName: account.bankName ?? ACCOUNT_TYPE_LABELS[account.type](),
-        })}
+        {m.bank_account_rename_description()}
       </p>
     </form>
   );
