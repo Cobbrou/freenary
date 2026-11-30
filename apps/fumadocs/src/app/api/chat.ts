@@ -80,7 +80,9 @@ export const chatHandler = async (ctx: { request: Request }) => {
 
   if (chatRequest instanceof Response) return chatRequest;
   if (!process.env.OPENROUTER_API_KEY) {
-    return new Response("OPENROUTER_API_KEY is not configured", { status: 503 });
+    return new Response("OPENROUTER_API_KEY is not configured", {
+      status: 503,
+    });
   }
 
   const stream = streamText({
@@ -115,6 +117,7 @@ export const chatHandler = async (ctx: { request: Request }) => {
 function getSearchServer() {
   searchServer ??= createSearchServer().catch((error) => {
     searchServer = undefined;
+
     throw error;
   });
 
