@@ -622,38 +622,6 @@ html.transitioning *::after {
     fill 180ms ease-in-out,
     stroke 180ms ease-in-out !important;
 }
-.scroll-fade {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-size, 48px),
-    #000 calc(100% - var(--scroll-fade-size, 48px)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--scroll-fade-size, 48px),
-    #000 calc(100% - var(--scroll-fade-size, 48px)),
-    transparent 100%
-  );
-}
-.scroll-fade-x {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--scroll-fade-size, 48px),
-    #000 calc(100% - var(--scroll-fade-size, 48px)),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 var(--scroll-fade-size, 48px),
-    #000 calc(100% - var(--scroll-fade-size, 48px)),
-    transparent 100%
-  );
-}
 
 @supports (timeline-scope: --sf) {
   .scroll-divider {
