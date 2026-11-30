@@ -1,0 +1,30 @@
+name: Stale drafts
+
+# Closes a draft pull request after 30 days with no activity. Ready pull
+# requests are never touched. The author can reopen a closed draft at any time.
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Close drafts inactive for 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cutoff="$(date -u -d '30 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+          gh pr list --state open --draft --limit 1000 --json number,updatedAt \
+            --jq ".[] | select(.updatedAt < \"$cutoff\") | .number" |
+          while read -r number; do
+            gh pr close "$number" --comment "Closing this draft after 30 days without activity. Reopen it whenever you pick the work up again."
+            echo "Closed #$number"
+          done

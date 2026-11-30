@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # ready_for_review is listed so the `ci` job, skipped while a pull request is
+  # a draft, runs once it is marked ready.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [dev, main]
   # .github/workflows/renovate-lockfile.yml calls this after it commits
@@ -14,7 +17,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A skipped job satisfies the ruleset's required check, which is safe here:
+  # GitHub never merges a draft, and marking it ready runs this job.
   ci:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
