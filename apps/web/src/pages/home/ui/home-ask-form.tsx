@@ -16,7 +16,7 @@ export const HomeAskForm = ({ isStarting, onAsk }: HomeAskFormProps) => {
 
   return (
     <form
-      className="bg-card focus-within:ring-ring/50 flex w-full items-center gap-2 rounded-xl border p-1.5 ps-4 shadow-xs focus-within:ring-[3px]"
+      className="bg-card focus-within:ring-ring/50 flex w-full items-center gap-2 rounded-xl border p-1.5 ps-4 shadow-xs focus-within:ring-3"
       onSubmit={(event) => {
         event.preventDefault();
 

@@ -1,0 +1,42 @@
+{
+  "no-important": {
+    "apps/web/src/app/shell/auth-layout.tsx": 1,
+    "apps/web/src/app/shell/sidebar-brand.tsx": 1,
+    "apps/web/src/features/bank-connection/ui/bank-actions-menu.tsx": 1
+  },
+  "no-raw-values": {
+    "apps/web/src/app/shell/bottom-tab-bar.tsx": 1,
+    "apps/web/src/features/notifications/ui/notification-center.tsx": 3,
+    "apps/web/src/features/notifications/ui/notification-item.tsx": 7,
+    "apps/web/src/features/transaction-details/ui/transactions-to-check-drawer.tsx": 3,
+    "apps/web/src/features/transaction-list/ui/saved-filters-menu.tsx": 4,
+    "apps/web/src/pages/assistant/ui/assistant-ui-library.tsx": 6,
+    "apps/web/src/pages/assistant/ui/chat-list.tsx": 1,
+    "apps/web/src/pages/budget/ui/budget-charts.tsx": 1,
+    "apps/web/src/pages/budget/ui/budget-vs-actual-chart.tsx": 3,
+    "apps/web/src/pages/budget/ui/frequency-cost-chart.tsx": 3,
+    "apps/web/src/pages/budget/ui/ranked-bar-chart.tsx": 1,
+    "apps/web/src/pages/budget/ui/recurring-charts.tsx": 1,
+    "apps/web/src/pages/budget/ui/recurring-trend-chart.tsx": 2,
+    "apps/web/src/pages/budget/ui/spending-breakdown-chart.tsx": 4,
+    "apps/web/src/pages/budget/ui/split-donut-chart.tsx": 2,
+    "apps/web/src/pages/home/ui/dashboards-strip.tsx": 1,
+    "apps/web/src/pages/settings/ui/budget-profile-summary.tsx": 1,
+    "apps/web/src/pages/settings/ui/categories-section.tsx": 1,
+    "apps/web/src/pages/settings/ui/category-picker.tsx": 1,
+    "apps/web/src/pages/settings/ui/category-row.tsx": 1,
+    "apps/web/src/pages/settings/ui/settings-section.tsx": 1,
+    "apps/web/src/shared/ui/not-found.tsx": 2,
+    "apps/web/src/shared/ui/sankey-chart/sankey-node-label.tsx": 3,
+    "apps/web/src/widgets/dashboard/ui/account-strip.tsx": 1,
+    "apps/web/src/widgets/dashboard/ui/dashboard-thumbnail.tsx": 1,
+    "apps/web/src/widgets/dashboard/ui/income-vs-spending-widget.tsx": 1,
+    "apps/web/src/widgets/dashboard/ui/spending-by-week-widget.tsx": 2
+  },
+  "no-template-classname": {
+    "apps/web/src/features/transaction-details/ui/transaction-detail-row.tsx": 1,
+    "apps/web/src/pages/home/ui/dashboards-strip.tsx": 2,
+    "apps/web/src/pages/settings/ui/settings-nav.tsx": 1,
+    "apps/web/src/widgets/dashboard/ui/account-strip.tsx": 1
+  }
+}

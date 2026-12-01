@@ -89,7 +89,7 @@ export const NotificationItem = ({
       <button
         aria-label={m.notifications_dismiss({ title })}
         className={cn(
-          "text-muted-foreground hover:text-foreground absolute end-1.5 top-1.5 flex size-[22px] items-center justify-center rounded-md transition-colors duration-80 hover:bg-[var(--tint)]",
+          "text-muted-foreground hover:text-foreground absolute end-1.5 top-1.5 flex size-5.5 items-center justify-center rounded-md transition-colors duration-80 hover:bg-[var(--tint)]",
           ROW_FOCUS
         )}
         onClick={() => onDismiss(notification)}

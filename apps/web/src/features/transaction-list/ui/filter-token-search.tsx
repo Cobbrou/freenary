@@ -280,7 +280,7 @@ export const FilterTokenSearch = (options: FilterTokenSearchOptions) => {
   return (
     <div className="relative w-full" onBlur={handleBlur}>
       <div
-        className="bg-surface-3 shadow-surface-2 focus-within:ring-ring/50 flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl py-1.5 ps-2.5 pe-1.5 transition-shadow focus-within:ring-[3px]"
+        className="bg-surface-3 shadow-surface-2 focus-within:ring-ring/50 flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl py-1.5 ps-2.5 pe-1.5 transition-shadow focus-within:ring-3"
         onClick={() => inputRef.current?.focus()}
         role="presentation"
       >

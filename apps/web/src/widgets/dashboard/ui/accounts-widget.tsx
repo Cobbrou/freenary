@@ -41,7 +41,7 @@ export const AccountsWidget = ({ title }: { title?: string }) => {
           {query.data.accounts.map((account) => (
             <li key={account.id}>
               <Link
-                className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-[3px]"
+                className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 outline-none focus-visible:ring-3"
                 params={{ accountId: account.id }}
                 to="/accounts/$accountId"
               >

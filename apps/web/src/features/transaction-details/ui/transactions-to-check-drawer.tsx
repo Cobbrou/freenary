@@ -64,7 +64,7 @@ const ToCheckRow = ({
       <div className="flex min-w-0 flex-1 basis-64 items-center gap-3">
         <CategoryIcon
           {...predefinedCategoryAppearance(transaction.category)}
-          className="size-8 [&_svg]:size-[18px]"
+          className="size-8 [&_svg]:size-4.5"
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-[13px] leading-[18px] font-medium break-words">
@@ -87,7 +87,7 @@ const ToCheckRow = ({
       </div>
       <div className="ms-auto flex items-center gap-2">
         <SpendingCategoryPicker
-          className="w-[200px]"
+          className="w-50"
           currency={transaction.currency}
           direction={transaction.amount > 0 ? "incoming" : "outgoing"}
           onValueChange={(category) => onPick({ category, transaction })}
@@ -124,7 +124,7 @@ const ToCheckSkeleton = () => (
           <Skeleton className="h-3.5 w-36" />
           <Skeleton className="h-3 w-48" />
         </div>
-        <Skeleton className="h-7 w-[200px]" />
+        <Skeleton className="h-7 w-50" />
         <Skeleton className="size-7" />
       </div>
     ))}
@@ -290,7 +290,7 @@ export const TransactionsToCheckDrawer = ({
   return (
     <Drawer onOpenChange={onOpenChange} open={open} swipeDirection="right">
       <DrawerContent
-        className="w-full sm:max-w-[37.5rem]"
+        className="w-full sm:max-w-150"
         finalFocus={finalFocus}
         initialFocus={closeRef}
       >

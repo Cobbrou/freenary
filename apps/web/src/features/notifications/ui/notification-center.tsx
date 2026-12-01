@@ -253,7 +253,7 @@ export const NotificationCenter = ({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-[360px] max-w-[calc(100vw-1rem)] gap-0 overflow-hidden rounded-xl p-0"
+          className="w-90 max-w-[calc(100vw-1rem)] gap-0 overflow-hidden rounded-xl p-0"
           ref={popupRef}
           side="right"
           sideOffset={24}

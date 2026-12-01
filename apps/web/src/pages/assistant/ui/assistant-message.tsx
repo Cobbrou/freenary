@@ -99,7 +99,7 @@ const AnswerAction = ({
 
 const SavedDashboardLink = ({ dashboard }: { dashboard: SavedDashboard }) => (
   <Link
-    className="bg-card hover:bg-accent focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg border px-3 py-2.5 outline-none focus-visible:ring-[3px]"
+    className="bg-card hover:bg-accent focus-visible:ring-ring/50 flex items-center gap-3 rounded-lg border px-3 py-2.5 outline-none focus-visible:ring-3"
     params={{ dashboardId: dashboard.dashboardId }}
     to="/dashboards/$dashboardId"
   >

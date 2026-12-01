@@ -77,7 +77,7 @@ export const ChangeDashboardBar = ({
         </p>
       ) : null}
       <form
-        className="bg-popover focus-within:ring-ring/50 pointer-events-auto flex items-center gap-2 rounded-xl border p-1.5 ps-3 shadow-lg focus-within:ring-[3px]"
+        className="bg-popover focus-within:ring-ring/50 pointer-events-auto flex items-center gap-2 rounded-xl border p-1.5 ps-3 shadow-lg focus-within:ring-3"
         onSubmit={(event) => {
           event.preventDefault();
 

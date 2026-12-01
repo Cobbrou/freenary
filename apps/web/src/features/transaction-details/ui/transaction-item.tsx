@@ -41,7 +41,7 @@ export const TransactionItem = ({
 }) => (
   <li>
     <button
-      className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors duration-100 outline-none focus-visible:ring-[3px]"
+      className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors duration-100 outline-none focus-visible:ring-3"
       onClick={() => onSelect(transaction)}
       type="button"
     >

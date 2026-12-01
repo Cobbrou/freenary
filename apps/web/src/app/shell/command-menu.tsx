@@ -154,7 +154,7 @@ export const AppCommandMenu = () => {
 
   return (
     <CommandMenuDialog
-      className="max-h-[min(560px,80dvh)] max-w-[680px]"
+      className="max-h-[min(560px,80dvh)] max-w-170"
       description={m.command_menu_description()}
       onOpenChange={(next) => (next ? setCommandMenuOpen(true) : close())}
       open={open}

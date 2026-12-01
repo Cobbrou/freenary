@@ -27,7 +27,7 @@ export const BottomTabBar = () => {
               <Link
                 aria-current={isCurrent ? "page" : undefined}
                 className={cn(
-                  "focus-visible:ring-ring/50 flex h-(--bottom-tab-bar-height) flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium outline-none focus-visible:ring-[3px]",
+                  "focus-visible:ring-ring/50 flex h-(--bottom-tab-bar-height) flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-medium outline-none focus-visible:ring-3",
                   isCurrent ? "text-foreground" : "text-muted-foreground"
                 )}
                 to={item.to}

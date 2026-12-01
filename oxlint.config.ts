@@ -1,101 +1,114 @@
 import landmines from "@interfere/landmines/configs/recommended.json" with { type: "json" };
+import { withBaseline } from "outtrue";
+import designSystem from "outtrue/configs/recommended.json" with { type: "json" };
 import { defineConfig } from "oxlint";
 import { oxslop } from "oxslop/config";
 import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
 import tanstack from "ultracite/oxlint/tanstack";
 
-export default defineConfig({
-  extends: [
-    core,
-    react,
-    tanstack,
-    oxslop({
-      rules: {
-        "no-comments": ["error", { allowJsdoc: false }],
-        "no-reexport-only-modules": ["error", { allowFiles: ["index.ts"] }],
-      },
-      strict: true,
-    }),
-  ],
-  ignorePatterns: [
-    ...core.ignorePatterns,
-    ".claude/**",
-    ".cursor/**",
-    ".agent/**",
-    ".agents/**",
-    ".codex/**",
-    ".continue/**",
-    ".gemini/**",
-    ".opencode/**",
-    ".pi/**",
-    ".roo/**",
-    ".windsurf/**",
-    "packages/ui/**",
-    "apps/web/src/paraglide/**",
-  ],
-  jsPlugins: ["@shadcn/lint", ...landmines.jsPlugins],
-  overrides: [
+import designSystemBaseline from "./lint/design-system-baseline.json" with { type: "json" };
+
+export default defineConfig(
+  withBaseline(
     {
-      files: ["apps/web/**"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            patterns: [
+      extends: [
+        core,
+        designSystem,
+        react,
+        tanstack,
+        oxslop({
+          rules: {
+            "no-comments": ["error", { allowJsdoc: false }],
+            "no-reexport-only-modules": ["error", { allowFiles: ["index.ts"] }],
+          },
+          strict: true,
+        }),
+      ],
+      ignorePatterns: [
+        ...core.ignorePatterns,
+        ".claude/**",
+        ".cursor/**",
+        ".agent/**",
+        ".agents/**",
+        ".codex/**",
+        ".continue/**",
+        ".gemini/**",
+        ".opencode/**",
+        ".pi/**",
+        ".roo/**",
+        ".windsurf/**",
+        "packages/ui/**",
+        "apps/web/src/paraglide/**",
+      ],
+      jsPlugins: ["@shadcn/lint", ...landmines.jsPlugins],
+      overrides: [
+        {
+          files: ["apps/web/**"],
+          rules: {
+            "no-restricted-imports": [
+              "error",
               {
-                allowTypeImports: true,
-                group: [
-                  "@freenary/api",
-                  "@freenary/api/**",
-                  "!@freenary/api/assistant/prompt",
-                  "!@freenary/api/assistant/tools",
-                  "!@freenary/api/assistant/turn",
-                  "!@freenary/api/assistant/ui",
-                  "!@freenary/api/dashboards/widgets",
-                  "!@freenary/api/lib/account-name",
-                  "!@freenary/api/lib/aggregation",
-                  "!@freenary/api/lib/budget-month",
-                  "!@freenary/api/lib/budget-profile",
-                  "!@freenary/api/lib/categories",
-                  "!@freenary/api/lib/exclusion-scope",
-                  "!@freenary/api/lib/money",
-                  "!@freenary/api/lib/public-holidays",
-                  "!@freenary/api/lib/taxonomy",
-                  "!@freenary/api/lib/transaction-filters",
+                patterns: [
+                  {
+                    allowTypeImports: true,
+                    group: [
+                      "@freenary/api",
+                      "@freenary/api/**",
+                      "!@freenary/api/assistant/prompt",
+                      "!@freenary/api/assistant/tools",
+                      "!@freenary/api/assistant/turn",
+                      "!@freenary/api/assistant/ui",
+                      "!@freenary/api/dashboards/widgets",
+                      "!@freenary/api/lib/account-name",
+                      "!@freenary/api/lib/aggregation",
+                      "!@freenary/api/lib/budget-month",
+                      "!@freenary/api/lib/budget-profile",
+                      "!@freenary/api/lib/categories",
+                      "!@freenary/api/lib/exclusion-scope",
+                      "!@freenary/api/lib/money",
+                      "!@freenary/api/lib/public-holidays",
+                      "!@freenary/api/lib/taxonomy",
+                      "!@freenary/api/lib/transaction-filters",
+                    ],
+                    message:
+                      "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else.",
+                  },
                 ],
-                message:
-                  "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else.",
               },
             ],
           },
-        ],
+        },
+        {
+          files: ["**/*.test.ts", "**/*.test.tsx"],
+          rules: {
+            "oxslop/require-safety-comment-for-type-assertion": "off",
+          },
+        },
+      ],
+      plugins: [
+        "eslint",
+        "typescript",
+        "unicorn",
+        "oxc",
+        "import",
+        "jsdoc",
+        "node",
+        "promise",
+        "react",
+        "react-perf",
+        "jsx-a11y",
+      ],
+      rules: landmines.rules,
+      settings: {
+        "design-system": {
+          primitives: "src/components",
+        },
+        shadcn: {
+          componentImports: ["^@/shared/ui(/|$)"],
+        },
       },
     },
-    {
-      files: ["**/*.test.ts", "**/*.test.tsx"],
-      rules: {
-        "oxslop/require-safety-comment-for-type-assertion": "off",
-      },
-    },
-  ],
-  plugins: [
-    "eslint",
-    "typescript",
-    "unicorn",
-    "oxc",
-    "import",
-    "jsdoc",
-    "node",
-    "promise",
-    "react",
-    "react-perf",
-    "jsx-a11y",
-  ],
-  rules: landmines.rules,
-  settings: {
-    shadcn: {
-      componentImports: ["^@/shared/ui(/|$)"],
-    },
-  },
-});
+    designSystemBaseline
+  )
+);
