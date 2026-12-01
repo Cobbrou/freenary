@@ -13,6 +13,7 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
+import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { useOauthCallbackError } from "@/shared/auth";
@@ -26,6 +27,7 @@ import {
 } from "../api/auth-queries";
 import type { LinkedAccount, UserSession } from "../api/auth-queries";
 import {
+  hiddenSectionsOf,
   isSectionShownTo,
   operatorStandingOf,
 } from "../model/settings-nav-items";
@@ -36,6 +38,7 @@ import {
   AppearanceLocaleSection,
   AppearanceThemeSection,
 } from "./appearance-section";
+import { AssistantPane } from "./assistant-pane";
 import { BankAccountsSection } from "./bank-accounts-section";
 import { BudgetingSection } from "./budgeting-section";
 import { CategoriesSection } from "./categories-section";
@@ -62,6 +65,7 @@ interface SettingsContentProps extends SignInPaneProps {
   budgetLoadError: ReactNode;
   categories: CategoryEntry[];
   categoriesLoadError: ReactNode;
+  hiddenSections: ReadonlySet<SettingsSection>;
   isCategoriesPending: boolean;
   isPending: boolean;
   isSessionsPending: boolean;
@@ -134,6 +138,7 @@ const SettingsContent = ({
   budgetLoadError,
   categories,
   categoriesLoadError,
+  hiddenSections,
   isAccountsPending,
   isCategoriesPending,
   isPending,
@@ -146,8 +151,9 @@ const SettingsContent = ({
 }: SettingsContentProps) => {
   const editor = useBudgetProfileEditor(serverProfile, categories);
   const navigate = useNavigate();
-  const isShown = isSectionShownTo(section, operatorStanding);
-  const isHiddenFromThisAccount = !isShown && operatorStanding === "member";
+  const isShown = isSectionShownTo(section, operatorStanding, hiddenSections);
+  const isHiddenFromThisAccount =
+    !isShown && (operatorStanding === "member" || hiddenSections.has(section));
 
   useEffect(() => {
     if (isHiddenFromThisAccount) {
@@ -162,6 +168,7 @@ const SettingsContent = ({
   const panes = {
     "api-keys": <SecurityApiKeysSection />,
     appearance: <AppearancePane />,
+    assistant: <AssistantPane />,
     "bank-accounts": <BankAccountsSection />,
     budget: (
       <BudgetingSection
@@ -205,7 +212,11 @@ const SettingsContent = ({
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 pb-20 lg:flex-row lg:gap-10">
-      <SettingsNav section={section} standing={operatorStanding} />
+      <SettingsNav
+        hidden={hiddenSections}
+        section={section}
+        standing={operatorStanding}
+      />
 
       <div className="flex max-w-3xl min-w-0 flex-1 flex-col">
         {isShown ? panes[section] : null}
@@ -246,6 +257,7 @@ export const SettingsPage = () => {
   const sessionsQuery = useQuery(authSessionsQueryOptions());
   const accountsQuery = useQuery(authAccountsQueryOptions());
   const instanceStatusQuery = useQuery(orpc.instance.status.queryOptions());
+  const assistantStatusQuery = useQuery(assistantStatusQueryOptions());
 
   const retryBudget = () => {
     void categoriesQuery.refetch();
@@ -275,6 +287,7 @@ export const SettingsPage = () => {
       budgetLoadError={budgetLoadError}
       categories={categoriesQuery.data?.categories ?? []}
       categoriesLoadError={categoriesLoadError}
+      hiddenSections={hiddenSectionsOf(assistantStatusQuery.data)}
       isAccountsPending={accountsQuery.isPending || capabilitiesQuery.isPending}
       isCategoriesPending={categoriesQuery.isPending}
       isPending={categoriesQuery.isPending || profileQuery.isPending}

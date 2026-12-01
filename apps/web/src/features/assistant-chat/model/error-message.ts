@@ -8,6 +8,22 @@ export const assistantErrorMessage = (message: string): string => {
     return m.assistant_error_rate_limited();
   }
 
+  if (message.includes("subscription_expired")) {
+    return m.assistant_error_subscription_expired();
+  }
+
+  if (message.includes("subscription_missing")) {
+    return m.assistant_error_subscription_missing();
+  }
+
+  if (message.includes("subscriptions_disabled")) {
+    return m.assistant_error_subscriptions_disabled();
+  }
+
+  if (message.includes("unsupported_effort")) {
+    return m.assistant_error_unsupported_effort();
+  }
+
   if (message.includes("unavailable")) {
     return m.assistant_error_unavailable();
   }

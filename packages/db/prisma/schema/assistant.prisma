@@ -39,3 +39,33 @@ enum ConversationRole {
   USER
   ASSISTANT
 }
+
+/// A user's own ChatGPT or Claude subscription, connected for the assistant.
+/// Each user connects their own; the instance never shares one. The tokens are
+/// sealed with BETTER_AUTH_SECRET and rotate on refresh.
+model AssistantSubscription {
+  id              String                        @id @default(cuid())
+  userId          String
+  user            User                          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        AssistantSubscriptionProvider
+  accessToken     String
+  refreshToken    String
+  /// Kept so a later OpenAI sign-in can send it as `id_token_hint`.
+  idToken         String?
+  expiresAt       DateTime
+  scopes          String[]
+  accountSubject  String?
+  accountEmail    String?
+  /// The client ID OpenAI issues at the first sign-in, reused afterwards.
+  clientId        String?
+  createdAt       DateTime                      @default(now())
+  updatedAt       DateTime                      @updatedAt
+
+  @@unique([userId, provider])
+  @@map("assistant_subscription")
+}
+
+enum AssistantSubscriptionProvider {
+  OPENAI
+  ANTHROPIC
+}

@@ -13,6 +13,7 @@ import {
   RiCpuLine,
   RiExpandUpDownLine,
   RiServerLine,
+  RiUserStarLine,
 } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +29,8 @@ import {
   loadBrowserModel,
 } from "../model/browser/engine";
 import { browserModelLabel } from "../model/browser/models";
-import { SERVER_MODEL } from "../model/model-choice";
+import { isBrowserChoice, SERVER_MODEL } from "../model/model-choice";
+import { useSubscriptionModels } from "../model/use-subscription-models";
 
 interface AssistantModelSelectorProps {
   cancelled: boolean;
@@ -75,12 +77,15 @@ export const AssistantModelSelector = ({
     staleTime: Number.POSITIVE_INFINITY,
   });
 
+  const subscriptionModels = useSubscriptionModels(open, selected);
+  const subscriptionChoices = subscriptionModels.choices;
+
   const pick = useCallback(
     (modelId: string) => {
       onSelect(modelId);
       setOpen(false);
 
-      if (modelId !== SERVER_MODEL) {
+      if (isBrowserChoice(modelId)) {
         void loadBrowserModel(modelId);
       }
     },
@@ -100,6 +105,14 @@ export const AssistantModelSelector = ({
       });
     }
 
+    for (const choice of subscriptionChoices) {
+      rows.push({
+        ...choice,
+        icon: remixIcon(RiUserStarLine),
+        onSelect: () => pick(choice.value),
+      });
+    }
+
     if (webGpu === true && catalog.data) {
       for (const model of catalog.data) {
         rows.push({
@@ -115,18 +128,24 @@ export const AssistantModelSelector = ({
     }
 
     return rows;
-  }, [serverModel, webGpu, catalog.data, pick]);
+  }, [serverModel, subscriptionChoices, webGpu, catalog.data, pick]);
 
   const serverSelected = selected === SERVER_MODEL;
   let label: string = m.assistant_model_choose();
 
   if (serverSelected && serverModel !== null) {
     label = serverModel;
-  } else if (selected !== null && !serverSelected) {
+  } else if (subscriptionModels.selectedLabel !== null) {
+    label = subscriptionModels.selectedLabel;
+  } else if (isBrowserChoice(selected)) {
     label = browserModelLabel(selected);
   }
 
-  const hasOptions = serverModel !== null || webGpuAvailable;
+  const hasOptions =
+    serverModel !== null ||
+    webGpuAvailable ||
+    subscriptionModels.hasSubscriptions;
+
   const stillDownloading = loadingProgress !== undefined;
 
   useEffect(() => {
@@ -176,9 +195,13 @@ export const AssistantModelSelector = ({
     );
   }
 
-  const modelIcon = remixIcon(
-    selected === SERVER_MODEL ? RiServerLine : RiCpuLine
-  );
+  let modelIcon = remixIcon(RiCpuLine);
+
+  if (selected === SERVER_MODEL) {
+    modelIcon = remixIcon(RiServerLine);
+  } else if (subscriptionModels.selectedLabel !== null) {
+    modelIcon = remixIcon(RiUserStarLine);
+  }
 
   return (
     <>
@@ -211,6 +234,28 @@ export const AssistantModelSelector = ({
           <CommandMenuList>
             {hasOptions && (
               <CommandMenuEmpty>{m.assistant_model_none()}</CommandMenuEmpty>
+            )}
+            {subscriptionModels.pending && (
+              <div className="text-muted-foreground flex items-center gap-2 px-2.5 py-1.5 text-xs">
+                <Spinner className="size-3.5" />
+                {m.assistant_model_subscription_loading()}
+              </div>
+            )}
+            {subscriptionModels.failed && (
+              <div
+                className="text-destructive flex items-center gap-2 px-2.5 py-1.5 text-xs"
+                role="alert"
+              >
+                <span>{m.assistant_model_subscription_failed()}</span>
+                <Button
+                  className="underline underline-offset-4"
+                  onClick={() => subscriptionModels.onRetry()}
+                  size="compact"
+                  variant="ghost"
+                >
+                  {m.assistant_retry()}
+                </Button>
+              </div>
             )}
             {webGpuAvailable && catalog.isPending && (
               <div className="text-muted-foreground flex items-center gap-2 px-2.5 py-1.5 text-xs">

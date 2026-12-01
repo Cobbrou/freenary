@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { SETTINGS_SECTIONS } from "@/shared/config";
 
 import {
+  hiddenSectionsOf,
   isSectionShownTo,
   operatorStandingOf,
   SETTINGS_NAV_ITEMS,
@@ -28,7 +29,7 @@ describe("settingsNavCategoriesFor", () => {
   it("groups the operator's tabs under six categories", () => {
     expect(sectionsByCategory("operator")).toEqual([
       ["account", ["profile"]],
-      ["preferences", ["appearance"]],
+      ["preferences", ["appearance", "assistant"]],
       ["finances", ["bank-accounts", "budget", "categories"]],
       ["security", ["sign-in", "sessions", "api-keys"]],
       ["data", ["export"]],
@@ -46,6 +47,41 @@ describe("settingsNavCategoriesFor", () => {
         "data",
       ]);
     }
+  });
+});
+
+describe("hiddenSectionsOf", () => {
+  it("hides the Assistant tab only when subscriptions are off and none is left to disconnect", () => {
+    const connected = [{ accountEmail: null, provider: "openai" as const }];
+
+    expect(
+      isSectionShownTo(
+        "assistant",
+        "member",
+        hiddenSectionsOf({ subscriptions: [], subscriptionsEnabled: false })
+      )
+    ).toBe(false);
+
+    expect(
+      isSectionShownTo(
+        "assistant",
+        "member",
+        hiddenSectionsOf({
+          subscriptions: connected,
+          subscriptionsEnabled: false,
+        })
+      )
+    ).toBe(true);
+
+    expect(
+      isSectionShownTo(
+        "assistant",
+        "member",
+        hiddenSectionsOf({ subscriptions: [], subscriptionsEnabled: true })
+      )
+    ).toBe(true);
+
+    expect(isSectionShownTo("assistant", "member")).toBe(true);
   });
 });
 

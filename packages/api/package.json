@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./assistant/handler": "./src/assistant/handler.ts",
     "./assistant/prompt": "./src/assistant/prompt.ts",
+    "./assistant/subscription/providers": "./src/assistant/subscription/providers.ts",
     "./assistant/tools": "./src/assistant/tools.ts",
     "./assistant/turn": "./src/assistant/turn.ts",
     "./assistant/ui": "./src/assistant/ui.ts",
@@ -39,6 +40,8 @@
     "generate:key": "bun scripts/generate-signing-key.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.49",
+    "@ai-sdk/openai": "^4.0.60",
     "@ai-sdk/openai-compatible": "^3.0.43",
     "@faker-js/faker": "^10.6.0",
     "@freenary/auth": "workspace:*",
@@ -60,6 +63,7 @@
     "effect": "catalog:",
     "evlog": "catalog:",
     "fflate": "^0.8.3",
+    "jose": "^6.2.10",
     "quickjs-emscripten-core": "0.32.0",
     "zod": "catalog:"
   },

@@ -1,5 +1,6 @@
 import {
   ArchiveDown,
+  BotSparkle,
   CurrencyDollar,
   KeyRound,
   Landmark,
@@ -12,6 +13,8 @@ import {
 } from "kubai-icons-react";
 import type { KubaiIconComponent } from "kubai-icons-react";
 
+import { showsSubscriptionSettings } from "@/entities/assistant-subscription";
+import type { SubscriptionStatus } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
 import { OPERATOR_SETTINGS_SECTIONS } from "@/shared/config";
 import type { SettingsSection } from "@/shared/config";
@@ -54,6 +57,12 @@ export const SETTINGS_NAV_CATEGORIES = [
         icon: Palette,
         label: m.settings_tab_appearance,
         section: "appearance",
+      },
+      {
+        color: CHART_COLOR_VARS.purple,
+        icon: BotSparkle,
+        label: m.settings_tab_assistant,
+        section: "assistant",
       },
     ],
     label: m.settings_nav_group_preferences,
@@ -153,21 +162,31 @@ export const operatorStandingOf = ({
   return isOperator === true ? "operator" : "member";
 };
 
+const NOTHING_HIDDEN: ReadonlySet<SettingsSection> = new Set();
+
+export const hiddenSectionsOf = (
+  status: SubscriptionStatus | undefined
+): ReadonlySet<SettingsSection> =>
+  showsSubscriptionSettings(status) ? NOTHING_HIDDEN : new Set(["assistant"]);
+
 export const showsServices = (standing: OperatorStanding): boolean =>
   standing === "operator";
 
 export const isSectionShownTo = (
   section: SettingsSection,
-  standing: OperatorStanding
+  standing: OperatorStanding,
+  hidden: ReadonlySet<SettingsSection> = NOTHING_HIDDEN
 ): boolean =>
-  !OPERATOR_SETTINGS_SECTIONS.has(section) || showsServices(standing);
+  !hidden.has(section) &&
+  (!OPERATOR_SETTINGS_SECTIONS.has(section) || showsServices(standing));
 
 export const settingsNavCategoriesFor = (
-  standing: OperatorStanding
+  standing: OperatorStanding,
+  hidden: ReadonlySet<SettingsSection> = NOTHING_HIDDEN
 ): readonly SettingsNavCategory[] =>
   SETTINGS_NAV_CATEGORIES.flatMap((category) => {
     const items = category.items.filter((item) =>
-      isSectionShownTo(item.section, standing)
+      isSectionShownTo(item.section, standing, hidden)
     );
 
     return items.length > 0 ? [{ ...category, items }] : [];

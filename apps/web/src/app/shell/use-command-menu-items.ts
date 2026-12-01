@@ -16,6 +16,10 @@ import { MessagesSparkle } from "kubai-icons-react";
 import { useMemo } from "react";
 
 import { accountName, formatAccountBalances } from "@/entities/account";
+import {
+  assistantStatusQueryOptions,
+  showsSubscriptionSettings,
+} from "@/entities/assistant-subscription";
 import { transactionTitle } from "@/entities/budget";
 import { categoryLabel, categoryMenuIcon } from "@/entities/category";
 import { conversationsQueryOptions } from "@/entities/conversation";
@@ -89,6 +93,7 @@ const SETTINGS_ICON = remixIcon(RiSettings3Line);
 const SETTINGS_SECTION_LABELS = {
   "api-keys": m.settings_tab_api_keys,
   appearance: m.settings_tab_appearance,
+  assistant: m.settings_tab_assistant,
   "bank-accounts": m.settings_tab_bank_accounts,
   budget: m.settings_tab_budget,
   categories: m.settings_tab_categories,
@@ -140,6 +145,13 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
   });
 
   const isOperator = instanceStatus.data?.isOperator === true;
+
+  const assistantStatus = useQuery({
+    ...assistantStatusQueryOptions(),
+    enabled: open,
+  });
+
+  const subscriptionsOff = !showsSubscriptionSettings(assistantStatus.data);
 
   const items = useMemo((): CommandItem[] => {
     const locale = getLocale();
@@ -247,7 +259,8 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
         value: `page:${item.to}`,
       })),
       ...SETTINGS_SECTIONS.flatMap((section) =>
-        OPERATOR_SETTINGS_SECTIONS.has(section) && !isOperator
+        (OPERATOR_SETTINGS_SECTIONS.has(section) && !isOperator) ||
+        (section === "assistant" && subscriptionsOff)
           ? []
           : [
               {
@@ -271,6 +284,7 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
     recurring.data,
     search,
     searching,
+    subscriptionsOff,
     transactions.data,
   ]);
 

@@ -14,12 +14,16 @@ import { useId } from "react";
 
 import { ACCOUNT_TYPE_LABELS, accountName } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
+import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
 import { ExclusionReasonField } from "@/shared/ui/exclusion-reason-field";
 
-import { operatorStandingOf } from "../model/settings-nav-items";
+import {
+  hiddenSectionsOf,
+  operatorStandingOf,
+} from "../model/settings-nav-items";
 import { useAccountExclusion } from "../model/use-account-exclusion";
 import { AccountRename } from "./account-rename";
 import { SettingsNav } from "./settings-nav";
@@ -167,6 +171,7 @@ export const AccountSettingsPage = () => {
 
   const overview = useQuery(orpc.portfolio.getOverview.queryOptions());
   const instanceStatus = useQuery(orpc.instance.status.queryOptions());
+  const assistantStatus = useQuery(assistantStatusQueryOptions());
   const account = overview.data?.accounts.find(
     (candidate) => candidate.id === accountId
   );
@@ -190,6 +195,7 @@ export const AccountSettingsPage = () => {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 pb-20 lg:flex-row lg:gap-10">
       <SettingsNav
+        hidden={hiddenSectionsOf(assistantStatus.data)}
         section="bank-accounts"
         standing={operatorStandingOf({
           isOperator: instanceStatus.data?.isOperator,

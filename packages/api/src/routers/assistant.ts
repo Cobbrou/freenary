@@ -1,6 +1,8 @@
 import { AI_CHAT_RATE_LIMIT } from "@freenary/auth/policy";
+import { env } from "@freenary/env/server";
 import { ORPCError } from "@orpc/server";
 import type { UIMessage } from "ai";
+import { Match } from "effect";
 import { z } from "zod";
 
 import {
@@ -12,6 +14,20 @@ import {
   ownedConversation,
 } from "../assistant/conversation";
 import { assistantModelId } from "../assistant/model-id";
+import {
+  completeSignIn,
+  disconnectSubscription,
+  startSignIn,
+} from "../assistant/subscription/sign-in";
+import {
+  connectedSubscriptions,
+  subscriptionModels,
+} from "../assistant/subscription/store";
+import {
+  failureOf,
+  SUBSCRIPTION_PROVIDERS,
+} from "../assistant/subscription/types";
+import type { SubscriptionFailure } from "../assistant/subscription/types";
 import {
   answerableParts,
   hasContent,
@@ -60,7 +76,54 @@ const requireConversation = async (userId: string, conversationId: string) => {
   return conversation;
 };
 
+const providerInput = z.object({ provider: z.enum(SUBSCRIPTION_PROVIDERS) });
+
+const MAX_PASTED_CHARS = 8192;
+
+const requireSubscriptions = (): void => {
+  if (!env.AI_SUBSCRIPTIONS_ENABLED) {
+    throw new ORPCError("FORBIDDEN", { message: "subscriptions_disabled" });
+  }
+};
+
+const rpcErrorOf = Match.type<SubscriptionFailure>().pipe(
+  Match.discriminatorsExhaustive("kind")({
+    provider_request: () =>
+      new ORPCError("BAD_GATEWAY", { message: "provider_unavailable" }),
+    sign_in_rejected: (failure) =>
+      new ORPCError("BAD_REQUEST", { message: failure.reason }),
+    subscription_expired: () =>
+      new ORPCError("CONFLICT", { message: "subscription_expired" }),
+    subscription_missing: () =>
+      new ORPCError("NOT_FOUND", { message: "subscription_missing" }),
+  })
+);
+
+const subscriptionError = (error: Error): never => {
+  const failure = failureOf(error);
+
+  throw failure === null ? error : rpcErrorOf(failure);
+};
+
 export const assistantRouter = {
+  completeConnection: protectedProcedure
+    .input(
+      providerInput.extend({
+        pasted: z.string().trim().min(1).max(MAX_PASTED_CHARS),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      requireSubscriptions();
+
+      await completeSignIn(
+        context.session.user.id,
+        input.provider,
+        input.pasted
+      ).catch(subscriptionError);
+
+      return { ok: true };
+    }),
+
   createConversation: protectedProcedure.handler(async ({ context }) => {
     const { id } = await createConversation(context.session.user.id);
 
@@ -71,6 +134,14 @@ export const assistantRouter = {
     .input(conversationInput)
     .handler(async ({ context, input }) => {
       await deleteConversation(context.session.user.id, input.conversationId);
+
+      return { ok: true };
+    }),
+
+  disconnect: protectedProcedure
+    .input(providerInput)
+    .handler(async ({ context, input }) => {
+      await disconnectSubscription(context.session.user.id, input.provider);
 
       return { ok: true };
     }),
@@ -100,13 +171,28 @@ export const assistantRouter = {
       };
     }),
 
-  getStatus: protectedProcedure.handler(() => ({
+  getStatus: protectedProcedure.handler(async ({ context }) => ({
     serverModel: assistantModelId(),
+    subscriptions: await connectedSubscriptions(context.session.user.id),
+    subscriptionsEnabled: env.AI_SUBSCRIPTIONS_ENABLED,
   })),
 
   listConversations: protectedProcedure.handler(async ({ context }) => ({
     conversations: await listConversations(context.session.user.id),
   })),
+
+  listSubscriptionModels: protectedProcedure
+    .input(providerInput)
+    .handler(async ({ context, input }) => {
+      requireSubscriptions();
+
+      return {
+        models: await subscriptionModels(
+          context.session.user.id,
+          input.provider
+        ).catch(subscriptionError),
+      };
+    }),
 
   saveTurn: protectedProcedure
     .input(
@@ -163,5 +249,18 @@ export const assistantRouter = {
       });
 
       return { ok: true };
+    }),
+
+  startConnection: protectedProcedure
+    .input(providerInput)
+    .handler(async ({ context, input }) => {
+      requireSubscriptions();
+
+      return {
+        authorizationUrl: await startSignIn(
+          context.session.user.id,
+          input.provider
+        ),
+      };
     }),
 };

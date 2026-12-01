@@ -3,8 +3,10 @@ import { InputMessage } from "@freenary/ui/components/input-message";
 import { useId } from "react";
 
 import {
+  AssistantEffortSelector,
   AssistantModelSelector,
   browserLoadProgress,
+  rememberEffort,
   rememberModel,
 } from "@/features/assistant-chat";
 import type { AssistantModelState } from "@/features/assistant-chat";
@@ -57,15 +59,23 @@ export const AssistantComposer = ({
       disabled={disabled}
       leftSlot={
         model && (
-          <AssistantModelSelector
-            cancelled={model.cancelled}
-            disabled={streaming}
-            loadingProgress={browserLoadProgress(model)}
-            onSelect={rememberModel}
-            selected={model.selected}
-            serverModel={serverModel}
-            webGpu={model.webGpu}
-          />
+          <>
+            <AssistantModelSelector
+              cancelled={model.cancelled}
+              disabled={streaming}
+              loadingProgress={browserLoadProgress(model)}
+              onSelect={rememberModel}
+              selected={model.selected}
+              serverModel={serverModel}
+              webGpu={model.webGpu}
+            />
+            <AssistantEffortSelector
+              disabled={streaming}
+              effort={model.effort}
+              efforts={model.efforts}
+              onSelect={rememberEffort}
+            />
+          </>
         )
       }
       onSend={(text) => {

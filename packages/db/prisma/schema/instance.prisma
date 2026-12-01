@@ -20,6 +20,9 @@ model InstanceSetup {
   id          String    @id @default("singleton")
   claimedAt   DateTime?
   completedAt DateTime?
+  /// The `ext_agent_host_id` this instance sends to OpenAI when a user signs
+  /// in with ChatGPT. Created once, then kept for the life of the instance.
+  agentHostId String?
   createdAt   DateTime  @default(now())
 
   @@map("instance_setup")

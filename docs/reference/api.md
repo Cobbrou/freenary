@@ -47,12 +47,16 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 
 | Procedure | HTTP route | Access | Input fields |
 | --- | --- | --- | --- |
+| `assistant.completeConnection` | `POST /api-reference/assistant/completeConnection` | Signed in | `provider` `"openai"` or `"anthropic"`, required; `pasted` string, required |
 | `assistant.createConversation` | `POST /api-reference/assistant/createConversation` | Signed in | none |
 | `assistant.deleteConversation` | `POST /api-reference/assistant/deleteConversation` | Signed in | `conversationId` string, required |
+| `assistant.disconnect` | `POST /api-reference/assistant/disconnect` | Signed in | `provider` `"openai"` or `"anthropic"`, required |
 | `assistant.getConversation` | `POST /api-reference/assistant/getConversation` | Signed in | `conversationId` string, required |
 | `assistant.getStatus` | `POST /api-reference/assistant/getStatus` | Signed in | none |
 | `assistant.listConversations` | `POST /api-reference/assistant/listConversations` | Signed in | none |
+| `assistant.listSubscriptionModels` | `POST /api-reference/assistant/listSubscriptionModels` | Signed in | `provider` `"openai"` or `"anthropic"`, required |
 | `assistant.saveTurn` | `POST /api-reference/assistant/saveTurn` | Signed in | `answer` object, required; `conversationId` string, required; `failed` boolean; `question` array of object, required; `regeneration` object or null |
+| `assistant.startConnection` | `POST /api-reference/assistant/startConnection` | Signed in | `provider` `"openai"` or `"anthropic"`, required |
 
 ## auth
 

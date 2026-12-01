@@ -10,6 +10,50 @@
   },
   "openapi": "3.1.1",
   "paths": {
+    "/assistant/completeConnection": {
+      "post": {
+        "operationId": "assistant.completeConnection",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "enum": ["openai", "anthropic"],
+                    "type": "string"
+                  },
+                  "pasted": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8192
+                  }
+                },
+                "required": ["provider", "pasted"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assistant/createConversation": {
       "post": {
         "operationId": "assistant.createConversation",
@@ -48,6 +92,45 @@
                   }
                 },
                 "required": ["conversationId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/disconnect": {
+      "post": {
+        "operationId": "assistant.disconnect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "enum": ["openai", "anthropic"],
+                    "type": "string"
+                  }
+                },
+                "required": ["provider"]
               }
             }
           }
@@ -135,6 +218,45 @@
     "/assistant/listConversations": {
       "post": {
         "operationId": "assistant.listConversations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/listSubscriptionModels": {
+      "post": {
+        "operationId": "assistant.listSubscriptionModels",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "enum": ["openai", "anthropic"],
+                    "type": "string"
+                  }
+                },
+                "required": ["provider"]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -284,6 +406,45 @@
                   }
                 },
                 "required": ["answer", "conversationId", "question"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/startConnection": {
+      "post": {
+        "operationId": "assistant.startConnection",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "enum": ["openai", "anthropic"],
+                    "type": "string"
+                  }
+                },
+                "required": ["provider"]
               }
             }
           }

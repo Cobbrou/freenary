@@ -56,6 +56,7 @@ export default defineConfig(
                       "@freenary/api",
                       "@freenary/api/**",
                       "!@freenary/api/assistant/prompt",
+                      "!@freenary/api/assistant/subscription/providers",
                       "!@freenary/api/assistant/tools",
                       "!@freenary/api/assistant/turn",
                       "!@freenary/api/assistant/ui",

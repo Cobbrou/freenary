@@ -26,6 +26,7 @@ import { settingsNavCategoriesFor } from "../model/settings-nav-items";
 import type { OperatorStanding } from "../model/settings-nav-items";
 
 interface SettingsNavProps {
+  hidden: ReadonlySet<SettingsSection>;
   section: SettingsSection;
   standing: OperatorStanding;
 }
@@ -143,8 +144,12 @@ const SettingsPicker = ({
   );
 };
 
-export const SettingsNav = ({ section, standing }: SettingsNavProps) => {
-  const categories = settingsNavCategoriesFor(standing);
+export const SettingsNav = ({
+  hidden,
+  section,
+  standing,
+}: SettingsNavProps) => {
+  const categories = settingsNavCategoriesFor(standing, hidden);
 
   return (
     <nav

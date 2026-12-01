@@ -49,6 +49,18 @@ export const serverEnvSchema = {
         "It needs `AI_BASE_URL` too. With either one unset, the assistant route answers `503 unconfigured`.",
       section: "assistant",
     }),
+  AI_SUBSCRIPTIONS_ENABLED: z
+    .stringbool()
+    .default(true)
+    .describe(
+      "`true` lets each user connect their own ChatGPT or Claude subscription to the assistant."
+    )
+    .meta({
+      example: "true",
+      onError:
+        "`false` refuses to connect or use a subscription; users can still disconnect the ones they connected. A value that is not a boolean string stops the start.",
+      section: "assistant",
+    }),
   APPLE_APP_BUNDLE_IDENTIFIER: z
     .string()
     .optional()

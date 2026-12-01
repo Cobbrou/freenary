@@ -22,6 +22,7 @@ Every page is plain Markdown.
 - [Configure email](how-to/configure-email.md): Resend or SMTP
 - [Add sign-in providers](how-to/add-sign-in-providers.md): Google, Apple, OIDC
 - [Enable the assistant](how-to/enable-the-assistant.md): OpenAI-compatible model
+- [Connect an AI subscription](how-to/connect-an-ai-subscription.md): each member's own ChatGPT or Claude plan in the assistant
 - [Enable transaction categorisation](how-to/enable-transaction-categorisation.md): classifier settings
 - [Call the API with an API key](how-to/call-the-api.md): create a key in Settings › API keys, send it as a bearer token
 - [Connect an AI agent over MCP](how-to/connect-an-ai-agent.md): point Claude Code or another agent at /mcp with an API key

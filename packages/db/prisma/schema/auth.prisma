@@ -1,5 +1,5 @@
 model User {
-  id                        String             @id
+  id                        String                  @id
   /// First name. Better Auth stores its `name` field here, so its sign-up
   /// and sign-in providers fill it (see packages/auth).
   firstName                 String
@@ -7,8 +7,8 @@ model User {
   /// whose former single name had only one word.
   lastName                  String?
   email                     String
-  emailVerified             Boolean            @default(false)
-  twoFactorEnabled          Boolean            @default(false)
+  emailVerified             Boolean                 @default(false)
+  twoFactorEnabled          Boolean                 @default(false)
   image                     String?
   /// Tax jurisdictions the user answered onboarding with, ISO 3166-1 alpha-2.
   /// A person can be resident in several, and the bank picker lists the
@@ -17,9 +17,9 @@ model User {
   /// How the user's budget month starts: on a day of the month, on the last
   /// day, or on the last working day, so income paid at the end of a month
   /// counts in the month it funds.
-  budgetMonthAnchor         BudgetMonthAnchor  @default(LAST_WORKING_DAY)
+  budgetMonthAnchor         BudgetMonthAnchor       @default(LAST_WORKING_DAY)
   /// Day of the month, 1 to 28, used when budgetMonthAnchor is DAY_OF_MONTH.
-  budgetMonthStartDay       Int                @default(1)
+  budgetMonthStartDay       Int                     @default(1)
   /// ISO 3166-1 alpha-2 country whose public holidays the last working day
   /// skips. Null follows the first tax country.
   budgetMonthHolidayCountry String?
@@ -27,9 +27,9 @@ model User {
   /// currency most of the user's current accounts use.
   reportingCurrency         String?
   onboardingCompletedAt     DateTime?
-  role                      UserRole           @default(MEMBER)
-  createdAt                 DateTime           @default(now())
-  updatedAt                 DateTime           @updatedAt
+  role                      UserRole                @default(MEMBER)
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
   sessions                  Session[]
   accounts                  Account[]
   twoFactors                TwoFactor[]
@@ -43,6 +43,7 @@ model User {
   budgetLines               BudgetLine[]
   customCategories          CustomCategory[]
   conversations             Conversation[]
+  assistantSubscriptions    AssistantSubscription[]
   dashboards                Dashboard[]
   syncRun                   SyncRun?
   savedFilters              SavedFilter[]
