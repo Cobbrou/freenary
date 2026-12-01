@@ -1,13 +1,14 @@
 import { Predicate } from "effect";
 
 import { refineAccountTypeByName } from "../../lib/account-types";
+import { toMinor } from "../../lib/money";
 import type { ProviderAccount, ProviderAccountType } from "../types";
 import type {
   PowensAccount,
   PowensAccountOwnership,
   PowensAccountType,
 } from "./client";
-import { isReported, precisionOf, toIsoDateTime, toMinorUnits } from "./client";
+import { isReported, toIsoDateTime } from "./client";
 
 const ACCOUNT_TYPE_MAP = {
   article83: "RETIREMENT",
@@ -61,17 +62,16 @@ export const mapPowensAccount = (
   account: PowensAccount,
   holderNames: readonly string[] = []
 ): ProviderAccount => {
-  const precision = precisionOf(account);
   const { balance } = account;
+  const currency = account.currency?.id ?? undefined;
   const typeName = accountTypeName(account.type);
   const name = account.name ?? account.original_name ?? undefined;
 
   return {
     balanceAt: toIsoDateTime(account.last_update),
-    balanceMinor: isReported(balance)
-      ? toMinorUnits(balance, precision)
-      : undefined,
-    currency: account.currency?.id ?? undefined,
+    balanceMinor:
+      isReported(balance) && currency ? toMinor(balance, currency) : undefined,
+    currency,
     holderNames,
     iban: account.iban ?? undefined,
     isShared: !account.disabled,

@@ -14,7 +14,7 @@ Some banks list a payment from a euro account in the currency it was made in. On
 - With Enable Banking, it takes the amount the bank gives in the account currency, or converts the reported amount with the rate the bank applied. Without either, the transaction keeps the currency the bank sent.
 - With Powens, every transaction is in the account currency. The amount in the original currency comes from `original_value` and `original_currency`.
 
-Amounts are whole numbers of the currency's smallest unit, such as cents, stored as 64-bit integers (`BIGINT`). The server reads them as JavaScript numbers, which hold any amount up to 9,007,199,254,740,991 smallest units exactly; it refuses to read a larger one instead of rounding it.
+Amounts are whole numbers of the currency's smallest unit, such as cents, stored as 64-bit integers (`BIGINT`). The number of decimals is the ISO 4217 one, whatever the bank provider reports: 2 for euros, 0 for yen, won and dong, 3 for Bahraini dinars. The server reads them as JavaScript numbers, which hold any amount up to 9,007,199,254,740,991 smallest units exactly; it refuses to read a larger one instead of rounding it.
 
 The transaction list and the transaction details show each amount in its own currency. When an original amount exists, the row shows it under the amount, and the details show **Original amount** and **Exchange rate**.
 

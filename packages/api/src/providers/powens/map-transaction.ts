@@ -1,7 +1,7 @@
-import { minorUnitDigits } from "../../lib/money";
+import { toMinor } from "../../lib/money";
 import type { FetchedTransactions, ProviderTransaction } from "../types";
 import type { PowensTransaction } from "./client";
-import { isReported, toMinorUnits } from "./client";
+import { isReported } from "./client";
 
 interface CounterpartyFields {
   creditorIban?: string;
@@ -84,13 +84,7 @@ const mapOriginalAmount = (
     return {};
   }
 
-  const magnitude = Math.abs(
-    toMinorUnits(
-      originalValue,
-      transaction.original_currency?.precision ??
-        minorUnitDigits(originalCurrency)
-    )
-  );
+  const magnitude = Math.abs(toMinor(originalValue, originalCurrency));
 
   return {
     originalAmountMinor: value < 0 ? -magnitude : magnitude,
@@ -100,8 +94,7 @@ const mapOriginalAmount = (
 
 export const mapPowensTransaction = (
   transaction: PowensTransaction,
-  currency: string,
-  precision: number
+  currency: string
 ): ProviderTransaction | null => {
   const { value, date: bookingDate, type } = transaction;
 
@@ -117,7 +110,7 @@ export const mapPowensTransaction = (
   return {
     ...mapCounterparty(transaction, value),
     ...mapOriginalAmount(transaction, value, currency),
-    amountMinor: toMinorUnits(value, precision),
+    amountMinor: toMinor(value, currency),
     bankTransactionDescription: type ?? undefined,
     bankTransactionFamilyCode: value < 0 ? codes?.issued : codes?.received,
     bookingDate,
@@ -133,8 +126,7 @@ export const mapPowensTransaction = (
 
 export const mapPowensTransactions = (
   transactions: readonly PowensTransaction[],
-  currency: string,
-  precision: number
+  currency: string
 ): FetchedTransactions => {
   const mapped: FetchedTransactions = {
     deletedTransactionIds: [],
@@ -148,11 +140,7 @@ export const mapPowensTransactions = (
       continue;
     }
 
-    const providerTransaction = mapPowensTransaction(
-      transaction,
-      currency,
-      precision
-    );
+    const providerTransaction = mapPowensTransaction(transaction, currency);
 
     if (providerTransaction) {
       mapped.transactions.push(providerTransaction);

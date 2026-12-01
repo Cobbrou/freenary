@@ -5,7 +5,7 @@ import { mapPowensInvestment } from "./map-holding";
 describe("mapPowensInvestment", () => {
   test("keeps a fractional quantity exact", () => {
     expect(
-      mapPowensInvestment({ id: 1, quantity: 3.094, valuation: 100 }, "EUR", 2)
+      mapPowensInvestment({ id: 1, quantity: 3.094, valuation: 100 }, "EUR")
         ?.quantity
     ).toBe("3.094");
   });
@@ -24,8 +24,7 @@ describe("mapPowensInvestment", () => {
         valuation: 1_055_575.41,
         vdate: "2026-03-04",
       },
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(holding).toEqual({
@@ -47,8 +46,7 @@ describe("mapPowensInvestment", () => {
     expect(
       mapPowensInvestment(
         { code_type: "XX", id: 1, quantity: 1, valuation: 10 },
-        "EUR",
-        2
+        "EUR"
       )?.codeType
     ).toBeUndefined();
   });
@@ -57,13 +55,12 @@ describe("mapPowensInvestment", () => {
     expect(
       mapPowensInvestment(
         { deleted: "2026-03-05 10:00:00", id: 1, quantity: 1, valuation: 10 },
-        "EUR",
-        2
+        "EUR"
       )
     ).toBeNull();
 
     expect(
-      mapPowensInvestment({ id: 1, quantity: 1, valuation: null }, "EUR", 2)
+      mapPowensInvestment({ id: 1, quantity: 1, valuation: null }, "EUR")
     ).toBeNull();
   });
 });

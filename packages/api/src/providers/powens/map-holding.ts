@@ -1,6 +1,7 @@
+import { toMinor } from "../../lib/money";
 import type { ProviderHolding } from "../types";
 import type { PowensInvestment } from "./client";
-import { isReported, toMinorUnits } from "./client";
+import { isReported } from "./client";
 
 const vouchedCodeType = (
   codeType: string | null | undefined
@@ -9,8 +10,7 @@ const vouchedCodeType = (
 
 export const mapPowensInvestment = (
   investment: PowensInvestment,
-  currency: string,
-  precision: number
+  currency: string
 ): ProviderHolding | null => {
   const {
     code_type: codeType,
@@ -34,23 +34,20 @@ export const mapPowensInvestment = (
     quantity: String(quantity),
     unitCost: isReported(unitprice) ? String(unitprice) : undefined,
     unitValue: isReported(unitvalue) ? String(unitvalue) : undefined,
-    unrealisedGainMinor: isReported(diff)
-      ? toMinorUnits(diff, precision)
-      : undefined,
-    valuationMinor: toMinorUnits(valuation, precision),
+    unrealisedGainMinor: isReported(diff) ? toMinor(diff, currency) : undefined,
+    valuationMinor: toMinor(valuation, currency),
     valuedAt: investment.vdate ?? undefined,
   };
 };
 
 export const mapPowensInvestments = (
   investments: readonly PowensInvestment[],
-  currency: string,
-  precision: number
+  currency: string
 ): ProviderHolding[] => {
   const holdings: ProviderHolding[] = [];
 
   for (const investment of investments) {
-    const holding = mapPowensInvestment(investment, currency, precision);
+    const holding = mapPowensInvestment(investment, currency);
 
     if (holding) {
       holdings.push(holding);

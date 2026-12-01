@@ -53,7 +53,6 @@ const POWENS_UTC_DATETIME =
 export const POWENS_API_PATH = "/2.0";
 const NOT_FOUND = 404;
 const MAX_TRANSACTIONS_PER_PAGE = 1000;
-const DEFAULT_CURRENCY_PRECISION = 2;
 
 export const powensHost = (domain: string): string =>
   `${domain.trim().replace(DOMAIN_SUFFIX, "")}.biapi.pro`;
@@ -205,7 +204,6 @@ const NullableBoolean = Schema.optional(Schema.NullOr(Schema.Boolean));
 
 export const PowensCurrencySchema = Schema.Struct({
   id: NullableString,
-  precision: NullableNumber,
 });
 
 export const PowensConnectorSchema = Schema.Struct({
@@ -362,12 +360,6 @@ export const PowensWebviewCodeSchema = Schema.Struct({ code: Schema.String });
 
 export const isReported = (value: number | null | undefined): value is number =>
   value !== null && value !== undefined;
-
-export const toMinorUnits = (value: number, precision: number): number =>
-  Math.round(value * 10 ** precision);
-
-export const precisionOf = (account: PowensAccount): number =>
-  account.currency?.precision ?? DEFAULT_CURRENCY_PRECISION;
 
 export const currencyOf = (account: PowensAccount): string | undefined =>
   account.currency?.id ?? undefined;

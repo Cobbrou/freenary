@@ -51,10 +51,10 @@ describe("mapPowensAccount", () => {
     ).toBe("SAVINGS");
   });
 
-  test("converts the balance with the currency's precision", () => {
+  test("converts the balance to the currency.s ISO 4217 minor unit", () => {
     const account = mapPowensAccount({
       balance: 12.3,
-      currency: { id: "EUR", precision: 2 },
+      currency: { id: "EUR" },
       id: 42,
     });
 
@@ -63,6 +63,11 @@ describe("mapPowensAccount", () => {
     expect(account.currency).toBe("EUR");
 
     expect(account.providerAccountId).toBe("42");
+
+    expect(
+      mapPowensAccount({ balance: 6116, currency: { id: "VND" }, id: 37 })
+        .balanceMinor
+    ).toBe(6116);
   });
 
   test("leaves the balance out when the provider reports none", () => {

@@ -8,35 +8,35 @@ const transaction = (
 
 describe("mapPowensTransaction", () => {
   test("converts a decimal amount to minor units of the account currency", () => {
-    const mapped = mapPowensTransaction(
-      transaction({ value: -56.78 }),
-      "EUR",
-      2
-    );
+    const mapped = mapPowensTransaction(transaction({ value: -56.78 }), "EUR");
 
     expect(mapped?.amountMinor).toBe(-5678);
     expect(mapped?.currency).toBe("EUR");
   });
 
-  test("respects the currency's own precision", () => {
+  test("uses the ISO 4217 minor unit of the currency", () => {
     expect(
-      mapPowensTransaction(transaction({ value: -1234 }), "JPY", 0)?.amountMinor
+      mapPowensTransaction(transaction({ value: -1234 }), "JPY")?.amountMinor
     ).toBe(-1234);
 
     expect(
-      mapPowensTransaction(transaction({ value: -1.234 }), "BHD", 3)
-        ?.amountMinor
+      mapPowensTransaction(transaction({ value: -1.234 }), "BHD")?.amountMinor
     ).toBe(-1234);
+
+    expect(
+      mapPowensTransaction(transaction({ value: 2_907_774 }), "VND")
+        ?.amountMinor
+    ).toBe(2_907_774);
   });
 
   test("reads a direct debit's family code from the direction", () => {
     expect(
-      mapPowensTransaction(transaction({ type: "order", value: -20 }), "EUR", 2)
+      mapPowensTransaction(transaction({ type: "order", value: -20 }), "EUR")
         ?.bankTransactionFamilyCode
     ).toBe("IDDT");
 
     expect(
-      mapPowensTransaction(transaction({ type: "order", value: 20 }), "EUR", 2)
+      mapPowensTransaction(transaction({ type: "order", value: 20 }), "EUR")
         ?.bankTransactionFamilyCode
     ).toBe("RDDT");
   });
@@ -44,8 +44,7 @@ describe("mapPowensTransaction", () => {
   test("maps card types to the card family code and keeps the raw type", () => {
     const mapped = mapPowensTransaction(
       transaction({ type: "deferred_card" }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(mapped?.bankTransactionFamilyCode).toBe("CCRD");
@@ -54,7 +53,7 @@ describe("mapPowensTransaction", () => {
 
   test("leaves an unmapped type without a family code", () => {
     expect(
-      mapPowensTransaction(transaction({ type: "arbitrage" }), "EUR", 2)
+      mapPowensTransaction(transaction({ type: "arbitrage" }), "EUR")
         ?.bankTransactionFamilyCode
     ).toBeUndefined();
   });
@@ -69,8 +68,7 @@ describe("mapPowensTransaction", () => {
           type: "creditor",
         },
       }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(withIban?.creditorName).toBe("EDF");
@@ -85,8 +83,7 @@ describe("mapPowensTransaction", () => {
           type: "creditor",
         },
       }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(otherScheme?.creditorName).toBe("EDF");
@@ -96,8 +93,7 @@ describe("mapPowensTransaction", () => {
   test("infers the counterparty side from the sign when the role is absent", () => {
     const incoming = mapPowensTransaction(
       transaction({ counterparty: { label: "Employer" }, value: 250 }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(incoming?.debtorName).toBe("Employer");
@@ -108,39 +104,34 @@ describe("mapPowensTransaction", () => {
     expect(
       mapPowensTransaction(
         transaction({ original_wording: "CB EDF 04/03", wording: "EDF" }),
-        "EUR",
-        2
+        "EUR"
       )?.remittanceLines
     ).toEqual(["CB EDF 04/03", "EDF"]);
 
     expect(
       mapPowensTransaction(
         transaction({ original_wording: "EDF", wording: "EDF" }),
-        "EUR",
-        2
+        "EUR"
       )?.remittanceLines
     ).toEqual(["EDF"]);
   });
 
   test("marks a coming transaction as pending", () => {
     expect(
-      mapPowensTransaction(transaction({ coming: true }), "EUR", 2)?.status
+      mapPowensTransaction(transaction({ coming: true }), "EUR")?.status
     ).toBe("PDNG");
 
-    expect(mapPowensTransaction(transaction({}), "EUR", 2)?.status).toBe(
-      "BOOK"
-    );
+    expect(mapPowensTransaction(transaction({}), "EUR")?.status).toBe("BOOK");
   });
 
   test("keeps the amount a foreign purchase was made in, signed like the booked amount", () => {
     const mapped = mapPowensTransaction(
       transaction({
-        original_currency: { id: "USD", precision: 2 },
+        original_currency: { id: "USD" },
         original_value: 21.6,
         value: -20,
       }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(mapped?.amountMinor).toBe(-2000);
@@ -149,15 +140,14 @@ describe("mapPowensTransaction", () => {
     expect(mapped?.originalCurrency).toBe("USD");
   });
 
-  test("falls back to the original currency's own digits without a precision", () => {
+  test("converts the original amount to the original currency.s ISO 4217 minor unit", () => {
     const mapped = mapPowensTransaction(
       transaction({
         original_currency: { id: "JPY" },
         original_value: -1500,
         value: -9.2,
       }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(mapped?.originalAmountMinor).toBe(-1500);
@@ -167,20 +157,18 @@ describe("mapPowensTransaction", () => {
   test("reports no original amount in the account currency or without a value", () => {
     const sameCurrency = mapPowensTransaction(
       transaction({
-        original_currency: { id: "EUR", precision: 2 },
+        original_currency: { id: "EUR" },
         original_value: -10,
       }),
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(sameCurrency?.originalCurrency).toBeUndefined();
     expect(sameCurrency?.originalAmountMinor).toBeUndefined();
 
     const withoutValue = mapPowensTransaction(
-      transaction({ original_currency: { id: "USD", precision: 2 } }),
-      "EUR",
-      2
+      transaction({ original_currency: { id: "USD" } }),
+      "EUR"
     );
 
     expect(withoutValue?.originalCurrency).toBeUndefined();
@@ -190,18 +178,15 @@ describe("mapPowensTransaction", () => {
     expect(
       mapPowensTransaction(
         transaction({ deleted: "2026-03-05 10:00:00" }),
-        "EUR",
-        2
+        "EUR"
       )
     ).toBeNull();
 
-    expect(mapPowensTransaction(transaction({ value: null }), "EUR", 2)).toBe(
+    expect(mapPowensTransaction(transaction({ value: null }), "EUR")).toBe(
       null
     );
 
-    expect(mapPowensTransaction(transaction({ date: null }), "EUR", 2)).toBe(
-      null
-    );
+    expect(mapPowensTransaction(transaction({ date: null }), "EUR")).toBe(null);
   });
 });
 
@@ -214,8 +199,7 @@ describe("mapPowensTransactions", () => {
         transaction({ id: 3, value: null }),
         transaction({ id: 4 }),
       ],
-      "EUR",
-      2
+      "EUR"
     );
 
     expect(mapped.transactions.map((tx) => tx.providerTransactionId)).toEqual([

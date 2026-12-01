@@ -26,7 +26,6 @@ import {
   powensDeleteIfPresent,
   powensHost,
   powensJson,
-  precisionOf,
   requireCredentials,
 } from "./client";
 import { holderNamesOf, mapPowensAccount } from "./map-account";
@@ -247,8 +246,7 @@ const fetchHoldings = Effect.fn("powens.fetchHoldings")(function* fetchHoldings(
 
   return mapPowensInvestments(
     held.investments ?? [],
-    currencyOf(account) ?? FALLBACK_CURRENCY,
-    precisionOf(account)
+    currencyOf(account) ?? FALLBACK_CURRENCY
   );
 });
 
@@ -266,11 +264,7 @@ const fetchTransactions = Effect.fn("powens.fetchTransactions")(
       `${request.dateFrom} ${DAY_START}`
     );
 
-    return mapPowensTransactions(
-      raw,
-      currencyOf(account) ?? FALLBACK_CURRENCY,
-      precisionOf(account)
-    );
+    return mapPowensTransactions(raw, currencyOf(account) ?? FALLBACK_CURRENCY);
   }
 );
 
