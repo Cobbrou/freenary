@@ -3,6 +3,14 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 import { Data, Effect } from "effect";
 
+import {
+  MILESTONE_QUESTION_KEY,
+  milestoneQuestion,
+  roadmapMilestones,
+} from "./board";
+import type { Milestone } from "./board";
+import { isReentry, syncBoard } from "./board-sync";
+import type { BoardSync, TriageResult } from "./board-sync";
 import { planCommentAction, renderGapComment } from "./comment";
 import {
   addLabels,
@@ -19,6 +27,7 @@ import {
   listIssueTypeEvents,
   listLabelEvents,
   listOpenIssues,
+  listOpenMilestones,
   listPullRequestFiles,
   removeLabel,
   setIssueFieldValues,
@@ -37,7 +46,7 @@ import {
 import { planLabels, resolveType } from "./plan";
 import type { Plan } from "./plan";
 import { buildQuestions } from "./questions";
-import type { SubjectKind } from "./questions";
+import type { Question, SubjectKind } from "./questions";
 import {
   checkGaps,
   checklistFor,
@@ -159,6 +168,7 @@ interface TriageRecord {
   readonly status: string;
   readonly gaps: readonly Gap[];
   readonly notes: readonly string[];
+  readonly board: BoardSync;
 }
 
 const writeRecord = (record: TriageRecord) =>
@@ -358,6 +368,93 @@ const applyType = Effect.fnUntraced(function* applyType(
   return [];
 });
 
+const readOpenMilestones = Effect.fnUntraced(function* readOpenMilestones(
+  client: GitHubClient
+) {
+  const milestones = yield* listOpenMilestones(client);
+
+  return milestones.map((milestone): Milestone => ({
+    description: milestone.description ?? undefined,
+    title: milestone.title,
+  }));
+});
+
+const followUpQuestionsFor = (
+  checklist: ReturnType<typeof checklistFor>,
+  milestone: Question | undefined
+): Record<string, Question> => {
+  const questions: Record<string, Question> = checklist
+    ? checklistQuestions(checklist)
+    : {};
+
+  if (milestone) {
+    questions[MILESTONE_QUESTION_KEY] = milestone;
+  }
+
+  return questions;
+};
+
+const planFollowUp = Effect.fnUntraced(function* planFollowUp(
+  client: GitHubClient,
+  kind: SubjectKind,
+  subject: Issue,
+  decided: {
+    readonly classification: Answers;
+    readonly types: {
+      readonly existingType: TypeKey | undefined;
+      readonly refusedTypes: readonly TypeKey[];
+    };
+  }
+) {
+  if (kind !== "issue") {
+    return {
+      boardToken: undefined,
+      checklist: undefined,
+      openMilestones: [],
+      questions: {},
+    };
+  }
+
+  const resolvedType = resolveType(
+    decided.classification,
+    decided.types.existingType,
+    decided.types.refusedTypes
+  );
+
+  const checklist = checklistFor(resolvedType);
+  const boardToken = process.env.TRIAGE_PROJECT_TOKEN || undefined;
+  const openMilestones = boardToken ? yield* readOpenMilestones(client) : [];
+  const milestone =
+    boardToken !== undefined && !subject.milestone && resolvedType === "feature"
+      ? milestoneQuestion(roadmapMilestones(openMilestones))
+      : undefined;
+
+  return {
+    boardToken,
+    checklist,
+    openMilestones,
+    questions: followUpQuestionsFor(checklist, milestone),
+  };
+});
+
+const syncBoardFor = (
+  kind: SubjectKind,
+  client: GitHubClient,
+  boardToken: string | undefined,
+  number: number,
+  triageResult: TriageResult
+) =>
+  boardToken
+    ? syncBoard({ ...client, token: boardToken }, number, {
+        reentry: isReentry(process.env.TRIGGER),
+        triage: triageResult,
+      })
+    : Effect.succeed<BoardSync>({
+        lines:
+          kind === "issue" ? ["Board: TRIAGE_PROJECT_TOKEN is not set"] : [],
+        suggestion: undefined,
+      });
+
 const triage = Effect.fnUntraced(function* triage() {
   const { kind, number, repository } = yield* readArguments();
   const token = yield* requireEnv("GITHUB_TOKEN", process.env.GITHUB_TOKEN);
@@ -426,16 +523,18 @@ const triage = Effect.fnUntraced(function* triage() {
     buildQuestions(kind, candidates)
   );
 
-  const checklist =
-    kind === "issue"
-      ? checklistFor(
-          resolveType(classification, types.existingType, types.refusedTypes)
-        )
-      : undefined;
+  const followUp = yield* planFollowUp(client, kind, subject, {
+    classification,
+    types,
+  });
 
-  const checklistAnswers = checklist
-    ? yield* decide(apiKey, state, checklistQuestions(checklist))
-    : {};
+  const { boardToken, checklist, openMilestones } = followUp;
+  const followUpQuestions = followUp.questions;
+
+  const checklistAnswers =
+    Object.keys(followUpQuestions).length > 0
+      ? yield* decide(apiKey, state, followUpQuestions)
+      : {};
 
   const ruleGaps: Gap[] = pull
     ? [
@@ -491,8 +590,15 @@ const triage = Effect.fnUntraced(function* triage() {
     )
   );
 
+  const board = yield* syncBoardFor(kind, client, boardToken, number, {
+    answers,
+    duplicateOf: plan.duplicateOf,
+    openMilestones,
+  });
+
   yield* writeRecord({
     answers,
+    board,
     cleared: plan.cleared,
     existingFields: fieldState.existingFields,
     existingLabels,
@@ -514,6 +620,7 @@ const triage = Effect.fnUntraced(function* triage() {
     "",
     ...typeSummary,
     ...fieldSummary,
+    ...board.lines,
     `Added: ${added.join(", ") || "nothing"}`,
     `Removed: ${plan.removed.join(", ") || "nothing"}`,
     ...(plan.duplicateOf === undefined

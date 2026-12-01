@@ -356,6 +356,22 @@ const EXTERNAL: ExternalVariable[] = [
   },
   {
     description:
+      "A classic personal access token of the project owner, with the `project` scope, that the `Triage` workflow updates the triage board with. It is a repository secret; with none, the workflow leaves the board as is.",
+    envFile: "none",
+    kind: "raw",
+    name: "TRIAGE_PROJECT_TOKEN",
+    readBy: "the `Triage` workflow",
+  },
+  {
+    description:
+      "The issue event that started the `Triage` workflow. After `demilestoned` or `reopened`, the workflow brings an archived item back to the triage board.",
+    envFile: "none",
+    kind: "raw",
+    name: "TRIGGER",
+    readBy: "the `Triage` workflow",
+  },
+  {
+    description:
       "The file GitHub Actions renders as the run summary. The `Triage` workflow writes the labels it added and removed, and the answers behind them, there.",
     envFile: "none",
     kind: "raw",

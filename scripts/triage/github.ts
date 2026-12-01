@@ -45,6 +45,9 @@ export const IssueSchema = Schema.Struct({
     Schema.NullOr(Schema.Array(IssueFieldValueSchema))
   ),
   labels: Schema.Array(LabelSchema),
+  milestone: Schema.optional(
+    Schema.NullOr(Schema.Struct({ title: Schema.String }))
+  ),
   number: Schema.Number,
   pull_request: Schema.optional(Schema.Unknown),
   state: Schema.optional(Schema.String),
@@ -498,11 +501,18 @@ interface GraphQLEnvelope<Data> {
   readonly errors?: readonly { readonly message: string }[] | undefined;
 }
 
+type GraphQLVariables = Readonly<
+  Record<
+    string,
+    string | number | null | Readonly<Record<string, string | number>>
+  >
+>;
+
 const graphql = Effect.fnUntraced(function* graphql<Data>(
   client: GitHubClient,
   operation: string,
   query: string,
-  variables: Readonly<Record<string, string | number | null>>,
+  variables: GraphQLVariables,
   schema: Schema.ConstraintDecoder<GraphQLEnvelope<Data>>
 ) {
   const response: GraphQLEnvelope<Data> = yield* request(
@@ -780,3 +790,285 @@ export const clearIssueFieldValue = (
         : Effect.fail(failure)
     )
   );
+
+const MilestoneSchema = Schema.Struct({
+  description: Schema.optional(Schema.NullOr(Schema.String)),
+  title: Schema.String,
+});
+
+export const listOpenMilestones = (client: GitHubClient) =>
+  request(
+    client,
+    "list open milestones",
+    repoPath(client, `/milestones?state=open&per_page=${PAGE_SIZE}`),
+    Schema.Array(MilestoneSchema),
+    {}
+  );
+
+const BoardStateQuery = `query ($owner: String!, $name: String!, $number: Int!, $project: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      id
+      state
+      milestone { title }
+      issueType { name }
+      projectItems(first: 100, includeArchived: true) {
+        nodes { id isArchived project { id } }
+      }
+    }
+  }
+  repositoryOwner(login: $owner) {
+    ... on ProjectV2Owner {
+      projectV2(number: $project) {
+        id
+        fields(first: 50) {
+          nodes {
+            ... on ProjectV2FieldCommon { id name }
+            ... on ProjectV2SingleSelectField { options { id name } }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+const BoardStateSchema = Schema.Struct({
+  data: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        repository: Schema.Struct({
+          issue: Schema.NullOr(
+            Schema.Struct({
+              id: Schema.String,
+              issueType: Schema.optional(
+                Schema.NullOr(Schema.Struct({ name: Schema.String }))
+              ),
+              milestone: Schema.optional(
+                Schema.NullOr(Schema.Struct({ title: Schema.String }))
+              ),
+              projectItems: Schema.Struct({
+                nodes: Schema.Array(
+                  Schema.NullOr(
+                    Schema.Struct({
+                      id: Schema.String,
+                      isArchived: Schema.Boolean,
+                      project: Schema.Struct({ id: Schema.String }),
+                    })
+                  )
+                ),
+              }),
+              state: Schema.String,
+            })
+          ),
+        }),
+        repositoryOwner: Schema.optional(
+          Schema.NullOr(
+            Schema.Struct({
+              projectV2: Schema.optional(
+                Schema.NullOr(
+                  Schema.Struct({
+                    fields: Schema.Struct({
+                      nodes: Schema.Array(
+                        Schema.NullOr(
+                          Schema.Struct({
+                            id: Schema.optional(Schema.String),
+                            name: Schema.optional(Schema.String),
+                            options: Schema.optional(
+                              Schema.Array(
+                                Schema.Struct({
+                                  id: Schema.String,
+                                  name: Schema.String,
+                                })
+                              )
+                            ),
+                          })
+                        )
+                      ),
+                    }),
+                    id: Schema.String,
+                  })
+                )
+              ),
+            })
+          )
+        ),
+      })
+    )
+  ),
+  errors: GraphQLErrorsSchema,
+});
+
+export interface ProjectField {
+  readonly id: string;
+  readonly name: string;
+  readonly options: readonly { readonly id: string; readonly name: string }[];
+}
+
+export interface BoardState {
+  readonly issueId: string;
+  readonly open: boolean;
+  readonly milestone: string | undefined;
+  readonly issueType: string | undefined;
+  readonly projectId: string;
+  readonly fields: readonly ProjectField[];
+  readonly item:
+    | { readonly id: string; readonly archived: boolean }
+    | undefined;
+}
+
+export const getBoardState = Effect.fnUntraced(function* getBoardState(
+  client: GitHubClient,
+  number: number,
+  projectNumber: number
+) {
+  const board = yield* graphql(
+    client,
+    "get board state",
+    BoardStateQuery,
+    { ...ownerAndName(client), number, project: projectNumber },
+    BoardStateSchema
+  );
+
+  const { issue } = board.repository;
+  const project = board.repositoryOwner?.projectV2;
+
+  if (!issue || !project) {
+    return yield* new GitHubRequestFailed({
+      operation: "get board state",
+      reason: {
+        detail: issue
+          ? `no project number ${projectNumber}`
+          : `no issue #${number}`,
+        kind: "undecodable",
+      },
+    });
+  }
+
+  const item = issue.projectItems.nodes.find(
+    (node) => node?.project.id === project.id
+  );
+
+  const state: BoardState = {
+    fields: project.fields.nodes.flatMap((node): ProjectField[] =>
+      node?.id && node.name
+        ? [{ id: node.id, name: node.name, options: node.options ?? [] }]
+        : []
+    ),
+    issueId: issue.id,
+    issueType: issue.issueType?.name,
+    item: item ? { archived: item.isArchived, id: item.id } : undefined,
+    milestone: issue.milestone?.title,
+    open: issue.state === "OPEN",
+    projectId: project.id,
+  };
+
+  return state;
+});
+
+const MutationSchema = Schema.Struct({
+  data: Schema.optional(Schema.NullOr(Schema.Unknown)),
+  errors: GraphQLErrorsSchema,
+});
+
+const mutate = (
+  client: GitHubClient,
+  operation: string,
+  query: string,
+  variables: GraphQLVariables
+) => graphql(client, operation, query, variables, MutationSchema);
+
+const AddItemSchema = Schema.Struct({
+  data: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({
+        addProjectV2ItemById: Schema.Struct({
+          item: Schema.Struct({ id: Schema.String }),
+        }),
+      })
+    )
+  ),
+  errors: GraphQLErrorsSchema,
+});
+
+export const addProjectItem = Effect.fnUntraced(function* addProjectItem(
+  client: GitHubClient,
+  projectId: string,
+  contentId: string
+) {
+  const added = yield* graphql(
+    client,
+    "add project item",
+    `
+      mutation ($projectId: ID!, $contentId: ID!) {
+        addProjectV2ItemById(
+          input: { projectId: $projectId, contentId: $contentId }
+        ) {
+          item {
+            id
+          }
+        }
+      }
+    `,
+    { contentId, projectId },
+    AddItemSchema
+  );
+
+  return added.addProjectV2ItemById.item.id;
+});
+
+export type ProjectFieldValue =
+  | { readonly singleSelectOptionId: string }
+  | { readonly number: number }
+  | { readonly text: string };
+
+export const setProjectItemField = (
+  client: GitHubClient,
+  ids: { readonly projectId: string; readonly itemId: string },
+  fieldId: string,
+  value: ProjectFieldValue
+) =>
+  mutate(
+    client,
+    "set project item field",
+    `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!, $value: ProjectV2FieldValue!) {
+      updateProjectV2ItemFieldValue(input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value }) { clientMutationId }
+    }`,
+    { ...ids, fieldId, value }
+  );
+
+export const clearProjectItemField = (
+  client: GitHubClient,
+  ids: { readonly projectId: string; readonly itemId: string },
+  fieldId: string
+) =>
+  mutate(
+    client,
+    "clear project item field",
+    `mutation ($projectId: ID!, $itemId: ID!, $fieldId: ID!) {
+      clearProjectV2ItemFieldValue(input: { projectId: $projectId, itemId: $itemId, fieldId: $fieldId }) { clientMutationId }
+    }`,
+    { ...ids, fieldId }
+  );
+
+export const setProjectItemArchived = (
+  client: GitHubClient,
+  ids: { readonly projectId: string; readonly itemId: string },
+  archived: boolean
+) =>
+  archived
+    ? mutate(
+        client,
+        "archive project item",
+        `mutation ($projectId: ID!, $itemId: ID!) {
+          archiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) { clientMutationId }
+        }`,
+        ids
+      )
+    : mutate(
+        client,
+        "unarchive project item",
+        `mutation ($projectId: ID!, $itemId: ID!) {
+          unarchiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) { clientMutationId }
+        }`,
+        ids
+      );

@@ -169,6 +169,8 @@ The web app at runtime and the repository tooling read these from `process.env` 
 | `OPENROUTER_API_KEY` | the documentation site | The OpenRouter key behind the `Ask AI` panel of the documentation site. That app carries no workspace dependency, so it declares no schema. |
 | `OPENROUTER_MODEL` | the documentation site | The model that panel asks. The site carries its own default, so the value is optional. |
 | `SUBQ_API_KEY` | the `Triage` workflow | The SubQ Decisions API key the `Triage` workflow labels issues and pull requests with. It is a repository secret; with none, the workflow labels nothing. |
+| `TRIAGE_PROJECT_TOKEN` | the `Triage` workflow | A classic personal access token of the project owner, with the `project` scope, that the `Triage` workflow updates the triage board with. It is a repository secret; with none, the workflow leaves the board as is. |
+| `TRIGGER` | the `Triage` workflow | The issue event that started the `Triage` workflow. After `demilestoned` or `reopened`, the workflow brings an archived item back to the triage board. |
 | `GITHUB_STEP_SUMMARY` | the `Triage` workflow | The file GitHub Actions renders as the run summary. The `Triage` workflow writes the labels it added and removed, and the answers behind them, there. |
 
 ## Web app build variables

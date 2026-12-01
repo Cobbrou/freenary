@@ -77,7 +77,37 @@ An issue is ready when its spec is complete. The workflow checks the criteria fo
 
 When something is missing, the workflow posts one comment that lists it for the author and for a maintainer, updates it when the list changes, and deletes it when nothing is missing or the item is blocked. A Priority set by a maintainer also closes the comment, unless an item is still open under **Still to define**.
 
-Setting the issue type, setting the Impact or Priority field, or adding the `documentation`, `good first issue` or `help wanted` label runs the workflow again.
+Setting the issue type, setting the Impact or Priority field, adding the `documentation`, `good first issue` or `help wanted` label, or removing the milestone runs the workflow again. Setting a milestone or closing the issue only updates the [triage board](#triage-board).
+
+## Triage board
+
+The [Freenary triage](https://github.com/users/suiramdev/projects/11) project holds the issues that wait for a milestone, with a suggested milestone for each. It is a user project of the repository owner, linked to the repository.
+
+An issue is on the board while it is open, has no milestone and is a `Bug` or a `Feature`. Every run of the `Triage` workflow on an issue checks that rule and adds, updates or archives the issue's item to match:
+
+- **Added or updated** after the type, fields and labels are applied, with these project fields:
+
+  | Field | Value |
+  | --- | --- |
+  | `Suggested milestone` | For a `Bug`, the current release line, `CURRENT_MILESTONE` in `scripts/triage/taxonomy.ts`. For a `Feature`, the model's most probable milestone among the other open milestones that have a description; the descriptions are the choices it reads. `No suggestion` when neither applies |
+  | `Basis` | `Rule` for a bug, `Model` for a feature |
+  | `Confidence` | The model's probability for its suggestion, from 0 to 100. Empty for a rule |
+  | `Possible duplicate` | The item the workflow flags as a possible duplicate, as `#123` |
+
+- **Archived**, not deleted, when the issue gets a milestone or is closed. The archived item keeps the suggestion next to the milestone a maintainer chose.
+- **Brought back** only when the milestone is removed or the issue is reopened. An item a maintainer archives stays archived otherwise.
+
+The suggestion never changes the issue: a maintainer sets the milestone. The workflow writes only the four fields above and never creates, renames or deletes a field or an option; when one is missing, it leaves that value unset and logs a warning. The board needs the `TRIAGE_PROJECT_TOKEN` secret, a classic personal access token of the project owner with the `project` scope, because the workflow's own token cannot write to a user project. Without it, the workflow skips the board.
+
+The project has three views, each filtered to `is:open no:milestone`:
+
+| View | Shows |
+| --- | --- |
+| **By suggestion** | A board with one column per suggested milestone, highest confidence first |
+| **Accept in bulk** | A table grouped by suggested milestone, to set the Milestone column of several rows at once |
+| **Check these first** | The suggestions below 60 confidence |
+
+The project's built-in workflows are off: the `Triage` workflow adds and archives the items.
 
 ## Complete specs
 
@@ -107,6 +137,7 @@ A maintainer goes through new items in this order:
 3. **Set the Impact and Priority fields** when the workflow set none. Use the tables above, and leave both empty when the item is not understood well enough to judge.
 4. **Check the spec.** When it is complete and a newcomer could take it, add `good first issue`; when anyone could take it, add `help wanted`. When it is not complete, move the open questions under **Still to define**.
 5. **Link duplicates** with a comment that names the original, then close the duplicate as such. There is no label for it.
+6. **Set the milestone** from the [triage board](#triage-board). The issue leaves the board once it has one. Archive the item instead when the issue should stay without a milestone.
 
 A maintainer is the only one who closes an issue for a reason other than a merged pull request.
 

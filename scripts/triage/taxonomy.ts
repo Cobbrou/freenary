@@ -79,6 +79,19 @@ export const fieldValuesOf = (
   return levels;
 };
 
+export const CURRENT_MILESTONE = "v0.x";
+
+export const TRIAGE_BOARD = {
+  fields: {
+    basis: "Basis",
+    confidence: "Confidence",
+    duplicate: "Possible duplicate",
+    suggestion: "Suggested milestone",
+  },
+  noSuggestion: "No suggestion",
+  number: 11,
+} as const;
+
 export const GOOD_FIRST_ISSUE_LABEL = "good first issue";
 export const HELP_WANTED_LABEL = "help wanted";
 
