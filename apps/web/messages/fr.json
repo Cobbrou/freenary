@@ -209,6 +209,8 @@
   "assistant_tool_recurring": "Recherche de vos paiements récurrents",
   "assistant_tool_recurring_purpose": "Les paiements qui se répètent encore, avec leur rythme et leur prochaine date",
   "assistant_tool_result": "Résultat",
+  "assistant_tool_script": "Analyse de vos chiffres",
+  "assistant_tool_script_purpose": "Exécute un court script qui combine plusieurs lectures de vos données en une seule étape",
   "assistant_tool_spending": "Lecture de vos dépenses par catégorie",
   "assistant_tool_spending_purpose": "Les totaux de sorties par catégorie, sur une période",
   "assistant_tool_state_cancelled": "Annulé",

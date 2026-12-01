@@ -1,5 +1,11 @@
-import { isAssistantToolName } from "@freenary/api/assistant/tools";
-import type { AssistantToolName } from "@freenary/api/assistant/tools";
+import {
+  CODEMODE_TOOL_NAME,
+  isAssistantChatToolName,
+} from "@freenary/api/assistant/tools";
+import type {
+  AssistantChatToolName,
+  AssistantToolName,
+} from "@freenary/api/assistant/tools";
 import { AGGREGATION_MODES } from "@freenary/api/lib/aggregation";
 import {
   CATEGORY_GROUPS,
@@ -26,9 +32,10 @@ const TOOL_PURPOSES = {
   get_fixed_vs_variable: m.assistant_tool_fixed_vs_variable_purpose,
   get_recurring_expenses: m.assistant_tool_recurring_purpose,
   get_spending_by_group: m.assistant_tool_spending_purpose,
+  run_script: m.assistant_tool_script_purpose,
   save_dashboard: m.assistant_tool_dashboard_purpose,
   search_transactions: m.assistant_tool_transactions_purpose,
-} satisfies Record<AssistantToolName, () => string>;
+} satisfies Record<AssistantChatToolName, () => string>;
 
 const toolInputSchema = z.looseObject({
   aggregation: z.enum(AGGREGATION_MODES).optional(),
@@ -103,12 +110,12 @@ const RESULT_SUMMARIES = {
 
 export const assistantToolNameOf = (
   partType: string
-): AssistantToolName | null => {
+): AssistantChatToolName | null => {
   const name = partType.startsWith(TOOL_PART_TYPE_PREFIX)
     ? partType.slice(TOOL_PART_TYPE_PREFIX.length)
     : partType;
 
-  return isAssistantToolName(name) ? name : null;
+  return isAssistantChatToolName(name) ? name : null;
 };
 
 export const assistantToolPurpose = (partType: string): string | undefined => {
@@ -198,7 +205,7 @@ export const toolResultSummary = (part: ToolUIPart): string | undefined => {
   const parsed = toolOutputSchema.safeParse(part.output);
   const name = assistantToolNameOf(part.type);
 
-  if (!parsed.success || name === null) {
+  if (!parsed.success || name === null || name === CODEMODE_TOOL_NAME) {
     return undefined;
   }
 

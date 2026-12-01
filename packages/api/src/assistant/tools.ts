@@ -419,3 +419,46 @@ export const assistantTools = (
 export const isAssistantToolName = (
   value: string
 ): value is AssistantToolName => Object.hasOwn(ASSISTANT_TOOL_NAMES, value);
+
+export const CODEMODE_TOOL_NAME = "run_script";
+
+export type AssistantChatToolName =
+  | AssistantToolName
+  | typeof CODEMODE_TOOL_NAME;
+
+export const isAssistantChatToolName = (
+  value: string
+): value is AssistantChatToolName =>
+  value === CODEMODE_TOOL_NAME || isAssistantToolName(value);
+
+export type AssistantToolJsonCall = (
+  input: z.core.util.JSONType
+) => Promise<string>;
+
+const jsonCall =
+  <Input extends z.ZodObject, Output>(
+    definition: AssistantToolDefinition<Input, Output>
+  ): AssistantToolJsonCall =>
+  async (input) => {
+    const parsed = definition.inputSchema.safeParse(input);
+
+    if (!parsed.success) {
+      throw new Error(z.prettifyError(parsed.error));
+    }
+
+    return JSON.stringify(await definition.execute(parsed.data)) ?? "null";
+  };
+
+export const assistantToolJsonCalls = (
+  definitions: ReturnType<typeof assistantToolDefinitions>
+) =>
+  ({
+    get_accounts_overview: jsonCall(definitions.get_accounts_overview),
+    get_budget_vs_actual: jsonCall(definitions.get_budget_vs_actual),
+    get_cash_flow: jsonCall(definitions.get_cash_flow),
+    get_fixed_vs_variable: jsonCall(definitions.get_fixed_vs_variable),
+    get_recurring_expenses: jsonCall(definitions.get_recurring_expenses),
+    get_spending_by_group: jsonCall(definitions.get_spending_by_group),
+    save_dashboard: jsonCall(definitions.save_dashboard),
+    search_transactions: jsonCall(definitions.search_transactions),
+  }) satisfies Record<AssistantToolName, AssistantToolJsonCall>;

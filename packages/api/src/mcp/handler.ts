@@ -1,5 +1,9 @@
-import { carriesApiKey, requestCredential } from "@freenary/auth";
-import type { ResolvedSession } from "@freenary/auth";
+import {
+  claimApiKeyRequest,
+  carriesApiKey,
+  requestCredential,
+} from "@freenary/auth";
+import type { ApiKeyRefusal, ResolvedSession } from "@freenary/auth";
 import { env } from "@freenary/env/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createRouterClient } from "@orpc/server";
@@ -15,6 +19,22 @@ import { createFreenaryMcpServer } from "./server";
 export const MCP_PATH = "/mcp";
 
 const UNVERSIONED_BUILD = "0.0.0";
+
+const SCRIPT_CALL_REFUSALS = {
+  invalid: "The API key is no longer valid.",
+  "rate-limited":
+    "The API key's rate limit is reached: each tool call inside a script counts as one request.",
+} satisfies Record<ApiKeyRefusal, string>;
+
+export const claimScriptToolCall = async (
+  claim: () => Promise<ApiKeyRefusal | null>
+): Promise<void> => {
+  const refusal = await claim();
+
+  if (refusal !== null) {
+    throw new Error(SCRIPT_CALL_REFUSALS[refusal]);
+  }
+};
 
 const plainRefusal = (
   status: number,
@@ -56,7 +76,11 @@ const answerOverMcp = (
         createRouterClient(appRouter, {
           context: { auth: null, headers: request.headers, session },
         }),
-        env.FREENARY_BUILD_VERSION ?? UNVERSIONED_BUILD
+        env.FREENARY_BUILD_VERSION ?? UNVERSIONED_BUILD,
+        {
+          beforeToolCall: () =>
+            claimScriptToolCall(() => claimApiKeyRequest(request.headers)),
+        }
       )
     ),
     (server) =>

@@ -11,6 +11,7 @@ import { z } from "zod";
 import { isJsonRequest } from "../lib/json-request";
 import { consumeRateLimit } from "../lib/rate-limit";
 import { appRouter } from "../routers/index";
+import { assistantToolsWithCodemode } from "./codemode";
 import {
   appendTurn,
   conversationMessages,
@@ -18,7 +19,6 @@ import {
 } from "./conversation";
 import { assistantSystemPrompt, promptDashboards } from "./prompt";
 import { assistantModel } from "./provider";
-import { assistantTools } from "./tools";
 import {
   answerableParts,
   isFailedOutcome,
@@ -77,6 +77,23 @@ export const refusalResponse = Match.type<ChatRefusalReason>().pipe(
     "rate-limited": () => new Response("rate_limited", { status: 429 }),
   })
 );
+
+const SCRIPT_CALL_RATE_LIMITED =
+  "The chat rate limit is reached: each tool call inside a script counts as one message.";
+
+const consumeScriptToolCall = (userId: string): Promise<void> =>
+  Effect.runPromise(
+    Effect.tryPromise({
+      catch: (cause) =>
+        new Error(
+          rateLimitRefusal(cause).kind === "rate-limited"
+            ? SCRIPT_CALL_RATE_LIMITED
+            : "The rate limit could not be checked.",
+          { cause }
+        ),
+      try: () => consumeRateLimit(`ai-chat:${userId}`, AI_CHAT_RATE_LIMIT),
+    })
+  );
 
 const postedText = (question: z.infer<typeof questionSchema>): string =>
   question.parts.map((part) => part.text).join("\n");
@@ -211,7 +228,11 @@ export const handleAssistantChat = async ({
     model: ai.wrap(model),
     stopWhen: stepCountIs(MAX_STEPS),
     toolChoice: "auto",
-    tools: assistantTools(api, { conversationId: conversation.id }),
+    tools: assistantToolsWithCodemode(
+      api,
+      { conversationId: conversation.id },
+      { beforeToolCall: () => consumeScriptToolCall(session.user.id) }
+    ),
   });
 
   const answerId = crypto.randomUUID();

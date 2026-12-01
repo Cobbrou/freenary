@@ -17,6 +17,7 @@
     "@freenary/db": "workspace:*",
     "@freenary/env": "workspace:*",
     "@freenary/instance-config": "workspace:*",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
     "@orpc/zod": "catalog:",

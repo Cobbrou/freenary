@@ -1,6 +1,11 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
 
-import { refusalBeforeCredential } from "./handler";
+import prisma from "@freenary/db";
+import { startTestDatabase } from "@freenary/db/testing";
+import { z } from "zod";
+
+import { CODEMODE_TOOL_NAME } from "../assistant/tools";
+import { handleMcpRequest, refusalBeforeCredential } from "./handler";
 
 const WEB_APP = "https://freenary.example.test";
 
@@ -57,5 +62,95 @@ describe("refusalBeforeCredential", () => {
 
     expect(refusal?.status).toBe(401);
     expect(refusal?.headers.get("www-authenticate")).toStartWith("Bearer");
+  });
+});
+
+const SCRIPT_CALLER = "mcp-codemode-caller";
+
+const toolResponse = z.object({
+  result: z.object({
+    content: z.array(z.object({ text: z.string() })),
+    isError: z.boolean().optional(),
+  }),
+});
+
+const API_KEY = `fny_${"k".repeat(64)}`;
+
+const storedKeyHash = async (key: string) =>
+  Buffer.from(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))
+  ).toString("base64url");
+
+const callScript = async (script: string) => {
+  const response = await handleMcpRequest(
+    new Request("https://freenary.example.test/mcp", {
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: { arguments: { script }, name: CODEMODE_TOOL_NAME },
+      }),
+      headers: {
+        accept: "application/json, text/event-stream",
+        authorization: `Bearer ${API_KEY}`,
+        "content-type": "application/json",
+      },
+      method: "POST",
+    })
+  );
+
+  return toolResponse.parse(await response.json()).result;
+};
+
+const requestCount = async () => {
+  const stored = await prisma.apikey.findFirstOrThrow({
+    where: { referenceId: SCRIPT_CALLER },
+  });
+
+  return stored.requestCount;
+};
+
+beforeAll(async () => {
+  await startTestDatabase();
+  await prisma.user.create({
+    data: {
+      email: "codemode@mcp.test",
+      firstName: SCRIPT_CALLER,
+      id: SCRIPT_CALLER,
+    },
+  });
+
+  await prisma.apikey.create({
+    data: {
+      createdAt: new Date(),
+      id: SCRIPT_CALLER,
+      key: await storedKeyHash(API_KEY),
+      name: "codemode",
+      rateLimitMax: 6,
+      referenceId: SCRIPT_CALLER,
+      updatedAt: new Date(),
+    },
+  });
+});
+
+describe("handleMcpRequest with Codemode", () => {
+  it("counts each tool call inside a script against the key's rate limit", async () => {
+    const answered = await callScript(
+      "const first = await freenary.get_accounts_overview(); await freenary.get_accounts_overview(); return first.hasAccounts;"
+    );
+
+    expect(answered.isError).toBeUndefined();
+    expect(answered.content[0]?.text).toBe('{"logs":[],"result":false}');
+    expect(await requestCount()).toBe(3);
+  });
+
+  it("stops a script once the key's rate limit is reached", async () => {
+    const limited = await callScript(
+      "for (let i = 0; i < 10; i += 1) await freenary.get_accounts_overview();"
+    );
+
+    expect(limited.isError).toBe(true);
+    expect(limited.content[0]?.text).toContain("rate limit is reached");
+    expect(await requestCount()).toBe(6);
   });
 });

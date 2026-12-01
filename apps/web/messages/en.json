@@ -209,6 +209,8 @@
   "assistant_tool_recurring": "Looking for recurring payments",
   "assistant_tool_recurring_purpose": "Repeating payments you still make, with their rhythm and next date",
   "assistant_tool_result": "Result",
+  "assistant_tool_script": "Working through your figures",
+  "assistant_tool_script_purpose": "Runs a short script that combines several readings of your data in one step",
   "assistant_tool_spending": "Reading your spending by category",
   "assistant_tool_spending_purpose": "Outgoing totals per category, over a period",
   "assistant_tool_state_cancelled": "Cancelled",

@@ -330,6 +330,18 @@ export const requestSession = async (
   return credential.kind === "resolved" ? credential.session : null;
 };
 
+export const claimApiKeyRequest = async (
+  headers: Headers
+): Promise<ApiKeyRefusal | null> => {
+  const credential = await Effect.runPromise(resolveCredential(headers));
+
+  if (credential.kind === "api-key-refused") {
+    return credential.refusal;
+  }
+
+  return credential.session?.user ? null : "invalid";
+};
+
 export type { AuthCapabilities, OAuthProviderDescriptor } from "./providers";
 export { authCapabilities } from "./providers";
 export { resolveCookiePolicy } from "./cookies";
