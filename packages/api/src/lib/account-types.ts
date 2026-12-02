@@ -115,6 +115,8 @@ export const INTERNAL_TRANSFER_ACCOUNT_TYPES = typesWhere(
   (rule) => rule.pairsInternalTransfers
 );
 
+export const POSITION_ACCOUNT_TYPES = typesWhere((rule) => rule.holdsPositions);
+
 export const countedAccountsOf = (userId: string) => ({
   connection: { userId },
   excluded: false,

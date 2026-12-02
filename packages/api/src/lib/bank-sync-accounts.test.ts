@@ -118,3 +118,55 @@ describe("refreshProviderAccounts", () => {
     });
   });
 });
+
+const valuedOn = (balanceAt: string, balanceMinor: number) =>
+  listing([{ ...pea, balanceAt, balanceMinor, isShared: true }]);
+
+describe("balance snapshots", () => {
+  it("keeps one balance per account, currency and day, the last sync of the day winning", async () => {
+    const connection = await connectionOf(`snapshots-${randomUUID()}`);
+
+    await refreshProviderAccounts(
+      valuedOn("2026-11-02T08:00:00.000Z", 1_000_000),
+      connection,
+      null
+    );
+
+    await refreshProviderAccounts(
+      valuedOn("2026-11-02T18:00:00.000Z", 1_010_000),
+      connection,
+      null
+    );
+
+    await refreshProviderAccounts(
+      valuedOn("2026-11-03T08:00:00.000Z", 990_000),
+      connection,
+      null
+    );
+
+    const snapshots = await prisma.accountBalanceSnapshot.findMany({
+      orderBy: { day: "asc" },
+      select: { balanceMinor: true, currency: true, day: true },
+      where: { account: { connectionId: connection.id } },
+    });
+
+    expect(
+      snapshots.map(({ balanceMinor, currency, day }) => ({
+        balanceMinor,
+        currency,
+        day: day.toISOString(),
+      }))
+    ).toEqual([
+      {
+        balanceMinor: 1_010_000,
+        currency: "EUR",
+        day: "2026-11-02T00:00:00.000Z",
+      },
+      {
+        balanceMinor: 990_000,
+        currency: "EUR",
+        day: "2026-11-03T00:00:00.000Z",
+      },
+    ]);
+  });
+});
