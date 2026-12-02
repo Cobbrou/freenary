@@ -108,9 +108,10 @@ Every member, including you, now sets up their own account.
 
 9. Powens sends you back to Freenary. A notice says **Connected 3 accounts**, and **Connecteur de test** now reads **3 accounts · Not synced yet**.
 
-   ![Connect your bank in Freenary: Connecteur de test with 3 accounts, the Finish (1) button and the notice Connected 3 accounts](../images/16-onboarding-bank-connected.png)
+   ![Connect your bank in Freenary: Connecteur de test with 3 accounts and the notice Connected 3 accounts](../images/16-onboarding-bank-connected.png)
 
-10. Select **Finish (1)**. The number counts your connected banks.
+10. Select **Continue (1)**. The number counts your connected banks.
+11. On **Set up your budget**, select **Skip for now**. You can set up a budget later, in **Settings** › **Budget**.
 
 ## 7. Check that it works
 

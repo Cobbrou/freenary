@@ -34,7 +34,16 @@ export const AccountsWidget = ({ title }: { title?: string }) => {
         />
       ) : null}
       {query.data?.accounts.length === 0 ? (
-        <WidgetEmpty>{m.widget_accounts_empty()}</WidgetEmpty>
+        <WidgetEmpty>
+          {m.widget_accounts_empty()}{" "}
+          <Link
+            className="text-foreground font-medium underline underline-offset-4"
+            search={{ section: "bank-accounts" }}
+            to="/settings"
+          >
+            {m.widget_accounts_connect()}
+          </Link>
+        </WidgetEmpty>
       ) : null}
       {query.data && query.data.accounts.length > 0 ? (
         <ul className="flex flex-col">
