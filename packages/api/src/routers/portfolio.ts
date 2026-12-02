@@ -4,7 +4,10 @@ import { z } from "zod";
 
 import { protectedProcedure } from "../index";
 import { MAX_ACCOUNT_NAME_LENGTH } from "../lib/account-name";
-import { countedAccountsOf } from "../lib/account-types";
+import {
+  countedAccountsOf,
+  POSITION_ACCOUNT_TYPES,
+} from "../lib/account-types";
 import { balancesOf } from "../lib/accounts-summary";
 import {
   balanceHistory,
@@ -34,7 +37,7 @@ export const portfolioRouter = {
       const userId = context.session.user.id;
       const [firstMonthEnd] = monthEndsBefore(input.today, input.months);
 
-      const [accounts, transactions, converter] = await Promise.all([
+      const [accounts, transactions, snapshots, converter] = await Promise.all([
         prisma.bankAccount.findMany({
           select: {
             balanceMinor: true,
@@ -52,6 +55,21 @@ export const portfolioRouter = {
             date: { gt: firstMonthEnd },
           },
         }),
+        prisma.accountBalanceSnapshot.findMany({
+          select: {
+            accountId: true,
+            balanceMinor: true,
+            currency: true,
+            day: true,
+          },
+          where: {
+            account: {
+              ...countedAccountsOf(userId),
+              type: { in: POSITION_ACCOUNT_TYPES },
+            },
+            day: { lte: input.today },
+          },
+        }),
         userConverter(userId, firstMonthEnd ?? input.today, input.today),
       ]);
 
@@ -60,6 +78,7 @@ export const portfolioRouter = {
         points: balanceHistory(
           accounts,
           transactions,
+          snapshots,
           converter,
           input.today,
           input.months

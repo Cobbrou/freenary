@@ -357,6 +357,9 @@ export const reportedBalances = (
 const toBalanceAt = (balanceAt: string | undefined): Date | null =>
   balanceAt ? new Date(balanceAt) : null;
 
+const utcDayOf = (date: Date): Date =>
+  new Date(date.toISOString().slice(0, "YYYY-MM-DD".length));
+
 export const mainBalanceFields = (account: ProviderAccount) => {
   const { balanceAt, balanceMinor, currency } = account;
 
@@ -403,6 +406,19 @@ const replaceBalances = async (
         where: {
           accountId_currency: { accountId, currency: balance.currency },
         },
+      });
+    }),
+    ...balances.map((balance) => {
+      const snapshot = {
+        accountId,
+        currency: balance.currency,
+        day: utcDayOf(toBalanceAt(balance.balanceAt) ?? new Date()),
+      };
+
+      return prisma.accountBalanceSnapshot.upsert({
+        create: { ...snapshot, balanceMinor: balance.balanceMinor },
+        update: { balanceMinor: balance.balanceMinor },
+        where: { accountId_currency_day: snapshot },
       });
     }),
   ]);

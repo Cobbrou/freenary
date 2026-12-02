@@ -65,6 +65,7 @@ describe("balanceHistory", () => {
             date: new Date("2026-11-02T00:00:00.000Z"),
           },
         ],
+        [],
         euros,
         today,
         2
@@ -107,6 +108,7 @@ describe("balanceHistory", () => {
             date: new Date("2026-11-02T00:00:00.000Z"),
           },
         ],
+        [],
         euros,
         today,
         1
@@ -142,6 +144,7 @@ describe("balanceHistory", () => {
             date: new Date("2026-11-05T00:00:00.000Z"),
           },
         ],
+        [],
         euros,
         today,
         1
@@ -171,6 +174,7 @@ describe("balanceHistory", () => {
             date: new Date("2026-11-02T00:00:00.000Z"),
           },
         ],
+        [],
         dollars,
         today,
         1
@@ -210,6 +214,7 @@ describe("balanceHistory", () => {
             date: new Date("2026-11-03T00:00:00.000Z"),
           },
         ],
+        [],
         dollars,
         today,
         1
@@ -220,8 +225,52 @@ describe("balanceHistory", () => {
     ]);
   });
 
+  it("reads an account holding positions from its snapshots, not its transactions", () => {
+    expect(
+      balanceHistory(
+        [{ balanceMinor: 130_000, currency: "EUR", id: "pea", type: "PEA" }],
+        [
+          {
+            accountId: "pea",
+            amount: 10_000,
+            currency: "EUR",
+            date: new Date("2026-11-02T00:00:00.000Z"),
+          },
+        ],
+        [
+          {
+            accountId: "pea",
+            balanceMinor: 100_000,
+            currency: "EUR",
+            day: new Date("2026-09-20T00:00:00.000Z"),
+          },
+          {
+            accountId: "pea",
+            balanceMinor: 115_000,
+            currency: "EUR",
+            day: new Date("2026-10-31T00:00:00.000Z"),
+          },
+          {
+            accountId: "pea",
+            balanceMinor: 125_000,
+            currency: "EUR",
+            day: new Date("2026-11-05T00:00:00.000Z"),
+          },
+        ],
+        euros,
+        today,
+        3
+      )
+    ).toEqual([
+      { balanceMinor: 0, date: "2026-08-31" },
+      { balanceMinor: 100_000, date: "2026-09-30" },
+      { balanceMinor: 115_000, date: "2026-10-31" },
+      { balanceMinor: 130_000, date: "2026-11-18" },
+    ]);
+  });
+
   it("has no history when no account carries a balance", () => {
-    expect(balanceHistory([], [], euros, today, 6)).toBeNull();
+    expect(balanceHistory([], [], [], euros, today, 6)).toBeNull();
   });
 });
 

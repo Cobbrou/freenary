@@ -96,6 +96,7 @@ model BankAccount {
   transactions       Transaction[]
   holdings           Holding[]
   balances           AccountBalance[]
+  balanceSnapshots   AccountBalanceSnapshot[]
 
   @@unique([connectionId, providerAccountId])
   @@index([connectionId])
@@ -119,6 +120,23 @@ model AccountBalance {
 
   @@unique([accountId, currency])
   @@map("account_balance")
+}
+
+/// The balance of an account in one currency on one day, as the last sync of
+/// that day reported it. The history of accounts holding positions reads it,
+/// since their market moves are not transactions.
+model AccountBalanceSnapshot {
+  accountId    String
+  account      BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// ISO 4217 currency code of this balance.
+  currency     String
+  /// UTC day the provider valued the balance.
+  day          DateTime    @db.Date
+  /// Signed balance in minor units of `currency`.
+  balanceMinor BigInt
+
+  @@id([accountId, currency, day])
+  @@map("account_balance_snapshot")
 }
 
 /// Euro exchange reference rate from Frankfurter for one currency on one day.

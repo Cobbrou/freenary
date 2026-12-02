@@ -1,5 +1,5 @@
 import type { Converter } from "../fx/converter";
-import { signedBalanceOf } from "./account-types";
+import { accountTypeRule, signedBalanceOf } from "./account-types";
 import { balancesOf } from "./accounts-summary";
 import type { HeldBalance } from "./accounts-summary";
 
@@ -18,6 +18,13 @@ export interface HistoryTransaction {
   date: Date;
 }
 
+export interface HistorySnapshot {
+  accountId: string;
+  balanceMinor: number;
+  currency: string;
+  day: Date;
+}
+
 export interface BalancePoint {
   balanceMinor: number;
   date: string;
@@ -27,6 +34,7 @@ interface Ledger {
   balanceNow: number;
   currency: string;
   sign: number;
+  snapshots: { day: Date; signed: number }[] | null;
 }
 
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
@@ -51,10 +59,15 @@ export const monthEndsBefore = (today: Date, months: number): Date[] =>
       )
   );
 
-const ledgersOf = (accounts: readonly HistoryAccount[]) => {
+const ledgersOf = (
+  accounts: readonly HistoryAccount[],
+  snapshots: readonly HistorySnapshot[] = []
+) => {
   const ledgers = new Map<string, Ledger>();
 
   for (const account of accounts) {
+    const { holdsPositions } = accountTypeRule(account.type);
+
     for (const held of balancesOf(account)) {
       const signed = signedBalanceOf(account.type, held.balanceMinor);
 
@@ -62,21 +75,50 @@ const ledgersOf = (accounts: readonly HistoryAccount[]) => {
         balanceNow: signed,
         currency: held.currency,
         sign: signed === held.balanceMinor ? 1 : -1,
+        snapshots: holdsPositions ? [] : null,
       });
     }
+  }
+
+  for (const snapshot of snapshots) {
+    const ledger = ledgers.get(
+      ledgerKey(snapshot.accountId, snapshot.currency)
+    );
+
+    ledger?.snapshots?.push({
+      day: snapshot.day,
+      signed: ledger.sign * snapshot.balanceMinor,
+    });
   }
 
   return ledgers;
 };
 
+const ledgerBalanceAt = (ledger: Ledger, date: Date, rewind: boolean) => {
+  if (!(rewind && ledger.snapshots)) {
+    return ledger.balanceNow;
+  }
+
+  let latest: { day: Date; signed: number } | undefined;
+
+  for (const snapshot of ledger.snapshots) {
+    if (snapshot.day <= date && (!latest || snapshot.day > latest.day)) {
+      latest = snapshot;
+    }
+  }
+
+  return latest?.signed ?? 0;
+};
+
 export const balanceHistory = (
   accounts: readonly HistoryAccount[],
   transactions: readonly HistoryTransaction[],
+  snapshots: readonly HistorySnapshot[],
   converter: Converter,
   today: Date,
   months: number
 ): BalancePoint[] | null => {
-  const ledgers = ledgersOf(accounts);
+  const ledgers = ledgersOf(accounts, snapshots);
 
   if (ledgers.size === 0) {
     return null;
@@ -88,7 +130,8 @@ export const balanceHistory = (
     for (const ledger of ledgers.values()) {
       byCurrency.set(
         ledger.currency,
-        (byCurrency.get(ledger.currency) ?? 0) + ledger.balanceNow
+        (byCurrency.get(ledger.currency) ?? 0) +
+          ledgerBalanceAt(ledger, date, rewind)
       );
     }
 
@@ -97,7 +140,7 @@ export const balanceHistory = (
         ledgerKey(transaction.accountId, transaction.currency)
       );
 
-      if (rewind && ledger && transaction.date > date) {
+      if (rewind && ledger && !ledger.snapshots && transaction.date > date) {
         byCurrency.set(
           ledger.currency,
           (byCurrency.get(ledger.currency) ?? 0) -

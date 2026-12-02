@@ -64,6 +64,11 @@ These add up the balances of the `CHECKING` accounts and take off what `CARD` ac
 
 **Net worth** adds every account that reports a balance, converted into your reporting currency, then takes off the debts. An account holding several currencies counts all of them. A `LOAN` or `CARD` balance is always a debt, whether the bank reports it as a negative balance or as the amount left to repay. Any other account with a negative balance, such as an overdrawn current account, counts as a debt too. The chart of net worth at the end of each month follows the same rules.
 
+The chart finds the past balance of an account in one of two ways:
+
+- Most accounts start from today's balance and take back the transactions booked since each month end.
+- `PEA`, `BROKERAGE`, `LIFE_INSURANCE`, `CROWDLENDING`, `RETIREMENT`, `EMPLOYEE_SAVINGS` and `REAL_ESTATE` hold positions whose value moves with the markets, and those moves are not transactions. For them, the chart reads the balance each sync stored: every sync keeps the balance of each account and currency for the day the bank valued it, in the `account_balance_snapshot` table, and a later sync on the same day replaces it. A month end takes the last balance stored on or before it. Before the first sync that stored one, the account counts as zero, so its history starts at that sync.
+
 ### Spending, income and cash flow
 
 The spending breakdown, budget against actual, fixed against variable, weekly spending, the Sankey diagram, the cash-flow chart, recurring expenses and monthly income read only the transactions of `CHECKING`, `CARD` and `UNKNOWN` accounts. Interest paid into a Livret A, an order bought inside a PEA or a repayment line on a loan account counts in none of them.
