@@ -202,6 +202,18 @@ export const serverEnvSchema = {
         "Unset loads the dictionary with no check. A set key with no signature file makes the loader refuse the dictionary, and it warns `Dictionary signature missing:`.",
       section: "categorisation",
     }),
+  DICTIONARY_UPDATES: z
+    .stringbool()
+    .default(true)
+    .describe(
+      "`true` asks GitHub once a day for the newest merchant dictionary release, and swaps a newer dictionary into the running server without a restart."
+    )
+    .meta({
+      example: "true",
+      onError:
+        "`false` sends no request and keeps the dictionary shipped in the image. A value that is not a boolean string stops the start.",
+      section: "categorisation",
+    }),
   EMAIL_FROM: z
     .string()
     .optional()

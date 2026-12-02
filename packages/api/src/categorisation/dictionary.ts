@@ -23,6 +23,7 @@ interface DictionaryMerchant {
 }
 
 interface DictionaryState {
+  dataPath: string;
   entries: Map<string, DictionaryEntry> | null;
   loadedScope: Set<Iso3166Alpha2Country> | null;
   loading: Promise<void> | null;
@@ -34,6 +35,7 @@ const DATA_PATH = path.resolve(DATA_DIR, "merchants.jsonl.gz");
 const EVERY_COUNTRY = null;
 
 const state: DictionaryState = {
+  dataPath: DATA_PATH,
   entries: null,
   loadedScope: null,
   loading: null,
@@ -170,7 +172,7 @@ const widenTo = async (
     wanted === null ? null : new Set([...(state.loadedScope ?? []), ...wanted]);
 
   state.entries = await buildDictionaryFromFile(
-    DATA_PATH,
+    state.dataPath,
     new Map(),
     widenedScope
   );
@@ -239,4 +241,22 @@ export const replaceDictionaryEntries = (
   state.entries = entries === null ? null : new Map(entries);
   state.loadedScope = EVERY_COUNTRY;
   state.loading = null;
+};
+
+export const dictionaryFilePath = (): string => state.dataPath;
+
+export const switchDictionaryFile = async (filePath: string): Promise<void> => {
+  const queuedBehind = state.loading;
+
+  state.loading = (async () => {
+    if (queuedBehind) {
+      await queuedBehind.then(Option.some).catch(Option.none);
+    }
+
+    state.dataPath = filePath;
+    state.entries = null;
+    state.loadedScope = null;
+  })();
+
+  await state.loading;
 };
