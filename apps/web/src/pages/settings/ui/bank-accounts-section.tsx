@@ -12,6 +12,7 @@ import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 
 import { ConnectBankDialog } from "./connect-bank-dialog";
+import { ManualAccountsSection } from "./manual-accounts-section";
 import { SettingsList, SettingsPane } from "./settings-section";
 
 export const BankAccountsSection = () => {
@@ -55,6 +56,7 @@ export const BankAccountsSection = () => {
       title={m.settings_tab_bank_accounts()}
     >
       <SettingsList>{renderList()}</SettingsList>
+      <ManualAccountsSection />
       <LeftOutAccountsDialog />
     </SettingsPane>
   );

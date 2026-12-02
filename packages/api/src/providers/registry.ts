@@ -1,6 +1,7 @@
 import { settings } from "@freenary/instance-config";
 
 import { enableBankingProvider } from "./enable-banking";
+import { manualProvider } from "./manual";
 import { mockProvider } from "./mock";
 import { powensProvider } from "./powens";
 import type { BankingProvider } from "./types";
@@ -10,6 +11,7 @@ const developmentOnlyProviders: Record<string, BankingProvider> =
 
 const providers: Record<string, BankingProvider> = {
   [enableBankingProvider.id]: enableBankingProvider,
+  [manualProvider.id]: manualProvider,
   [powensProvider.id]: powensProvider,
   ...developmentOnlyProviders,
 };
