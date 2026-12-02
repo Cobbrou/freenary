@@ -39,6 +39,7 @@ const OnboardingContent = () => {
         isCompleting={wizard.isCompleting}
         isPending={bankLinking === "pending"}
         onBack={wizard.handleBack}
+        onBankContinue={wizard.handleBankContinue}
         onBudgetMonthChange={wizard.handleBudgetMonthChange}
         onBudgetMonthContinue={wizard.handleBudgetMonthContinue}
         onCountriesChange={wizard.handleCountriesChange}
