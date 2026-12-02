@@ -29,6 +29,7 @@ interface BudgetMonthFieldProps {
 
 const ANCHOR_LABELS = {
   DAY_OF_MONTH: m.budget_month_anchor_day_of_month,
+  FIRST_WORKING_DAY: m.budget_month_anchor_first_working_day,
   LAST_DAY: m.budget_month_anchor_last_day,
   LAST_WORKING_DAY: m.budget_month_anchor_last_working_day,
 } satisfies Record<BudgetMonthAnchor, () => string>;
@@ -125,7 +126,8 @@ export const BudgetMonthField = ({
         value={value.startDay}
       />
     ) : null}
-    {value.anchor === "LAST_WORKING_DAY" ? (
+    {value.anchor === "LAST_WORKING_DAY" ||
+    value.anchor === "FIRST_WORKING_DAY" ? (
       <HolidayCountrySelect
         disabled={disabled}
         onValueChange={(country) => onChange({ ...value, country })}

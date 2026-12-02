@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { lastWorkingDayOfMonth } from "./public-holidays";
+import {
+  firstWorkingDayOfMonth,
+  lastWorkingDayOfMonth,
+} from "./public-holidays";
 
 export interface BudgetMonth {
   month: number;
@@ -16,6 +19,7 @@ export const BUDGET_MONTH_ANCHORS = [
   "DAY_OF_MONTH",
   "LAST_DAY",
   "LAST_WORKING_DAY",
+  "FIRST_WORKING_DAY",
 ] as const;
 
 export type BudgetMonthAnchor = (typeof BUDGET_MONTH_ANCHORS)[number];
@@ -23,7 +27,8 @@ export type BudgetMonthAnchor = (typeof BUDGET_MONTH_ANCHORS)[number];
 export type BudgetMonthRule =
   | { anchor: "DAY_OF_MONTH"; startDay: number }
   | { anchor: "LAST_DAY" }
-  | { anchor: "LAST_WORKING_DAY"; country: string | null };
+  | { anchor: "LAST_WORKING_DAY"; country: string | null }
+  | { anchor: "FIRST_WORKING_DAY"; country: string | null };
 
 export interface BudgetMonthSetting {
   anchor: BudgetMonthAnchor;
@@ -85,7 +90,7 @@ export const budgetMonthRuleOf = ({
     return { anchor };
   }
 
-  if (anchor === "LAST_WORKING_DAY") {
+  if (anchor === "LAST_WORKING_DAY" || anchor === "FIRST_WORKING_DAY") {
     return { anchor, country };
   }
 
@@ -109,6 +114,12 @@ export const budgetMonthStart = (
     const previous = normalised(year, month - 1);
 
     return lastWorkingDayOfMonth(previous.year, previous.month, rule.country);
+  }
+
+  if (rule.anchor === "FIRST_WORKING_DAY") {
+    const current = normalised(year, month);
+
+    return firstWorkingDayOfMonth(current.year, current.month, rule.country);
   }
 
   const startMonth =

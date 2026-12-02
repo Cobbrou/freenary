@@ -81,3 +81,17 @@ export const lastWorkingDayOfMonth = (
 
   return day;
 };
+
+export const firstWorkingDayOfMonth = (
+  year: number,
+  month: number,
+  country: string | null
+): Date => {
+  let day = new Date(Date.UTC(year, month, 1));
+
+  while (!isWorkingDay(day, country)) {
+    day = new Date(day.getTime() + MS_PER_DAY);
+  }
+
+  return day;
+};

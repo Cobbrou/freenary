@@ -721,6 +721,7 @@
   "budget_merchant_search_empty": "No companies match your search",
   "budget_money_left": "Money left",
   "budget_month_anchor_day_of_month": "Day of the month",
+  "budget_month_anchor_first_working_day": "First working day",
   "budget_month_anchor_label": "Budget month starts on",
   "budget_month_anchor_last_day": "Last day",
   "budget_month_anchor_last_working_day": "Last working day",

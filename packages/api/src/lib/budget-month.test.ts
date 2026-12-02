@@ -18,6 +18,8 @@ const MARCH = 2;
 const APRIL = 3;
 const MAY = 4;
 const JUNE = 5;
+const JULY = 6;
+const AUGUST = 7;
 const DECEMBER = 11;
 
 const onDay = (startDay: number): BudgetMonthRule => ({
@@ -29,6 +31,11 @@ const LAST_DAY: BudgetMonthRule = { anchor: "LAST_DAY" };
 
 const lastWorkingDay = (country: string | null): BudgetMonthRule => ({
   anchor: "LAST_WORKING_DAY",
+  country,
+});
+
+const firstWorkingDay = (country: string | null): BudgetMonthRule => ({
+  anchor: "FIRST_WORKING_DAY",
   country,
 });
 
@@ -113,6 +120,39 @@ describe("budgetMonthRange on the last working day", () => {
   });
 });
 
+const startOf = (month: number, year: number, country: string | null) =>
+  budgetMonthRange(
+    { month, year },
+    firstWorkingDay(country)
+  ).from.toISOString();
+
+describe("budgetMonthRange on the first working day", () => {
+  test("moves forward to Monday when the 1st is a Saturday", () => {
+    expect(startOf(AUGUST, 2026, null)).toBe("2026-08-03T00:00:00.000Z");
+  });
+
+  test("moves forward to Monday when the 1st is a Sunday", () => {
+    expect(startOf(MARCH, 2026, null)).toBe("2026-03-02T00:00:00.000Z");
+  });
+
+  test("skips 1 May in France", () => {
+    expect(startOf(MAY, 2025, null)).toBe("2025-05-01T00:00:00.000Z");
+    expect(startOf(MAY, 2025, "FR")).toBe("2025-05-02T00:00:00.000Z");
+  });
+
+  test("skips 1 January and the weekend after it", () => {
+    expect(startOf(JANUARY, 2027, "FR")).toBe("2027-01-04T00:00:00.000Z");
+  });
+
+  test("ends the day before the next first working day", () => {
+    expect(
+      isoRange(
+        budgetMonthRange({ month: JULY, year: 2026 }, firstWorkingDay("FR"))
+      )
+    ).toEqual(["2026-07-01T00:00:00.000Z", "2026-08-02T23:59:59.999Z"]);
+  });
+});
+
 describe("budgetMonthOfDay", () => {
   test("places every day of a period in the month that names it", () => {
     const rules = [
@@ -123,6 +163,7 @@ describe("budgetMonthOfDay", () => {
       onDay(28),
       LAST_DAY,
       lastWorkingDay("FR"),
+      firstWorkingDay("FR"),
     ];
 
     for (const rule of rules) {
