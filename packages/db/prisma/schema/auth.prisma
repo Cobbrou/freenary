@@ -26,6 +26,9 @@ model User {
   /// ISO 4217 currency every total is converted to. Null follows the
   /// currency most of the user's current accounts use.
   reportingCurrency         String?
+  /// Opt-in notification types the user turned on in Settings, such as
+  /// "income_received". Types missing here stay off.
+  enabledNotifications      String[]                @default([])
   onboardingCompletedAt     DateTime?
   role                      UserRole                @default(MEMBER)
   createdAt                 DateTime                @default(now())

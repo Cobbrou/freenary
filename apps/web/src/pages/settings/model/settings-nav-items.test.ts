@@ -29,7 +29,7 @@ describe("settingsNavCategoriesFor", () => {
   it("groups the operator's tabs under six categories", () => {
     expect(sectionsByCategory("operator")).toEqual([
       ["account", ["profile"]],
-      ["preferences", ["appearance", "assistant"]],
+      ["preferences", ["appearance", "notifications", "assistant"]],
       ["finances", ["bank-accounts", "budget", "categories"]],
       ["security", ["sign-in", "sessions", "api-keys"]],
       ["data", ["export"]],

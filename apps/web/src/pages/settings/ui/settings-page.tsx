@@ -43,6 +43,7 @@ import { BankAccountsSection } from "./bank-accounts-section";
 import { BudgetingSection } from "./budgeting-section";
 import { CategoriesSection } from "./categories-section";
 import { DataExportPane } from "./data-export-pane";
+import { NotificationsPane } from "./notifications-pane";
 import { ProfilePane } from "./profile-pane";
 import { SecurityAccountsSection } from "./security-accounts-section";
 import type { OAuthProviderOption } from "./security-accounts-section";
@@ -193,6 +194,7 @@ const SettingsContent = ({
       />
     ),
     export: <DataExportPane />,
+    notifications: <NotificationsPane />,
     profile: <ProfilePane />,
     services: <ServicesPane />,
     sessions: (

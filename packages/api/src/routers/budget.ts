@@ -530,6 +530,7 @@ export const budgetRouter = {
         search: z.string().max(MAX_SEARCH_TEXT_LENGTH).optional(),
         sort: z.enum(["date", "amount"]).default("date"),
         to: z.coerce.date(),
+        transactionId: z.string().min(1).max(64).optional(),
       })
     )
     .handler(async ({ context, input }) => {
@@ -544,6 +545,7 @@ export const budgetRouter = {
         search,
         sort,
         to,
+        transactionId,
       } = input;
 
       const dateFilter = { gte: from, lte: to };
@@ -587,6 +589,7 @@ export const budgetRouter = {
         accountId,
         amount: directionFilter,
         date: dateFilter,
+        id: transactionId,
       };
 
       if (conditions.length > 0) {

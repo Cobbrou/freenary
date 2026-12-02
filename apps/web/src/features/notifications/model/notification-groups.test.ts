@@ -10,6 +10,7 @@ const entry = (
   count: 3,
   createdAt: "2026-11-20T08:02:00.000Z",
   id,
+  income: null,
   isRead: false,
   type: "transactions_to_check",
   ...overrides,
