@@ -12,7 +12,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import { useId } from "react";
 
-import { ACCOUNT_TYPE_LABELS, accountName } from "@/entities/account";
+import {
+  ACCOUNT_TYPE_LABELS,
+  accountName,
+  institutionLabel,
+} from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
 import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
@@ -26,6 +30,7 @@ import {
 } from "../model/settings-nav-items";
 import { useAccountExclusion } from "../model/use-account-exclusion";
 import { AccountRename } from "./account-rename";
+import { ManualAccountValue } from "./manual-account-value";
 import { SettingsNav } from "./settings-nav";
 import {
   SettingsList,
@@ -122,7 +127,7 @@ const AccountSettingsContent = ({ account }: { account: PortfolioAccount }) => {
   return (
     <SettingsPane
       description={m.home_accounts_meta({
-        institution: account.institutionName,
+        institution: institutionLabel(account),
         type: ACCOUNT_TYPE_LABELS[account.type](),
       })}
       title={accountName(account)}
@@ -138,7 +143,7 @@ const AccountSettingsContent = ({ account }: { account: PortfolioAccount }) => {
           />
           <DetailRow
             label={m.settings_bank_account_detail_institution()}
-            value={account.institutionName}
+            value={institutionLabel(account)}
           />
           <DetailRow
             label={m.settings_bank_account_detail_type()}
@@ -148,16 +153,29 @@ const AccountSettingsContent = ({ account }: { account: PortfolioAccount }) => {
             label={m.settings_bank_account_detail_currency()}
             value={account.currency ?? "—"}
           />
-          <DetailRow
-            label={m.settings_bank_account_detail_iban()}
-            value={maskIban(iban)}
-          />
-          <DetailRow
-            label={m.settings_bank_account_detail_last_synced()}
-            value={lastSynced}
-          />
+          {account.isManual ? null : (
+            <>
+              <DetailRow
+                label={m.settings_bank_account_detail_iban()}
+                value={maskIban(iban)}
+              />
+              <DetailRow
+                label={m.settings_bank_account_detail_last_synced()}
+                value={lastSynced}
+              />
+            </>
+          )}
         </dl>
       </SettingsSection>
+
+      {account.isManual ? (
+        <SettingsSection
+          description={m.manual_account_value_description()}
+          title={m.manual_account_value_title()}
+        >
+          <ManualAccountValue account={account} />
+        </SettingsSection>
+      ) : null}
 
       <DisplaySection account={account} />
     </SettingsPane>

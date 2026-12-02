@@ -3490,6 +3490,117 @@
         }
       }
     },
+    "/portfolio/createManualAccount": {
+      "post": {
+        "operationId": "portfolio.createManualAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "balanceMinor": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "type": {
+                    "enum": [
+                      "CHECKING",
+                      "CARD",
+                      "SAVINGS",
+                      "LIVRET_A",
+                      "LDDS",
+                      "LEP",
+                      "CEL",
+                      "PEL",
+                      "TERM_DEPOSIT",
+                      "BROKERAGE",
+                      "PEA",
+                      "LIFE_INSURANCE",
+                      "RETIREMENT",
+                      "EMPLOYEE_SAVINGS",
+                      "REAL_ESTATE",
+                      "CROWDLENDING",
+                      "LOAN",
+                      "UNKNOWN"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": ["balanceMinor", "currency", "name", "type"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/deleteManualAccount": {
+      "post": {
+        "operationId": "portfolio.deleteManualAccount",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": ["accountId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portfolio/getBalanceHistory": {
       "post": {
         "operationId": "portfolio.getBalanceHistory",
@@ -3584,6 +3695,50 @@
                   }
                 },
                 "required": ["accountId", "name"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/setManualBalance": {
+      "post": {
+        "operationId": "portfolio.setManualBalance",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "balanceMinor": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": ["accountId", "balanceMinor"]
               }
             }
           }

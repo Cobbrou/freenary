@@ -37,6 +37,7 @@ Each account has one type, stored in the `type` column of `bank_account`.
 
   > **TODO (unverified):** check that Enable Banking sends `cash_account_type` and `product` for the accounts of a French bank.
 
+- **An account entered by hand** takes the type you pick when you add it, as [Add assets and loans by hand](../how-to/add-assets-by-hand.md) shows. Freenary keeps it under a `manual` connection, one per user, that no sync changes. The form offers `UNKNOWN` as **Other (crypto, car…)**.
 - When the provider gives only `SAVINGS` or `UNKNOWN`, Freenary reads the product and account names. A name such as `LIVRET A`, `LDDS`, `Livret d'Épargne Populaire`, `PEL`, `CEL`, `PEA-PME` or `Compte à terme` gives the matching type. Any other type the provider sends is kept as it is.
 
 An account imported before these types existed keeps its old type until Powens reports it again on the next sync. An Enable Banking account keeps its old type until the bank is connected again.

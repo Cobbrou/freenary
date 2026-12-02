@@ -18,6 +18,7 @@ import {
   accountHeadlineOf,
   accountName,
   heldBalancesOf,
+  institutionLabel,
 } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
 import { TransactionDetailDrawer } from "@/features/transaction-details";
@@ -139,7 +140,7 @@ const AccountHeader = ({
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-muted-foreground text-sm">
             {m.home_accounts_meta({
-              institution: account.institutionName,
+              institution: institutionLabel(account),
               type: ACCOUNT_TYPE_LABELS[account.type](),
             })}
           </p>

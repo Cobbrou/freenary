@@ -34,6 +34,7 @@ import {
   releasePairedTransfers,
 } from "../lib/remove-bank-accounts";
 import { reopenConnection } from "../lib/reopen-connection";
+import { MANUAL_PROVIDER_ID } from "../providers/manual";
 import { getDefaultProvider, getProvider } from "../providers/registry";
 import type {
   BankingProvider,
@@ -553,7 +554,10 @@ export const bankConnectionRouter = {
         lastSyncedAt: true,
         status: true,
       },
-      where: { userId: context.session.user.id },
+      where: {
+        provider: { not: MANUAL_PROVIDER_ID },
+        userId: context.session.user.id,
+      },
     });
 
     return {

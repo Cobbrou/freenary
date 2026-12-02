@@ -380,7 +380,7 @@ export const mainBalanceFields = (account: ProviderAccount) => {
   };
 };
 
-const replaceBalances = async (
+export const replaceBalances = async (
   accountId: string,
   balances: readonly ProviderBalance[]
 ): Promise<void> => {

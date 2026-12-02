@@ -1,7 +1,11 @@
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 
-import { AccountBalance, accountName } from "@/entities/account";
+import {
+  AccountBalance,
+  accountName,
+  institutionLabel,
+} from "@/entities/account";
 import { m } from "@/paraglide/messages.js";
 
 import { useOverview } from "../model/queries";
@@ -50,7 +54,7 @@ export const AccountsWidget = ({ title }: { title?: string }) => {
                     {accountName(account)}
                   </span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {account.institutionName}
+                    {institutionLabel(account)}
                   </span>
                 </span>
                 <AccountBalance

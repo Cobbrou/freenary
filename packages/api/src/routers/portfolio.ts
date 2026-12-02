@@ -1,4 +1,6 @@
-import prisma from "@freenary/db";
+import { randomUUID } from "node:crypto";
+
+import prisma, { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -11,18 +13,113 @@ import {
   monthEndsBefore,
   unconvertedHistoryCurrencies,
 } from "../lib/balance-history";
+import { replaceBalances } from "../lib/bank-sync";
 import {
   currentAccountsOf,
   holdingsSummaryOf,
   netWorthOf,
 } from "../lib/net-worth";
 import { userConverter } from "../lib/user-currency";
+import { MANUAL_PROVIDER_ID, MANUAL_SESSION_ID } from "../providers/manual";
+import { PROVIDER_ACCOUNT_TYPES } from "../providers/types";
+
+const manualAccountOf = (userId: string, accountId: string) => ({
+  connection: { provider: MANUAL_PROVIDER_ID, userId },
+  id: accountId,
+});
+
+const storeManualBalance = async (
+  accountId: string,
+  currency: string,
+  balanceMinor: number
+) => {
+  const balanceAt = new Date();
+
+  await prisma.bankAccount.update({
+    data: { balanceAt, balanceMinor },
+    where: { id: accountId },
+  });
+
+  await replaceBalances(accountId, [
+    { balanceAt: balanceAt.toISOString(), balanceMinor, currency },
+  ]);
+};
+
+const manualBalanceSchema = z
+  .number()
+  .int()
+  .min(-MAX_SAFE_MINOR_UNITS)
+  .max(MAX_SAFE_MINOR_UNITS);
+
+const notFound = () =>
+  new ORPCError("NOT_FOUND", { message: "Account not found" });
 
 const BALANCES_SELECT = {
   select: { balanceAt: true, balanceMinor: true, currency: true },
 } as const;
 
 export const portfolioRouter = {
+  createManualAccount: protectedProcedure
+    .input(
+      z.object({
+        balanceMinor: manualBalanceSchema,
+        currency: z
+          .string()
+          .regex(/^[A-Z]{3}$/u, "An ISO 4217 code such as EUR"),
+        name: z.string().trim().min(1).max(MAX_ACCOUNT_NAME_LENGTH),
+        type: z.enum(PROVIDER_ACCOUNT_TYPES),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      const connection = await prisma.bankConnection.upsert({
+        create: {
+          institutionName: "Freenary",
+          provider: MANUAL_PROVIDER_ID,
+          providerSessionId: MANUAL_SESSION_ID,
+          userId,
+        },
+        select: { id: true },
+        update: {},
+        where: {
+          userId_provider_providerSessionId: {
+            provider: MANUAL_PROVIDER_ID,
+            providerSessionId: MANUAL_SESSION_ID,
+            userId,
+          },
+        },
+      });
+
+      const account = await prisma.bankAccount.create({
+        data: {
+          connectionId: connection.id,
+          currency: input.currency,
+          name: input.name,
+          providerAccountId: randomUUID(),
+          type: input.type,
+        },
+        select: { id: true },
+      });
+
+      await storeManualBalance(account.id, input.currency, input.balanceMinor);
+
+      return { accountId: account.id };
+    }),
+
+  deleteManualAccount: protectedProcedure
+    .input(z.object({ accountId: z.string().max(64) }))
+    .handler(async ({ context, input }) => {
+      const { count } = await prisma.bankAccount.deleteMany({
+        where: manualAccountOf(context.session.user.id, input.accountId),
+      });
+
+      if (count === 0) {
+        throw notFound();
+      }
+
+      return { ok: true };
+    }),
+
   getBalanceHistory: protectedProcedure
     .input(
       z.object({
@@ -84,7 +181,7 @@ export const portfolioRouter = {
           balanceAt: true,
           balanceMinor: true,
           balances: BALANCES_SELECT,
-          connection: { select: { institutionName: true } },
+          connection: { select: { institutionName: true, provider: true } },
           currency: true,
           customName: true,
           excluded: true,
@@ -127,6 +224,7 @@ export const portfolioRouter = {
         exclusionReason: account.exclusionReason,
         id: account.id,
         institutionName: account.connection.institutionName,
+        isManual: account.connection.provider === MANUAL_PROVIDER_ID,
         name: account.customName ?? account.name,
         type: account.type,
       })),
@@ -155,8 +253,34 @@ export const portfolioRouter = {
       });
 
       if (count === 0) {
-        throw new ORPCError("NOT_FOUND", { message: "Account not found" });
+        throw notFound();
       }
+
+      return { ok: true };
+    }),
+
+  setManualBalance: protectedProcedure
+    .input(
+      z.object({
+        accountId: z.string().max(64),
+        balanceMinor: manualBalanceSchema,
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const account = await prisma.bankAccount.findFirst({
+        select: { currency: true, id: true },
+        where: manualAccountOf(context.session.user.id, input.accountId),
+      });
+
+      if (!account?.currency) {
+        throw notFound();
+      }
+
+      await storeManualBalance(
+        account.id,
+        account.currency,
+        input.balanceMinor
+      );
 
       return { ok: true };
     }),

@@ -2,7 +2,11 @@ import { Skeleton } from "@freenary/ui/components/skeleton";
 import { RiAddLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 
-import { AccountBalance, accountName } from "@/entities/account";
+import {
+  AccountBalance,
+  accountName,
+  institutionLabel,
+} from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
 import { m } from "@/paraglide/messages.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
@@ -36,9 +40,9 @@ const AccountTile = ({
         <span className="text-muted-foreground truncate text-xs">
           {account.excluded
             ? m.home_account_excluded({
-                institution: account.institutionName,
+                institution: institutionLabel(account),
               })
-            : account.institutionName}
+            : institutionLabel(account)}
         </span>
       </span>
       <AccountBalance

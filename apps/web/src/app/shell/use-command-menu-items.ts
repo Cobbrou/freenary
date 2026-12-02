@@ -15,7 +15,11 @@ import { useQuery } from "@tanstack/react-query";
 import { MessagesSparkle } from "kubai-icons-react";
 import { useMemo } from "react";
 
-import { accountName, formatAccountBalances } from "@/entities/account";
+import {
+  accountName,
+  formatAccountBalances,
+  institutionLabel,
+} from "@/entities/account";
 import {
   assistantStatusQueryOptions,
   showsSubscriptionSettings,
@@ -208,7 +212,7 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
         amount:
           formatAccountBalances(account, overview.data?.currency ?? "EUR") ??
           undefined,
-        description: account.institutionName ?? undefined,
+        description: institutionLabel(account),
         group: m.command_menu_group_accounts(),
         icon: ACCOUNT_ICON,
         label: accountName(account),
