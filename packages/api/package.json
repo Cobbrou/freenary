@@ -27,6 +27,7 @@
     "./lib/json-request": "./src/lib/json-request.ts",
     "./lib/money": "./src/lib/money.ts",
     "./lib/public-holidays": "./src/lib/public-holidays.ts",
+    "./lib/savings-goals": "./src/lib/savings-goals.ts",
     "./lib/taxonomy": "./src/lib/taxonomy.ts",
     "./lib/transaction-filters": "./src/lib/transaction-filters.ts",
     "./mcp/handler": "./src/mcp/handler.ts",

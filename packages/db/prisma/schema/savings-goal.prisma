@@ -1,0 +1,36 @@
+/// Something a member saves for. A goal follows either accounts, where its
+/// progress is their balance, or a saving category, where its progress is
+/// what left the everyday accounts into that category since the goal was
+/// created. A goal whose accounts were all removed follows nothing and stays.
+model SavingsGoal {
+  id          String               @id @default(cuid())
+  userId      String
+  user        User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  /// Amount to reach in minor units of the reporting currency, like a
+  /// budget line; always positive.
+  targetMinor BigInt
+  /// Day the member wants to reach the target by; null for no deadline.
+  targetDate  DateTime?            @db.Date
+  /// Saving category slug the goal follows; null when it follows accounts.
+  category    String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  accounts    SavingsGoalAccount[]
+
+  @@index([userId, createdAt])
+  @@map("savings_goal")
+}
+
+/// An account a savings goal follows. Several goals may follow one account,
+/// and each counts its whole balance.
+model SavingsGoalAccount {
+  goalId    String
+  goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  accountId String
+  account   BankAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@id([goalId, accountId])
+  @@index([accountId])
+  @@map("savings_goal_account")
+}

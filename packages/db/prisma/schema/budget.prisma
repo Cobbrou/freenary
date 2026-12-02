@@ -96,6 +96,7 @@ model BankAccount {
   transactions       Transaction[]
   holdings           Holding[]
   balances           AccountBalance[]
+  savingsGoals       SavingsGoalAccount[]
 
   @@unique([connectionId, providerAccountId])
   @@index([connectionId])
