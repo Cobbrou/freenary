@@ -3557,6 +3557,28 @@
         }
       }
     },
+    "/portfolio/listHoldings": {
+      "post": {
+        "operationId": "portfolio.listHoldings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portfolio/renameAccount": {
       "post": {
         "operationId": "portfolio.renameAccount",
