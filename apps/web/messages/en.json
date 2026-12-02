@@ -619,6 +619,7 @@
   "budget_cash_flow_chart_label": "Cash flow from income sources to category groups and their categories",
   "budget_cash_flow_empty": "No money moved in this period.",
   "budget_cash_flow_loading": "Loading cash flow",
+  "budget_cash_flow_other_categories": "{group}: {count} more",
   "budget_cash_flow_title": "Cash flow",
   "budget_category_reset": "Reset to auto-detected category",
   "budget_category_search_empty": "No categories match your search",

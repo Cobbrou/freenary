@@ -628,6 +628,7 @@
   "budget_cash_flow_chart_label": "Flux d’argent des sources de revenus vers les groupes de catégories et leurs catégories",
   "budget_cash_flow_empty": "Aucun mouvement sur cette période.",
   "budget_cash_flow_loading": "Chargement des flux d’argent",
+  "budget_cash_flow_other_categories": "{group} : {count} autres",
   "budget_cash_flow_title": "Flux d’argent",
   "budget_category_reset": "Rétablir la catégorie détectée automatiquement",
   "budget_category_search_empty": "Aucune catégorie ne correspond à votre recherche",
