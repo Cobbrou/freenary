@@ -3,6 +3,7 @@ import type { LinkOptions } from "@tanstack/react-router";
 import {
   Home,
   MessagesSparkle,
+  PiggyBank,
   Receipt,
   Repeat,
   Settings,
@@ -52,6 +53,13 @@ export const MAIN_NAV_ITEMS = [
     label: m.nav_budget_recurring,
     routeId: "/_auth/budget/recurring",
     to: "/budget/recurring",
+  },
+  {
+    color: CHART_COLOR_VARS.purple,
+    icon: PiggyBank,
+    label: m.nav_goals,
+    routeId: "/_auth/goals",
+    to: "/goals",
   },
 ] as const satisfies readonly NavItem[];
 

@@ -165,6 +165,15 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `portfolio.getOverview` | `POST /api-reference/portfolio/getOverview` | Signed in | none |
 | `portfolio.renameAccount` | `POST /api-reference/portfolio/renameAccount` | Signed in | `accountId` string, required; `name` string or null, required |
 
+## savingsGoals
+
+| Procedure | HTTP route | Access | Input fields |
+| --- | --- | --- | --- |
+| `savingsGoals.create` | `POST /api-reference/savingsGoals/create` | Signed in | `accountIds` array of string, required; `category` `"retirement"` or `"savings"` or `"securities"` or null, required; `name` string, required; `targetDate` string (date) or null, required; `targetMinor` integer, required |
+| `savingsGoals.delete` | `POST /api-reference/savingsGoals/delete` | Signed in | `id` string, required |
+| `savingsGoals.list` | `POST /api-reference/savingsGoals/list` | Signed in | `today` string (date), required |
+| `savingsGoals.update` | `POST /api-reference/savingsGoals/update` | Signed in | `accountIds` array of string, required; `category` `"retirement"` or `"savings"` or `"securities"` or null, required; `name` string, required; `targetDate` string (date) or null, required; `targetMinor` integer, required; `id` string, required |
+
 ## settings
 
 | Procedure | HTTP route | Access | Input fields |
