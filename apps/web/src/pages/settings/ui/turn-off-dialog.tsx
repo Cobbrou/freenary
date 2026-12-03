@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -24,7 +24,8 @@ export const TurnOffDialog = ({
   onConfirm,
   provider,
 }: TurnOffDialogProps) => (
-  <AlertDialog
+  <Dialog
+    alert
     onOpenChange={(next) => {
       if (!next) {
         onCancel();
@@ -32,25 +33,27 @@ export const TurnOffDialog = ({
     }}
     open={isOpen}
   >
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>
           {m.settings_integrations_turn_off_title({ provider })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+        </DialogTitle>
+        <DialogDescription>
           {m.settings_integrations_turn_off_description()}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-        <AlertDialogAction
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <DialogClose render={<Button variant="tertiary" />}>
+          {m.settings_cancel()}
+        </DialogClose>
+        <Button
           className="text-destructive hover:text-destructive"
           onClick={onConfirm}
           variant="ghost"
         >
           {m.setup_turn_off()}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );

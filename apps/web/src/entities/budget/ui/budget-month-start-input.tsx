@@ -6,11 +6,7 @@ import {
   MAX_BUDGET_MONTH_START_DAY,
 } from "@freenary/api/lib/budget-month";
 import type { BudgetMonthSetting } from "@freenary/api/lib/budget-month";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
+import { Input } from "@freenary/ui/components/input";
 import { useId, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -25,7 +21,7 @@ interface BudgetMonthStartInputProps {
   value: number;
 }
 
-const GROUP_WIDTH = "w-24";
+const INPUT_WIDTH = "w-32";
 
 const parsedStartDay = (draft: string): number | null => {
   const parsed = budgetMonthStartDaySchema.safeParse(Number(draft));
@@ -55,31 +51,33 @@ export const BudgetMonthStartInput = ({
 
   return (
     <div className="flex flex-col gap-1">
-      <InputGroup className={GROUP_WIDTH}>
-        <InputGroupInput
-          aria-describedby={isInvalid ? errorId : undefined}
-          aria-invalid={isInvalid}
-          aria-label={m.budget_month_start_label()}
-          className="tabular-nums"
-          disabled={disabled}
-          inputMode="numeric"
-          max={MAX_BUDGET_MONTH_START_DAY}
-          min={DEFAULT_BUDGET_MONTH_START_DAY}
-          onBlur={commit}
-          onChange={(event) => setEditing(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              commit();
-            }
-          }}
-          step={1}
-          type="number"
-          value={draft}
-        />
-        <InputGroupAddon align="inline-end">
+      <div className="flex items-center gap-2">
+        <div className={INPUT_WIDTH}>
+          <Input
+            aria-describedby={isInvalid ? errorId : undefined}
+            aria-invalid={isInvalid}
+            aria-label={m.budget_month_start_label()}
+            className="tabular-nums"
+            disabled={disabled}
+            inputMode="numeric"
+            max={MAX_BUDGET_MONTH_START_DAY}
+            min={DEFAULT_BUDGET_MONTH_START_DAY}
+            onBlur={commit}
+            onChange={(event) => setEditing(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                commit();
+              }
+            }}
+            step={1}
+            type="number"
+            value={draft}
+          />
+        </div>
+        <span className="text-muted-foreground text-sm">
           {m.budget_month_start_unit()}
-        </InputGroupAddon>
-      </InputGroup>
+        </span>
+      </div>
       {isInvalid ? (
         <p className="text-destructive text-xs" id={errorId}>
           {m.budget_month_start_invalid()}

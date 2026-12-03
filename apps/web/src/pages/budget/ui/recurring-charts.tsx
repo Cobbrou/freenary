@@ -13,10 +13,6 @@ import {
   SelectTrigger,
 } from "@freenary/ui/components/select";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@freenary/ui/components/toggle-group";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
@@ -25,6 +21,7 @@ import { useMemo } from "react";
 import type { RecurringData } from "@/entities/recurring";
 import { m } from "@/paraglide/messages.js";
 import { PRESS_MOTION } from "@/shared/ui/list-controls";
+import { ValueTabs } from "@/shared/ui/value-tabs";
 
 import {
   forecastSeries,
@@ -280,32 +277,16 @@ export const RecurringCharts = ({
               {VIEW_TITLE_GETTERS[view]()}
             </CardTitle>
             <CardAction>
-              <ToggleGroup
-                aria-label={m.budget_recurring_view_switch_label()}
-                onValueChange={([next]) => {
-                  const chosen = RECURRING_VIEWS.find(
-                    (candidate) => candidate === next
-                  );
-
-                  if (chosen) {
-                    onViewChange(chosen);
-                  }
-                }}
-                size="sm"
-                spacing={0}
-                value={[view]}
-                variant="outline"
-              >
-                {RECURRING_VIEWS.map((candidate) => (
-                  <ToggleGroupItem
-                    render={<motion.button {...PRESS_MOTION} />}
-                    key={candidate}
-                    value={candidate}
-                  >
-                    {VIEW_LABELS[candidate]()}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <ValueTabs
+                label={m.budget_recurring_view_switch_label()}
+                onChange={onViewChange}
+                options={RECURRING_VIEWS.map((candidate) => ({
+                  label: VIEW_LABELS[candidate](),
+                  value: candidate,
+                }))}
+                size="compact"
+                value={view}
+              />
             </CardAction>
           </CardHeader>
           <CardContent className={CHART_BODY}>

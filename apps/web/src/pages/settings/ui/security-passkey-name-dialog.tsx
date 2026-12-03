@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import { useForm } from "@tanstack/react-form";
@@ -67,8 +67,8 @@ export const SecurityPasskeyNameDialog = ({
   }, [defaultName, form, open]);
 
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent size="sm">
+    <Dialog alert onOpenChange={onOpenChange} open={open}>
+      <DialogContent>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -76,10 +76,10 @@ export const SecurityPasskeyNameDialog = ({
             form.handleSubmit();
           }}
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle>{title}</AlertDialogTitle>
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          </AlertDialogHeader>
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
+          </DialogHeader>
 
           <form.Field name="name">
             {(field) => (
@@ -105,12 +105,14 @@ export const SecurityPasskeyNameDialog = ({
             )}
           </form.Field>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-            <AlertDialogAction type="submit">{confirmLabel}</AlertDialogAction>
-          </AlertDialogFooter>
+          <DialogFooter>
+            <DialogClose render={<Button variant="tertiary" />}>
+              {m.settings_cancel()}
+            </DialogClose>
+            <Button type="submit">{confirmLabel}</Button>
+          </DialogFooter>
         </form>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   );
 };

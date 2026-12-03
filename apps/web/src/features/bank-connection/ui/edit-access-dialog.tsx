@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import type { RefObject } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -29,24 +29,26 @@ export const EditAccessDialog = ({
   onOpenChange,
   open,
 }: EditAccessDialogProps) => (
-  <AlertDialog onOpenChange={onOpenChange} open={open}>
-    <AlertDialogContent finalFocus={finalFocus}>
-      <AlertDialogHeader>
-        <AlertDialogTitle>
+  <Dialog alert onOpenChange={onOpenChange} open={open}>
+    <DialogContent finalFocus={finalFocus}>
+      <DialogHeader>
+        <DialogTitle>
           {m.bank_edit_access_confirm_title({ institution: institutionName })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+        </DialogTitle>
+        <DialogDescription>
           {m.bank_edit_access_confirm_description({
             institution: institutionName,
           })}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{m.bank_edit_access_cancel()}</AlertDialogCancel>
-        <AlertDialogAction loading={isRedirecting} onClick={onConfirm}>
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <DialogClose render={<Button variant="tertiary" />}>
+          {m.bank_edit_access_cancel()}
+        </DialogClose>
+        <Button loading={isRedirecting} onClick={onConfirm}>
           {m.bank_edit_access_confirm({ institution: institutionName })}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );

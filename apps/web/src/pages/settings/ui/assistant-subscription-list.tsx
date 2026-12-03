@@ -1,15 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import {
   Item,
   ItemActions,
@@ -109,8 +108,8 @@ const SubscriptionRow = ({
                 {m.assistant_subscription_reconnect()}
               </Button>
             ) : null}
-            <AlertDialog>
-              <AlertDialogTrigger
+            <Dialog alert>
+              <DialogTrigger
                 render={
                   <Button
                     aria-label={m.assistant_subscription_disconnect_label({
@@ -121,29 +120,31 @@ const SubscriptionRow = ({
                 }
               >
                 {m.assistant_subscription_disconnect()}
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>
                     {m.assistant_subscription_disconnect_title({ product })}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
+                  </DialogTitle>
+                  <DialogDescription>
                     {m.assistant_subscription_disconnect_description()}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-                  <AlertDialogAction
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <DialogClose render={<Button variant="tertiary" />}>
+                    {m.settings_cancel()}
+                  </DialogClose>
+                  <Button
                     className="text-destructive hover:text-destructive"
                     loading={disconnect.isPending}
                     onClick={() => disconnect.mutate({ provider })}
                     variant="ghost"
                   >
                     {m.assistant_subscription_disconnect()}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </>
         )}
       </ItemActions>

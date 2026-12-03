@@ -1,29 +1,21 @@
 import { Badge } from "@freenary/ui/components/badge";
 import { Button } from "@freenary/ui/components/button";
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@freenary/ui/components/toggle-group";
+import { InputField, InputGroup } from "@freenary/ui/components/input-group";
 import {
   useFluidHover,
   useRegisterFluidHoverItem,
 } from "@freenary/ui/hooks/use-fluid-hover";
+import { useIcon } from "@freenary/ui/lib/icon-context";
 import { spring } from "@freenary/ui/lib/springs";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCloseLine, RiSearchLine } from "@remixicon/react";
-import { motion } from "motion/react";
+import { RiCloseLine } from "@remixicon/react";
 import { useRef } from "react";
 import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
 
-import { useHoverIntent } from "./use-hover-intent";
+import { ValueTabs } from "../value-tabs";
 import { useSettledText } from "./use-settled-text";
 
 interface ChipPosition {
@@ -50,15 +42,16 @@ export const ListSearchInput = ({
   value: string;
 }) => {
   const { draft, setDraft } = useSettledText(value, onChange);
+  const SearchIcon = useIcon("search");
 
   return (
-    <InputGroup className="min-w-40 flex-1">
-      <InputGroupAddon>
-        <RiSearchLine />
-      </InputGroupAddon>
-      <InputGroupInput
-        aria-label={placeholder}
-        onChange={(event) => setDraft(event.target.value)}
+    <InputGroup className="w-auto min-w-40 flex-1">
+      <InputField
+        icon={SearchIcon}
+        index={0}
+        label={placeholder}
+        labelHidden
+        onChange={setDraft}
         placeholder={placeholder}
         type="search"
         value={draft}
@@ -79,36 +72,15 @@ export const ListSortToggle = <T extends string>({
   onIntent?: (value: T) => void;
   options: readonly { label: string; value: T }[];
   value: T;
-}) => {
-  const intent = useHoverIntent(onIntent);
-
-  return (
-    <ToggleGroup
-      aria-label={label}
-      onValueChange={([next]) => {
-        const chosen = options.find((option) => option.value === next);
-
-        if (chosen) {
-          onChange(chosen.value);
-        }
-      }}
-      spacing={0}
-      value={[value]}
-      variant="outline"
-    >
-      {options.map((option) => (
-        <ToggleGroupItem
-          key={option.value}
-          render={<motion.button {...PRESS_MOTION} />}
-          value={option.value}
-          {...(option.value === value ? undefined : intent(option.value))}
-        >
-          {option.label}
-        </ToggleGroupItem>
-      ))}
-    </ToggleGroup>
-  );
-};
+}) => (
+  <ValueTabs
+    label={label}
+    onChange={onChange}
+    onIntent={onIntent}
+    options={options}
+    value={value}
+  />
+);
 
 export const ListFilterChips = ({
   children,

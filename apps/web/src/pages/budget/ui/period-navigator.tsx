@@ -19,10 +19,6 @@ import {
   SelectTrigger,
 } from "@freenary/ui/components/select";
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@freenary/ui/components/toggle-group";
-import {
   useFluidHover,
   useRegisterFluidHoverItem,
 } from "@freenary/ui/hooks/use-fluid-hover";
@@ -33,6 +29,7 @@ import { formatBudgetMonthSpan } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { useHoverIntent } from "@/shared/ui/list-controls";
+import { ValueTabs } from "@/shared/ui/value-tabs";
 
 import {
   AGGREGATION_MODES,
@@ -236,8 +233,6 @@ export const PeriodNavigator = ({
     onMonthIntent(stepped.getFullYear(), stepped.getMonth());
   });
 
-  const rangeIntent = useHoverIntent(onRangeIntent);
-
   const canGoBack =
     !firstMonth || new Date(anchorYear, anchorMonth - step, 1) >= firstMonth;
 
@@ -337,26 +332,14 @@ export const PeriodNavigator = ({
             </SelectContent>
           </Select>
         )}
-        <ToggleGroup
-          value={[range]}
-          onValueChange={([next]) => {
-            const timeRange = TIME_RANGES.find((r) => r === next);
-
-            if (timeRange) {
-              onRangeChange(timeRange);
-            }
-          }}
-        >
-          {TIME_RANGES.map((r) => (
-            <ToggleGroupItem
-              key={r}
-              value={r}
-              {...(r === range ? undefined : rangeIntent(r))}
-            >
-              {r}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+        <ValueTabs
+          label={m.budget_period_range_label()}
+          onChange={onRangeChange}
+          onIntent={onRangeIntent}
+          options={TIME_RANGES.map((r) => ({ label: r, value: r }))}
+          size="compact"
+          value={range}
+        />
       </div>
     </div>
   );
