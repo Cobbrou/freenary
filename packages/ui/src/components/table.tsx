@@ -101,6 +101,9 @@ interface TableProps extends HTMLAttributes<HTMLTableElement> {
    *  for drawing the selection again where something opaque covers it,
    *  with the same merges and splits, frame for frame. */
   selectionMirrors?: readonly (HTMLElement | null)[];
+  /** The selection fill follows on the fast spring: on while the
+   *  selection tracks the pointer, as in a drag down the boxes. */
+  fastSelection?: boolean;
 }
 
 const NO_SELECTION: readonly number[] = [];
@@ -120,6 +123,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
       hoverMarker,
       onHighlightFrame,
       selectionMirrors,
+      fastSelection = false,
       className,
       ...props
     },
@@ -424,7 +428,11 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
           {/* Selected backgrounds, merged per contiguous run */}
           {/* Keyed by the snap, so a block that leaves in a snap goes at
               once instead of fading from where the rows no longer are. */}
-          <SelectionBackgrounds key={String(snap.key ?? "")} blocks={blocks} />
+          <SelectionBackgrounds
+            key={String(snap.key ?? "")}
+            blocks={blocks}
+            fast={fastSelection}
+          />
           {selectionMirrors?.map(
             (el, i) =>
               el &&
@@ -432,6 +440,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
                 <SelectionBackgrounds
                   key={String(snap.key ?? "")}
                   blocks={blocks}
+                  fast={fastSelection}
                 />,
                 el,
                 `mirror-${i}`

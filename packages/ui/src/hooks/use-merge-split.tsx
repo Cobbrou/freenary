@@ -402,13 +402,22 @@ export function useMergeSplitBlocks(
 // override (e.g. the commit ghost) applies; otherwise blocks render fully
 // opaque. Corners are driven numerically so merge/split can straighten and
 // re-round individual corners.
-export function SelectionBackgrounds({ blocks }: { blocks: SelBlock[] }) {
+export function SelectionBackgrounds({
+  blocks,
+  fast = false,
+}: {
+  blocks: SelBlock[];
+  /** Edges on the fast spring, for a selection that follows the pointer
+   *  (a drag down the boxes): the moderate one trailed a row behind. */
+  fast?: boolean;
+}) {
+  const edge = fast ? spring.fast : mergeSpring;
   return (
     <AnimatePresence>
       {blocks.map((b) => {
         const corner = b.delayCorners
-          ? { ...mergeSpring, delay: b.cornerDelay ?? cornerDelay }
-          : mergeSpring;
+          ? { ...edge, delay: fast ? 0 : (b.cornerDelay ?? cornerDelay) }
+          : edge;
         const opacity = b.opacity ?? 1;
         return (
           <motion.div
@@ -452,7 +461,7 @@ export function SelectionBackgrounds({ blocks }: { blocks: SelBlock[] }) {
               b.instant
                 ? { duration: 0 }
                 : {
-                    ...mergeSpring,
+                    ...edge,
                     borderTopLeftRadius: corner,
                     borderTopRightRadius: corner,
                     borderBottomRightRadius: corner,
