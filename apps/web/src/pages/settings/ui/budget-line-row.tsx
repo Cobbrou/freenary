@@ -2,11 +2,6 @@ import type { CategoryEntry } from "@freenary/api/lib/categories";
 import { Button } from "@freenary/ui/components/button";
 import { Field, FieldError } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
 import { spring } from "@freenary/ui/lib/springs";
 import { surfaceClasses } from "@freenary/ui/lib/surface-classes";
 import { useSurface } from "@freenary/ui/lib/surface-context";
@@ -18,7 +13,7 @@ import { useState } from "react";
 
 import { categoryEntryLabel } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
-import { currencyAffix } from "@/shared/lib/format-currency";
+import { AmountInput } from "@/shared/ui/amount-input";
 
 import type { EditorLine } from "../model/use-budget-profile-editor";
 import { CategoryPicker } from "./category-picker";
@@ -50,7 +45,6 @@ export const BudgetLineRow = ({
   const selected = categories.find((entry) => entry.key === line.categoryKey);
   const categoryLabel = selected ? categoryEntryLabel(selected) : "";
   const displayName = line.label.trim() || categoryLabel;
-  const { align, symbol } = currencyAffix(currency);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
@@ -101,18 +95,16 @@ export const BudgetLineRow = ({
             value={line.label}
           />
 
-          <InputGroup className="w-28 shrink-0">
-            <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-            <InputGroupInput
-              aria-label={m.settings_line_amount_label()}
-              inputMode="decimal"
-              onChange={(event) =>
-                onUpdate(line.id, { amountInput: event.target.value })
-              }
-              placeholder="0"
-              value={line.amountInput}
-            />
-          </InputGroup>
+          <AmountInput
+            className="w-28 shrink-0"
+            currency={currency}
+            aria-label={m.settings_line_amount_label()}
+            onChange={(event) =>
+              onUpdate(line.id, { amountInput: event.target.value })
+            }
+            placeholder="0"
+            value={line.amountInput}
+          />
 
           <CategoryPicker
             categories={categories}

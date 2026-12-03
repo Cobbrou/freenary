@@ -2,11 +2,6 @@ import { Badge } from "@freenary/ui/components/badge";
 import { Button } from "@freenary/ui/components/button";
 import { Field, FieldLabel } from "@freenary/ui/components/field";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
-import {
   Popover,
   PopoverContent,
   PopoverDescription,
@@ -17,11 +12,11 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { currencyAffix } from "@/shared/lib/format-currency";
 import { remixIcon } from "@/shared/lib/remix-icon";
 import { EMPTY_AMOUNT_RANGE, parseAmountBound } from "@/shared/lib/text";
 import type { AmountRange } from "@/shared/lib/text";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
+import { AmountInput } from "@/shared/ui/amount-input";
 
 interface AmountFilterMenuProps {
   currency: string;
@@ -71,8 +66,6 @@ export const AmountFilterMenu = ({
   const hasFloorAboveCeiling =
     range.min > NO_BOUND && range.max > NO_BOUND && range.min > range.max;
 
-  const { align, symbol } = currencyAffix(currency);
-
   const resyncDraftFromRange = () => {
     applied.current = range;
     setDraft(draftOf(range));
@@ -106,43 +99,37 @@ export const AmountFilterMenu = ({
             <FieldLabel htmlFor={`${fieldId}-min`}>
               {m.budget_filter_amount_min()}
             </FieldLabel>
-            <InputGroup>
-              <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-              <InputGroupInput
-                aria-invalid={hasFloorAboveCeiling}
-                id={`${fieldId}-min`}
-                inputMode="decimal"
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    min: event.target.value,
-                  }))
-                }
-                placeholder={m.budget_filter_amount_any()}
-                value={draft.min}
-              />
-            </InputGroup>
+            <AmountInput
+              currency={currency}
+              aria-invalid={hasFloorAboveCeiling}
+              id={`${fieldId}-min`}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  min: event.target.value,
+                }))
+              }
+              placeholder={m.budget_filter_amount_any()}
+              value={draft.min}
+            />
           </Field>
           <Field>
             <FieldLabel htmlFor={`${fieldId}-max`}>
               {m.budget_filter_amount_max()}
             </FieldLabel>
-            <InputGroup>
-              <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-              <InputGroupInput
-                aria-invalid={hasFloorAboveCeiling}
-                id={`${fieldId}-max`}
-                inputMode="decimal"
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    max: event.target.value,
-                  }))
-                }
-                placeholder={m.budget_filter_amount_any()}
-                value={draft.max}
-              />
-            </InputGroup>
+            <AmountInput
+              currency={currency}
+              aria-invalid={hasFloorAboveCeiling}
+              id={`${fieldId}-max`}
+              onChange={(event) =>
+                setDraft((current) => ({
+                  ...current,
+                  max: event.target.value,
+                }))
+              }
+              placeholder={m.budget_filter_amount_any()}
+              value={draft.max}
+            />
           </Field>
         </div>
         <PopoverDescription

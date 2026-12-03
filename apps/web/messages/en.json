@@ -734,6 +734,7 @@
   "budget_no_account_title": "Connect a bank account",
   "budget_period_next": "Next period",
   "budget_period_previous": "Previous period",
+  "budget_period_pick_label": "Pick a period",
   "budget_period_range_label": "Period length",
   "budget_planned_chart_label": "Planned versus actual spending by category",
   "budget_planned_column_actual": "Actual",

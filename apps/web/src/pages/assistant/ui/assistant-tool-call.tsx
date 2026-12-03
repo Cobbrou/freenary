@@ -1,10 +1,11 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@freenary/ui/components/accordion";
 import { Badge } from "@freenary/ui/components/badge";
 import { Button } from "@freenary/ui/components/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@freenary/ui/components/collapsible";
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { Spinner } from "@freenary/ui/components/spinner";
 import { useSize } from "@freenary/ui/lib/size-context";
@@ -42,7 +43,6 @@ interface AssistantToolCallProps {
   onRetry?: () => void;
 }
 
-const TRIGGER_PAD = { compact: "p-2.5", default: "p-3" } as const;
 const PANEL_PAD = { compact: "px-3 pb-3", default: "px-4 pb-4" } as const;
 const CODE_PAD = { compact: "p-2.5", default: "p-3" } as const;
 
@@ -150,6 +150,8 @@ const Outcome = ({
   );
 };
 
+const TOOL_CALL_ITEM = "tool-call";
+
 export const AssistantToolCall = ({
   durationMs,
   expanded,
@@ -165,69 +167,65 @@ export const AssistantToolCall = ({
   const settled = status === "completed" || status === "failed";
 
   return (
-    <Collapsible
-      className="w-full rounded-md border"
-      onOpenChange={setOpen}
-      open={open}
+    <Accordion
+      className="w-full max-w-none rounded-md border"
+      onValueChange={(next: string[]) => setOpen(next.length > 0)}
+      type="multiple"
+      value={open ? [TOOL_CALL_ITEM] : []}
     >
-      <CollapsibleTrigger
-        chevron="trailing"
-        className={cn(
-          "items-center justify-between",
-          size.gap,
-          TRIGGER_PAD[size.variant]
-        )}
-      >
-        <div className={cn("flex items-center", size.gap)}>
-          <RiToolsLine className="text-muted-foreground size-4" />
-          <span className="text-sm font-medium">
-            {assistantToolLabel(part.type)}
-          </span>
-          <Badge className="rounded-full">
-            <span className="inline-flex items-center gap-1.5">
-              {STATUS_ICONS[status]}
-              {STATUS_LABELS[status]()}
-              {durationMs !== undefined && (
-                <span className="font-mono tabular-nums">
-                  {formatDuration(durationMs)}
-                </span>
-              )}
+      <AccordionItem highlight="trigger" value={TOOL_CALL_ITEM}>
+        <AccordionTrigger>
+          <div className={cn("flex items-center", size.gap)}>
+            <RiToolsLine className="text-muted-foreground size-4" />
+            <span className="text-sm font-medium">
+              {assistantToolLabel(part.type)}
             </span>
-          </Badge>
-        </div>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="outline-none">
-        <div className={cn("flex flex-col gap-3", PANEL_PAD[size.variant])}>
-          {purpose && (
-            <p className="text-muted-foreground text-xs">{purpose}</p>
-          )}
-          <Parameters input={part.input} />
-          {part.input !== undefined && (
-            <Panel heading={m.assistant_tool_raw_input()}>
-              <Payload code={JSON.stringify(part.input, null, 2)} />
-            </Panel>
-          )}
-          {summary && <p className="text-xs">{summary}</p>}
-          {settled && (
-            <Outcome
-              errorText={part.errorText}
-              output={status === "failed" ? undefined : part.output}
-            />
-          )}
-          {status === "failed" && onRetry && (
-            <div>
-              <Button
-                leadingIcon={remixIcon(RiRefreshLine)}
-                onClick={onRetry}
-                size="compact"
-                variant="tertiary"
-              >
-                {m.assistant_retry()}
-              </Button>
-            </div>
-          )}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+            <Badge className="rounded-full">
+              <span className="inline-flex items-center gap-1.5">
+                {STATUS_ICONS[status]}
+                {STATUS_LABELS[status]()}
+                {durationMs !== undefined && (
+                  <span className="font-mono tabular-nums">
+                    {formatDuration(durationMs)}
+                  </span>
+                )}
+              </span>
+            </Badge>
+          </div>
+        </AccordionTrigger>
+        <AccordionContent className="[&>div]:p-0">
+          <div className={cn("flex flex-col gap-3", PANEL_PAD[size.variant])}>
+            {purpose && (
+              <p className="text-muted-foreground text-xs">{purpose}</p>
+            )}
+            <Parameters input={part.input} />
+            {part.input !== undefined && (
+              <Panel heading={m.assistant_tool_raw_input()}>
+                <Payload code={JSON.stringify(part.input, null, 2)} />
+              </Panel>
+            )}
+            {summary && <p className="text-xs">{summary}</p>}
+            {settled && (
+              <Outcome
+                errorText={part.errorText}
+                output={status === "failed" ? undefined : part.output}
+              />
+            )}
+            {status === "failed" && onRetry && (
+              <div>
+                <Button
+                  leadingIcon={remixIcon(RiRefreshLine)}
+                  onClick={onRetry}
+                  size="compact"
+                  variant="tertiary"
+                >
+                  {m.assistant_retry()}
+                </Button>
+              </div>
+            )}
+          </div>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 };
