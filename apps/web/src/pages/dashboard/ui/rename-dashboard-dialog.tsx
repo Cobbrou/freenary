@@ -1,13 +1,13 @@
 import { DASHBOARD_TITLE_CHARS } from "@freenary/api/dashboards/widgets";
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import { useForm } from "@tanstack/react-form";
@@ -56,8 +56,8 @@ export const RenameDashboardDialog = ({
   }, [form, open, title]);
 
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent size="sm">
+    <Dialog alert onOpenChange={onOpenChange} open={open}>
+      <DialogContent>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -65,9 +65,9 @@ export const RenameDashboardDialog = ({
             form.handleSubmit();
           }}
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle>{m.dashboard_rename_title()}</AlertDialogTitle>
-          </AlertDialogHeader>
+          <DialogHeader>
+            <DialogTitle>{m.dashboard_rename_title()}</DialogTitle>
+          </DialogHeader>
           <form.Field name="title">
             {(field) => (
               <Field
@@ -90,14 +90,14 @@ export const RenameDashboardDialog = ({
               </Field>
             )}
           </form.Field>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-            <AlertDialogAction type="submit">
-              {m.dashboard_rename_confirm()}
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          <DialogFooter>
+            <DialogClose render={<Button variant="tertiary" />}>
+              {m.settings_cancel()}
+            </DialogClose>
+            <Button type="submit">{m.dashboard_rename_confirm()}</Button>
+          </DialogFooter>
         </form>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   );
 };

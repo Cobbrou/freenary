@@ -1,15 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import {
   Item,
   ItemActions,
@@ -83,8 +82,8 @@ export const SecurityApiKeyRow = ({
       </ItemContent>
 
       <ItemActions>
-        <AlertDialog>
-          <AlertDialogTrigger
+        <Dialog alert>
+          <DialogTrigger
             render={
               <Button
                 aria-label={m.settings_api_keys_revoke_key({
@@ -96,29 +95,31 @@ export const SecurityApiKeyRow = ({
             }
           >
             {m.settings_api_keys_revoke()}
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
                 {m.settings_api_keys_revoke_title({ key: displayName })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
+              </DialogTitle>
+              <DialogDescription>
                 {m.settings_api_keys_revoke_description()}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-              <AlertDialogAction
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose render={<Button variant="tertiary" />}>
+                {m.settings_cancel()}
+              </DialogClose>
+              <Button
                 className="text-destructive hover:text-destructive"
                 loading={isRevoking}
                 onClick={() => onRevoke(apiKey.id)}
                 variant="ghost"
               >
                 {m.settings_api_keys_revoke_confirm()}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </ItemActions>
     </Item>
   );

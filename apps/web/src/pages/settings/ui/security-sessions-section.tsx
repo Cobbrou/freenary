@@ -1,15 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import { useFluidHover } from "@freenary/ui/hooks/use-fluid-hover";
 import { useMemo, useRef } from "react";
 
@@ -122,34 +121,36 @@ export const SecuritySessionsSection = ({
     <SettingsPane
       action={
         otherCount > 0 ? (
-          <AlertDialog>
-            <AlertDialogTrigger render={<Button variant="tertiary" />}>
+          <Dialog alert>
+            <DialogTrigger render={<Button variant="tertiary" />}>
               {m.settings_sessions_revoke_others()}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
                   {m.settings_sessions_revoke_others_title()}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
+                </DialogTitle>
+                <DialogDescription>
                   {m.settings_sessions_revoke_others_description({
                     count: otherCount,
                   })}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-                <AlertDialogAction
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose render={<Button variant="tertiary" />}>
+                  {m.settings_cancel()}
+                </DialogClose>
+                <Button
                   loading={isRevokingOthers}
                   onClick={() => revokeOtherSessions()}
                   variant="ghost"
                   className="text-destructive hover:text-destructive"
                 >
                   {m.settings_sessions_revoke_others_confirm()}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         ) : null
       }
       description={m.settings_sessions_description()}

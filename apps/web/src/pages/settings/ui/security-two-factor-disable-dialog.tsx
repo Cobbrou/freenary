@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import { useEffect } from "react";
@@ -39,8 +39,8 @@ export const SecurityTwoFactorDisableDialog = ({
   }, [open, reset]);
 
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
-      <AlertDialogContent>
+    <Dialog alert onOpenChange={onOpenChange} open={open}>
+      <DialogContent>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -48,14 +48,12 @@ export const SecurityTwoFactorDisableDialog = ({
             form.handleSubmit();
           }}
         >
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {m.settings_2fa_disable_title()}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
+          <DialogHeader>
+            <DialogTitle>{m.settings_2fa_disable_title()}</DialogTitle>
+            <DialogDescription>
               {m.settings_2fa_disable_description()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           <form.Field name="password">
             {(field) => (
@@ -87,23 +85,25 @@ export const SecurityTwoFactorDisableDialog = ({
             )}
           </form.Field>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
+          <DialogFooter>
+            <DialogClose render={<Button variant="tertiary" />}>
+              {m.settings_cancel()}
+            </DialogClose>
             <form.Subscribe selector={(state) => state.isSubmitting}>
               {(isSubmitting) => (
-                <AlertDialogAction
+                <Button
                   loading={isSubmitting}
                   type="submit"
                   variant="ghost"
                   className="text-destructive hover:text-destructive"
                 >
                   {m.settings_2fa_disable_confirm()}
-                </AlertDialogAction>
+                </Button>
               )}
             </form.Subscribe>
-          </AlertDialogFooter>
+          </DialogFooter>
         </form>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   );
 };

@@ -1,15 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import type { RefObject } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -39,9 +38,9 @@ export const DisconnectBankDialog = ({
       : m.bank_disconnect_confirm_description_none();
 
   return (
-    <AlertDialog onOpenChange={onOpenChange} open={open}>
+    <Dialog alert onOpenChange={onOpenChange} open={open}>
       {open === undefined ? (
-        <AlertDialogTrigger
+        <DialogTrigger
           render={
             <Button
               aria-label={m.bank_disconnect_aria_label({
@@ -52,27 +51,29 @@ export const DisconnectBankDialog = ({
           }
         >
           {m.bank_disconnect()}
-        </AlertDialogTrigger>
+        </DialogTrigger>
       ) : null}
-      <AlertDialogContent finalFocus={finalFocus}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
+      <DialogContent finalFocus={finalFocus}>
+        <DialogHeader>
+          <DialogTitle>
             {m.bank_disconnect_confirm_title({ institution: institutionName })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{m.bank_disconnect_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
+          </DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose render={<Button variant="tertiary" />}>
+            {m.bank_disconnect_cancel()}
+          </DialogClose>
+          <Button
             className="text-destructive hover:text-destructive"
             loading={isDisconnecting}
             onClick={onConfirm}
             variant="ghost"
           >
             {m.bank_disconnect_confirm()}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };

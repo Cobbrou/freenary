@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -26,27 +26,27 @@ export const DeleteDashboardDialog = ({
   open,
   title,
 }: DeleteDashboardDialogProps) => (
-  <AlertDialog onOpenChange={onOpenChange} open={open}>
-    <AlertDialogContent size="sm">
-      <AlertDialogHeader>
-        <AlertDialogTitle>
-          {m.dashboard_delete_title({ title })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+  <Dialog alert onOpenChange={onOpenChange} open={open}>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>{m.dashboard_delete_title({ title })}</DialogTitle>
+        <DialogDescription>
           {m.dashboard_delete_description()}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-        <AlertDialogAction
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <DialogClose render={<Button variant="tertiary" />}>
+          {m.settings_cancel()}
+        </DialogClose>
+        <Button
           className="text-destructive hover:text-destructive"
           loading={isDeleting}
           onClick={onConfirm}
           variant="ghost"
         >
           {m.dashboard_delete_confirm()}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );

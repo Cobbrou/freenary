@@ -1,17 +1,16 @@
 import type { Passkey } from "@better-auth/passkey/client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Badge } from "@freenary/ui/components/badge";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import {
   Item,
   ItemActions,
@@ -100,8 +99,8 @@ export const SecurityPasskeyRow = ({
           {m.settings_passkeys_rename()}
         </Button>
 
-        <AlertDialog>
-          <AlertDialogTrigger
+        <Dialog alert>
+          <DialogTrigger
             render={
               <Button
                 aria-label={m.settings_passkeys_remove_passkey({
@@ -113,29 +112,31 @@ export const SecurityPasskeyRow = ({
             }
           >
             {m.settings_passkeys_remove()}
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
                 {m.settings_passkeys_remove_title({ passkey: displayName })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
+              </DialogTitle>
+              <DialogDescription>
                 {m.settings_passkeys_remove_description()}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-              <AlertDialogAction
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose render={<Button variant="tertiary" />}>
+                {m.settings_cancel()}
+              </DialogClose>
+              <Button
                 loading={isRemoving}
                 onClick={() => onRemove(passkey.id)}
                 variant="ghost"
                 className="text-destructive hover:text-destructive"
               >
                 {m.settings_passkeys_remove_confirm()}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </ItemActions>
 
       <SecurityPasskeyNameDialog

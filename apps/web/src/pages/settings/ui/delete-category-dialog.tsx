@@ -1,15 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import { SizeProvider } from "@freenary/ui/lib/size-context";
 import { RiDeleteBinLine } from "@remixicon/react";
 
@@ -41,45 +40,43 @@ export const DeleteCategoryDialog = ({
       : m.settings_category_delete_unused({ label });
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger
-        render={<Button size="icon-compact" variant="ghost" />}
-      >
+    <Dialog alert>
+      <DialogTrigger render={<Button size="icon-compact" variant="ghost" />}>
         <RiDeleteBinLine />
         <span className="sr-only">
           {m.settings_category_delete_action({ label })}
         </span>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
+      </DialogTrigger>
+      <DialogContent>
         <SizeProvider size="compact">
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+          <DialogHeader>
+            <DialogTitle>
               {m.settings_category_delete_title({ label })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteImpactDescription}
-            </AlertDialogDescription>
+            </DialogTitle>
+            <DialogDescription>{deleteImpactDescription}</DialogDescription>
             {subcategoryCount > 0 ? (
-              <AlertDialogDescription>
+              <DialogDescription>
                 {m.settings_category_delete_subcategories({
                   count: subcategoryCount,
                 })}
-              </AlertDialogDescription>
+              </DialogDescription>
             ) : null}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-            <AlertDialogAction
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="tertiary" />}>
+              {m.settings_cancel()}
+            </DialogClose>
+            <Button
               className="text-destructive hover:text-destructive"
               loading={isDeleting}
               onClick={onConfirm}
               variant="ghost"
             >
               {m.settings_category_delete_confirm()}
-            </AlertDialogAction>
-          </AlertDialogFooter>
+            </Button>
+          </DialogFooter>
         </SizeProvider>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   );
 };

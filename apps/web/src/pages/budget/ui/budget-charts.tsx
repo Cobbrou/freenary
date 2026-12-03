@@ -14,10 +14,6 @@ import {
   SelectTrigger,
 } from "@freenary/ui/components/select";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@freenary/ui/components/toggle-group";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
@@ -26,6 +22,7 @@ import type { CategorySelection } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { PRESS_MOTION } from "@/shared/ui/list-controls";
 import { StaleRegion } from "@/shared/ui/stale-region";
+import { ValueTabs } from "@/shared/ui/value-tabs";
 
 import { aggregationLabel } from "../model/period";
 import type { AggregationMode } from "../model/period";
@@ -210,31 +207,16 @@ export const BudgetCharts = ({
             )}
           </CardTitle>
           <CardAction>
-            <ToggleGroup
-              aria-label={m.budget_view_switch_label()}
-              onValueChange={([next]) => {
-                if (next === "flow" || next === "categories") {
-                  onViewChange(next);
-                }
-              }}
-              size="sm"
-              spacing={0}
-              value={[view]}
-              variant="outline"
-            >
-              <ToggleGroupItem
-                render={<motion.button {...PRESS_MOTION} />}
-                value="flow"
-              >
-                {m.budget_view_flow()}
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                render={<motion.button {...PRESS_MOTION} />}
-                value="categories"
-              >
-                {m.budget_view_categories()}
-              </ToggleGroupItem>
-            </ToggleGroup>
+            <ValueTabs
+              label={m.budget_view_switch_label()}
+              onChange={onViewChange}
+              options={[
+                { label: m.budget_view_flow(), value: "flow" },
+                { label: m.budget_view_categories(), value: "categories" },
+              ]}
+              size="compact"
+              value={view}
+            />
           </CardAction>
         </CardHeader>
         <CardContent className={CHART_BODY}>

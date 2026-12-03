@@ -1,16 +1,15 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Badge } from "@freenary/ui/components/badge";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import {
   Item,
   ItemActions,
@@ -132,8 +131,8 @@ const DisconnectProviderDialog = ({
   label,
   onConfirm,
 }: DisconnectProviderDialogProps) => (
-  <AlertDialog>
-    <AlertDialogTrigger
+  <Dialog alert>
+    <DialogTrigger
       render={
         <Button
           aria-label={m.settings_accounts_disconnect_provider({
@@ -144,29 +143,31 @@ const DisconnectProviderDialog = ({
       }
     >
       {m.settings_accounts_disconnect()}
-    </AlertDialogTrigger>
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>
+    </DialogTrigger>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>
           {m.settings_accounts_disconnect_title({ provider: label })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+        </DialogTitle>
+        <DialogDescription>
           {m.settings_accounts_disconnect_description()}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-        <AlertDialogAction
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <DialogClose render={<Button variant="tertiary" />}>
+          {m.settings_cancel()}
+        </DialogClose>
+        <Button
           className="text-destructive hover:text-destructive"
           loading={isDisconnecting}
           onClick={onConfirm}
           variant="ghost"
         >
           {m.settings_accounts_disconnect_confirm()}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );
 
 export const SecurityAccountsSection = ({

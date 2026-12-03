@@ -1,13 +1,13 @@
+import { Button } from "@freenary/ui/components/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import type { ComponentProps } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -19,13 +19,14 @@ export const CategoryScopeDialog = ({
   onDismiss,
   open,
 }: {
-  finalFocus?: ComponentProps<typeof AlertDialogContent>["finalFocus"];
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];
   merchant: string;
   onChoose: (applyToMerchant: boolean) => void;
   onDismiss: () => void;
   open: boolean;
 }) => (
-  <AlertDialog
+  <Dialog
+    alert
     onOpenChange={(next) => {
       if (!next) {
         onDismiss();
@@ -33,26 +34,24 @@ export const CategoryScopeDialog = ({
     }}
     open={open}
   >
-    <AlertDialogContent finalFocus={finalFocus}>
-      <AlertDialogHeader>
-        <AlertDialogTitle>
-          {m.budget_category_scope_title({ merchant })}
-        </AlertDialogTitle>
-        <AlertDialogDescription>
+    <DialogContent finalFocus={finalFocus}>
+      <DialogHeader>
+        <DialogTitle>{m.budget_category_scope_title({ merchant })}</DialogTitle>
+        <DialogDescription>
           {m.budget_category_scope_description({ merchant })}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter className="sm:flex-col-reverse sm:justify-start">
-        <AlertDialogCancel>
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter className="flex-col-reverse">
+        <DialogClose render={<Button variant="tertiary" />}>
           {m.budget_category_scope_cancel()}
-        </AlertDialogCancel>
-        <AlertDialogAction onClick={() => onChoose(false)} variant="secondary">
+        </DialogClose>
+        <Button onClick={() => onChoose(false)} variant="secondary">
           {m.budget_category_scope_only_this()}
-        </AlertDialogAction>
-        <AlertDialogAction onClick={() => onChoose(true)}>
+        </Button>
+        <Button onClick={() => onChoose(true)}>
           {m.budget_category_scope_all()}
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );

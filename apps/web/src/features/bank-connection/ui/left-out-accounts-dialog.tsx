@@ -1,14 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
+import { Button } from "@freenary/ui/components/button";
 import { Checkbox } from "@freenary/ui/components/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import {
   Field,
   FieldContent,
@@ -81,7 +81,8 @@ export const LeftOutAccountsDialog = () => {
   const ticked = accounts.filter((account) => selected.has(account.id));
 
   return (
-    <AlertDialog
+    <Dialog
+      alert
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           close();
@@ -89,15 +90,15 @@ export const LeftOutAccountsDialog = () => {
       }}
       open={accounts.length > 0}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
             {m.bank_left_out_title({ count: accounts.length })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
+          </DialogTitle>
+          <DialogDescription>
             {m.bank_left_out_description({ count: accounts.length })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+          </DialogDescription>
+        </DialogHeader>
         <ul className="border-border flex flex-col rounded-lg border">
           {accounts.map((account) => (
             <li className="border-border not-first:border-t" key={account.id}>
@@ -125,11 +126,14 @@ export const LeftOutAccountsDialog = () => {
             </li>
           ))}
         </ul>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleteAccounts.isPending}>
+        <DialogFooter>
+          <DialogClose
+            render={<Button variant="tertiary" />}
+            disabled={deleteAccounts.isPending}
+          >
             {m.bank_left_out_keep()}
-          </AlertDialogCancel>
-          <AlertDialogAction
+          </DialogClose>
+          <Button
             className="text-destructive hover:text-destructive"
             disabled={ticked.length === 0}
             loading={deleteAccounts.isPending}
@@ -141,9 +145,9 @@ export const LeftOutAccountsDialog = () => {
             {ticked.length === 0
               ? m.bank_left_out_delete_none()
               : m.bank_left_out_delete({ count: ticked.length })}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };

@@ -743,6 +743,8 @@
   "budget_no_account_title": "Connectez un compte bancaire",
   "budget_period_next": "Période suivante",
   "budget_period_previous": "Période précédente",
+  "budget_period_pick_label": "Choisir une période",
+  "budget_period_range_label": "Durée de la période",
   "budget_planned_chart_label": "Dépenses prévues et réelles par catégorie",
   "budget_planned_column_actual": "Réel",
   "budget_planned_column_planned": "Prévu",

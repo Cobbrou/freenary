@@ -5,17 +5,14 @@ import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { Button } from "@freenary/ui/components/button";
 import {
   DropdownContent,
-  DropdownGroup,
-  DropdownGroupLabel,
   DropdownMenu,
-  DropdownSeparator,
   DropdownTrigger,
 } from "@freenary/ui/components/dropdown";
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { RiArrowDownSLine, RiBankLine } from "@remixicon/react";
-import { Fragment } from "react";
 
 import {
+  CategoryMenu,
   categoryGroupLabel,
   categoryLabel,
   categoryMenuIcon,
@@ -47,18 +44,16 @@ const ChevronIcon = remixIcon(RiArrowDownSLine);
 
 const AccountIcon = remixIcon(RiBankLine);
 
-const MENU_GROUPS = (
+const MENU_ROWS = (
   ["spending", "transfers", "investments"] as const satisfies CategoryGroup[]
-).map((group, position, groups) => ({
-  categories: categoriesInGroup(group),
-  firstIndex: groups
-    .slice(0, position)
-    .reduce((count, before) => count + categoriesInGroup(before).length, 0),
-  group,
-}));
-
-const MENU_CATEGORIES: readonly string[] = MENU_GROUPS.flatMap(
-  ({ categories }) => categories
+).flatMap((group) =>
+  categoriesInGroup(group).map((category) => ({
+    category,
+    group: categoryGroupLabel(group),
+    icon: categoryMenuIcon(predefinedCategoryAppearance(category)),
+    label: categoryLabel(category),
+    value: category,
+  }))
 );
 
 const NOTHING_CHECKED = -1;
@@ -116,39 +111,19 @@ export const FilterMenus = ({
 
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <FilterMenu
-        checkedIndex={MENU_CATEGORIES.indexOf(pickedCategory ?? "")}
-        label={m.budget_filter_field_category()}
-      >
-        {MENU_GROUPS.map(({ categories, firstIndex, group }) => (
-          <Fragment key={group}>
-            {firstIndex > 0 ? <DropdownSeparator /> : null}
-            <DropdownGroup>
-              <DropdownGroupLabel>
-                {categoryGroupLabel(group)}
-              </DropdownGroupLabel>
-              {categories.map((category, position) => (
-                <MenuItem
-                  checked={category === pickedCategory}
-                  icon={categoryMenuIcon(
-                    predefinedCategoryAppearance(category)
-                  )}
-                  index={firstIndex + position}
-                  key={category}
-                  label={categoryLabel(category)}
-                  onSelect={() =>
-                    pick({
-                      field: "category",
-                      operator: "is",
-                      values: [category],
-                    })
-                  }
-                />
-              ))}
-            </DropdownGroup>
-          </Fragment>
-        ))}
-      </FilterMenu>
+      <CategoryMenu
+        checkedValue={pickedCategory ?? undefined}
+        emptyLabel={m.budget_category_search_empty()}
+        onSelect={(row) =>
+          pick({ field: "category", operator: "is", values: [row.category] })
+        }
+        rows={MENU_ROWS}
+        searchLabel={m.budget_category_search_placeholder()}
+        trigger={
+          <Button size="compact" trailingIcon={ChevronIcon} variant="ghost" />
+        }
+        triggerLabel={m.budget_filter_field_category()}
+      />
       {accounts.length > 0 ? (
         <FilterMenu
           checkedIndex={accounts.findIndex(

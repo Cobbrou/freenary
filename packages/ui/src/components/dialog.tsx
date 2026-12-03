@@ -40,6 +40,11 @@ interface DialogProps {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   modal?: boolean;
+  /** A question that must be answered before going on, such as a
+   *  confirmation: the popup takes the `alertdialog` role, a click outside
+   *  does not close it, and the ✕ is dropped (the dialog's own buttons are
+   *  the way out). Escape still closes it. */
+  alert?: boolean;
   children?: ReactNode;
 }
 
@@ -80,6 +85,7 @@ function usePopupExit(open: boolean, setOpen: (open: boolean) => void) {
 const DialogExitContext = createContext<{
   open: boolean;
   actionsRef: React.RefObject<DialogActions | null>;
+  alert: boolean;
 } | null>(null);
 
 function Dialog({
@@ -88,6 +94,7 @@ function Dialog({
   defaultOpen = false,
   onOpenChange,
   modal,
+  alert = false,
 }: DialogProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const open = openProp ?? uncontrolledOpen;
@@ -100,7 +107,10 @@ function Dialog({
     rootOpen,
     onOpenChange: handleOpenChange,
   } = usePopupExit(open, setOpen);
-  const exit = useMemo(() => ({ open, actionsRef }), [open, actionsRef]);
+  const exit = useMemo(
+    () => ({ open, actionsRef, alert }),
+    [open, actionsRef, alert]
+  );
 
   return (
     <DialogExitContext.Provider value={exit}>
@@ -109,6 +119,7 @@ function Dialog({
         onOpenChange={handleOpenChange}
         actionsRef={actionsRef}
         modal={modal}
+        disablePointerDismissal={alert}
       >
         {children}
       </DialogPrimitive.Root>
@@ -144,7 +155,9 @@ const DialogTrigger = forwardRef<HTMLButtonElement, DialogSlotProps>(
   ({ render, asChild, children, ...props }, ref) => {
     const el = slotRender(render, asChild, children);
     return el ? (
-      <DialogPrimitive.Trigger ref={ref} render={el} {...props} />
+      <DialogPrimitive.Trigger ref={ref} render={el} {...props}>
+        {render ? children : undefined}
+      </DialogPrimitive.Trigger>
     ) : (
       <DialogPrimitive.Trigger ref={ref} {...props}>
         {children}
@@ -158,7 +171,9 @@ const DialogClose = forwardRef<HTMLButtonElement, DialogSlotProps>(
   ({ render, asChild, children, ...props }, ref) => {
     const el = slotRender(render, asChild, children);
     return el ? (
-      <DialogPrimitive.Close ref={ref} render={el} {...props} />
+      <DialogPrimitive.Close ref={ref} render={el} {...props}>
+        {render ? children : undefined}
+      </DialogPrimitive.Close>
     ) : (
       <DialogPrimitive.Close ref={ref} {...props}>
         {children}
@@ -182,12 +197,16 @@ interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
   container?: HTMLElement | null;
   /** The ✕ in the top-right corner. Drop it when the content has its own
    *  way out, e.g. a command menu that closes on Escape and on a pick.
-   *  @default true */
+   *  @default true, false in an `alert` dialog */
   showCloseButton?: boolean;
   /** Where the panel sits: centered, or anchored 12dvh from the top so a
    *  panel whose height follows its content (a command menu) keeps its top
    *  edge still. @default "center" */
   position?: "center" | "top";
+  /** The element focused on open. Defaults to the first tabbable element. */
+  initialFocus?: DialogPrimitive.Popup.Props["initialFocus"];
+  /** The element focused on close. Defaults to the trigger. */
+  finalFocus?: DialogPrimitive.Popup.Props["finalFocus"];
 }
 
 const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
@@ -197,8 +216,10 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
       children,
       size = "sm",
       container,
-      showCloseButton = true,
+      showCloseButton: showCloseButtonProp,
       position = "center",
+      initialFocus,
+      finalFocus,
       ...props
     },
     ref
@@ -221,6 +242,8 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
     const exit = useContext(DialogExitContext);
     const exitOpen = exit?.open ?? true;
     const exitActionsRef = exit?.actionsRef;
+    const alert = exit?.alert ?? false;
+    const showCloseButton = showCloseButtonProp ?? !alert;
     useEffect(() => {
       if (exitOpen) return;
       const id = setTimeout(
@@ -263,6 +286,8 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
         />
         <DialogPrimitive.Popup
           ref={ref}
+          initialFocus={initialFocus}
+          finalFocus={finalFocus}
           render={(popupProps, state) => {
             const exiting = state.transitionStatus === "ending";
             const { style: baseStyle, ...baseProps } =
@@ -279,6 +304,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
               <motion.div
                 // Base UI's props first (data attrs, refs, role, etc.)…
                 {...rest}
+                role={alert ? "alertdialog" : rest.role}
                 // …then the consumer's `<DialogContent>` props (className,
                 // event handlers, data-*, etc.) land on the visible motion.div.
                 {...(props as Omit<

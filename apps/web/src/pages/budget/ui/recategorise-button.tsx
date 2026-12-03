@@ -1,14 +1,13 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@freenary/ui/components/dialog";
 import { useState } from "react";
 
 import { useRecategoriseTransactions } from "@/features/account-sync";
@@ -33,29 +32,29 @@ export const RecategoriseButton = ({ isSyncing }: RecategoriseButtonProps) => {
       >
         {m.settings_recategorise_action()}
       </Button>
-      <AlertDialog onOpenChange={setIsOpen} open={isOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {m.budget_recategorise_confirm_title()}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
+      <Dialog alert onOpenChange={setIsOpen} open={isOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{m.budget_recategorise_confirm_title()}</DialogTitle>
+            <DialogDescription>
               {m.budget_recategorise_confirm_description()}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-            <AlertDialogAction
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="tertiary" />}>
+              {m.settings_cancel()}
+            </DialogClose>
+            <Button
               onClick={() => {
                 setIsOpen(false);
                 recategorise();
               }}
             >
               {m.settings_recategorise_action()}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

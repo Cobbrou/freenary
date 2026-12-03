@@ -1,7 +1,4 @@
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@freenary/ui/components/toggle-group";
+import { ValueTabs } from "@/shared/ui/value-tabs";
 
 interface RangeToggleProps {
   label: string;
@@ -16,28 +13,21 @@ export const RangeToggle = ({
   options,
   value,
 }: RangeToggleProps) => (
-  <ToggleGroup
-    aria-label={label}
-    onValueChange={([next]) => {
+  <ValueTabs
+    label={label}
+    onChange={(next) => {
       const chosen = options.find((option) => String(option.months) === next);
 
       if (chosen) {
         onChange(chosen.months);
       }
     }}
-    size="sm"
-    spacing={0}
-    value={[String(value)]}
-    variant="outline"
-  >
-    {options.map((option) => (
-      <ToggleGroupItem
-        aria-label={option.name}
-        key={option.months}
-        value={String(option.months)}
-      >
-        {option.label}
-      </ToggleGroupItem>
-    ))}
-  </ToggleGroup>
+    options={options.map((option) => ({
+      label: option.label,
+      name: option.name,
+      value: String(option.months),
+    }))}
+    size="compact"
+    value={String(value)}
+  />
 );

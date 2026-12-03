@@ -4,25 +4,23 @@ import {
   CATEGORY_GROUP_FALLBACKS,
   isCategoryGroup,
 } from "@freenary/api/lib/taxonomy";
-import { Button } from "@freenary/ui/components/button";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@freenary/ui/components/collapsible";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@freenary/ui/components/accordion";
+import { Button } from "@freenary/ui/components/button";
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import {
-  useFluidHover,
-  useRegisterFluidHoverItem,
-} from "@freenary/ui/hooks/use-fluid-hover";
+import { useFluidHover } from "@freenary/ui/hooks/use-fluid-hover";
 import { useIcon } from "@freenary/ui/lib/icon-context";
 import { useShape } from "@freenary/ui/lib/shape-context";
 import { SizeProvider, useSize } from "@freenary/ui/lib/size-context";
 import type { SizeVariant } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
 import { useMemo, useRef, useState } from "react";
-import type { ReactNode, TransitionEvent } from "react";
+import type { ReactNode } from "react";
 
 import {
   categoryEntryLabel,
@@ -56,24 +54,22 @@ interface CategoriesSectionProps {
 
 interface CategoryGroupHeaderProps {
   group: CategoryEntry;
-  index: number;
-  registerItem: (index: number, element: HTMLElement | null) => void;
 }
 
 interface CustomCategoryParentRowProps {
   entry: CategoryEntry;
   fallbackLabel: string;
-  index: number;
   isDeleting: boolean;
   isMoving: boolean;
   onDelete: (id: string) => void;
   onEdit: (entry: CategoryEntry) => void;
   onMove: (input: { direction: "down" | "up"; id: string }) => void;
-  registerItem: (index: number, element: HTMLElement | null) => void;
   subcategories: CategoryEntry[];
 }
 
 const SKELETON_GROUPS = 3;
+
+const REMEASURE_AFTER_THE_PANEL_SETTLES_MS = 400;
 
 const LIST_SIZE: SizeVariant = "default";
 
@@ -90,75 +86,58 @@ const catchAllCategoryLabelOf = (groupKey: string) =>
     ? categoryLabel(CATEGORY_GROUP_FALLBACKS[groupKey])
     : categoryLabel("uncategorised");
 
-const CategoryGroupHeader = ({
-  group,
-  index,
-  registerItem,
-}: CategoryGroupHeaderProps) => {
-  const headerRef = useRef<HTMLButtonElement>(null);
-  const { control, text, variant } = useSize();
-
-  useRegisterFluidHoverItem(registerItem, index, headerRef);
+const CategoryGroupHeader = ({ group }: CategoryGroupHeaderProps) => {
+  const { control, variant } = useSize();
 
   return (
-    <CollapsibleTrigger
-      chevron="leading"
-      className={cn("relative z-10 px-3", control)}
-      ref={headerRef}
-    >
-      <CategoryIcon
-        className={CATEGORY_CHIP_BOX[variant]}
-        color={group.color}
-        icon={group.icon}
-      />
-      <span className={cn("flex-1 truncate font-medium", text)}>
-        {categoryEntryLabel(group)}
+    <AccordionTrigger className={control}>
+      <span className="flex items-center gap-3">
+        <CategoryIcon
+          className={CATEGORY_CHIP_BOX[variant]}
+          color={group.color}
+          icon={group.icon}
+        />
+        <span className="truncate">{categoryEntryLabel(group)}</span>
       </span>
-    </CollapsibleTrigger>
+    </AccordionTrigger>
   );
 };
 
 const CustomCategoryParentRow = ({
   entry,
   fallbackLabel,
-  index,
   isDeleting,
   isMoving,
   onDelete,
   onEdit,
   onMove,
-  registerItem,
   subcategories,
 }: CustomCategoryParentRowProps) => {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const { control, text, variant } = useSize();
+  const { control, variant } = useSize();
   const budgetLineCount = subcategories.reduce(
     (total, subcategory) => total + subcategory.usageCount,
     entry.usageCount
   );
 
-  useRegisterFluidHoverItem(registerItem, index, rowRef);
-
   return (
-    <div className={cn(ROW_ABOVE_HOVER_FILL, control)} ref={rowRef}>
-      <CollapsibleTrigger
-        chevron="leading"
-        className={cn("h-full pl-3", DISCLOSURE_GUTTER_UNDER_THE_ACTIONS)}
+    <div className={cn(ROW_ABOVE_HOVER_FILL, control)}>
+      <AccordionTrigger
+        className={cn(control, DISCLOSURE_GUTTER_UNDER_THE_ACTIONS)}
       >
-        <CategoryIcon
-          className={CATEGORY_CHIP_BOX[variant]}
-          color={entry.color}
-          icon={entry.icon}
-        />
-        <span className={cn("flex-1 truncate font-medium", text)}>
-          {categoryEntryLabel(entry)}
+        <span className="flex items-center gap-3">
+          <CategoryIcon
+            className={CATEGORY_CHIP_BOX[variant]}
+            color={entry.color}
+            icon={entry.icon}
+          />
+          <span className="truncate">{categoryEntryLabel(entry)}</span>
+          {entry.usageCount > 0 ? (
+            <span className={CATEGORY_COUNT_TEXT}>
+              {m.settings_category_line_count({ count: entry.usageCount })}
+            </span>
+          ) : null}
         </span>
-        {entry.usageCount > 0 ? (
-          <span className={CATEGORY_COUNT_TEXT}>
-            {m.settings_category_line_count({ count: entry.usageCount })}
-          </span>
-        ) : null}
-      </CollapsibleTrigger>
+      </AccordionTrigger>
       <CategoryRowActions
         budgetLineCount={budgetLineCount}
         className={ACTIONS_OVER_THE_DISCLOSURE_ROW}
@@ -197,15 +176,9 @@ export const CategoriesSection = ({
     nearest: true,
   });
 
-  const remeasureAfterTheHeightSettles = (
-    event: TransitionEvent<HTMLElement>
-  ) => {
-    if (
-      event.target === event.currentTarget &&
-      event.propertyName === "height"
-    ) {
-      hover.remeasure();
-    }
+  const changeOpenGroups = (next: string[]) => {
+    setOpenGroups(next);
+    window.setTimeout(hover.remeasure, REMEASURE_AFTER_THE_PANEL_SETTLES_MS);
   };
 
   const tree = useMemo(() => toCustomCategoryTree(categories), [categories]);
@@ -300,93 +273,85 @@ export const CategoriesSection = ({
               hidden={hover.activeIndex === null}
               hover={hover}
             />
-            <ul className="flex flex-col">
-              {tree.map(({ children, group }) => {
-                const fallbackLabel = catchAllCategoryLabelOf(group.key);
-                const isUsersOwnCategoryWithoutSubcategories =
-                  group.isCustom && children.length === 0;
+            <Accordion
+              className="w-full max-w-none gap-0"
+              onValueChange={(next: string[]) => changeOpenGroups(next)}
+              type="multiple"
+              value={openGroups}
+            >
+              <ul className="flex flex-col">
+                {tree.map(({ children, group }) => {
+                  const fallbackLabel = catchAllCategoryLabelOf(group.key);
+                  const isUsersOwnCategoryWithoutSubcategories =
+                    group.isCustom && children.length === 0;
 
-                if (isUsersOwnCategoryWithoutSubcategories) {
-                  return (
-                    <CategoryRow
-                      entry={group}
-                      fallbackLabel={fallbackLabel}
-                      index={hoverIndices.get(group.key) ?? 0}
-                      isDeleting={isDeleting}
-                      isMoving={isMoving}
-                      key={group.key}
-                      onDelete={deleteCategory}
-                      onEdit={(edited) => setCategoryEditor(editedOf(edited))}
-                      onMove={moveCategory}
-                      registerItem={hover.registerItem}
-                    />
-                  );
-                }
-
-                return (
-                  <Collapsible
-                    key={group.key}
-                    onOpenChange={(open) =>
-                      setOpenGroups((current) =>
-                        open
-                          ? [...current, group.key]
-                          : current.filter((key) => key !== group.key)
-                      )
-                    }
-                    open={openGroups.includes(group.key)}
-                    render={<li />}
-                  >
-                    {group.isCustom ? (
-                      <CustomCategoryParentRow
+                  if (isUsersOwnCategoryWithoutSubcategories) {
+                    return (
+                      <CategoryRow
                         entry={group}
                         fallbackLabel={fallbackLabel}
                         index={hoverIndices.get(group.key) ?? 0}
                         isDeleting={isDeleting}
                         isMoving={isMoving}
+                        key={group.key}
                         onDelete={deleteCategory}
                         onEdit={(edited) => setCategoryEditor(editedOf(edited))}
                         onMove={moveCategory}
                         registerItem={hover.registerItem}
-                        subcategories={children}
                       />
-                    ) : (
-                      <CategoryGroupHeader
-                        group={group}
-                        index={hoverIndices.get(group.key) ?? 0}
-                        registerItem={hover.registerItem}
-                      />
-                    )}
-                    <CollapsibleContent
-                      onTransitionEnd={remeasureAfterTheHeightSettles}
-                    >
-                      <ul
-                        className={cn(
-                          "flex flex-col",
-                          CHILDREN_UNDER_THE_PARENT_ICON
-                        )}
-                      >
-                        {children.map((entry) => (
-                          <CategoryRow
-                            entry={entry}
+                    );
+                  }
+
+                  return (
+                    <li key={group.key}>
+                      <AccordionItem highlight="trigger" value={group.key}>
+                        {group.isCustom ? (
+                          <CustomCategoryParentRow
+                            entry={group}
                             fallbackLabel={fallbackLabel}
-                            index={hoverIndices.get(entry.key) ?? 0}
                             isDeleting={isDeleting}
                             isMoving={isMoving}
-                            key={entry.key}
                             onDelete={deleteCategory}
                             onEdit={(edited) =>
                               setCategoryEditor(editedOf(edited))
                             }
                             onMove={moveCategory}
-                            registerItem={hover.registerItem}
+                            subcategories={children}
                           />
-                        ))}
-                      </ul>
-                    </CollapsibleContent>
-                  </Collapsible>
-                );
-              })}
-            </ul>
+                        ) : (
+                          <CategoryGroupHeader group={group} />
+                        )}
+                        <AccordionContent className="[&>div]:p-0">
+                          <ul
+                            className={cn(
+                              "flex flex-col",
+                              CHILDREN_UNDER_THE_PARENT_ICON
+                            )}
+                          >
+                            {children.map((entry) => (
+                              <CategoryRow
+                                entry={entry}
+                                fallbackLabel={fallbackLabel}
+                                index={hoverIndices.get(entry.key) ?? 0}
+                                isDeleting={isDeleting}
+                                isMoving={isMoving}
+                                key={entry.key}
+                                onDelete={deleteCategory}
+                                onEdit={(edited) =>
+                                  setCategoryEditor(editedOf(edited))
+                                }
+                                onMove={moveCategory}
+                                registerItem={hover.registerItem}
+                              />
+                            ))}
+                          </ul>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Accordion>
           </div>
         </SizeProvider>
       ) : null}

@@ -14,5 +14,6 @@ export {
 } from "./model/taxonomy-labels";
 export { CategoryIcon, SWATCH_BY_COLOR } from "./ui/category-icon";
 export { categoryChartColor } from "./model/chart-color";
+export { CategoryMenu, type CategoryMenuRow } from "./ui/category-menu";
 export { categoryMenuIcon } from "./ui/category-menu-icon";
 export { SpendingCategoryPicker } from "./ui/spending-category-picker";
