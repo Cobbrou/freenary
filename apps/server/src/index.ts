@@ -22,6 +22,7 @@ import { createAuthMiddleware } from "evlog/better-auth";
 import { evlog } from "evlog/elysia";
 import { createFsDrain } from "evlog/fs";
 
+import { replaceForwardedForWithCaller } from "./caller-address";
 import {
   copyResponseStatusOntoWideEvent,
   createCorsAndApiKeyPlugin,
@@ -83,6 +84,13 @@ const identifyUser = createAuthMiddleware(sessionResolvedOncePerRequest, {
 });
 
 new Elysia()
+  .onRequest(({ request, server }) => {
+    replaceForwardedForWithCaller(
+      request,
+      server?.requestIP(request)?.address,
+      env.TRUSTED_PROXIES ?? []
+    );
+  })
   .use(
     evlog({
       drain:
