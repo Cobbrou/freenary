@@ -383,6 +383,11 @@ export const serverEnvSchema = {
     }),
   POWENS_DOMAIN: z
     .string()
+    .trim()
+    .regex(
+      /^[a-z0-9-]+(?:\.biapi\.pro)?\/?$/iu,
+      "POWENS_DOMAIN must be a Powens domain such as acme-sandbox or acme-sandbox.biapi.pro"
+    )
     .optional()
     .describe(
       "The Powens domain, for example `acme-sandbox`. A value that ends with `.biapi.pro` also works."

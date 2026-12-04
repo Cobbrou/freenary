@@ -14,6 +14,7 @@ export type IntegrationFieldKind =
 export interface IntegrationField {
   readonly key: ServerSettingKey;
   readonly kind: IntegrationFieldKind;
+  readonly namesHost?: boolean;
   readonly required: boolean;
   readonly suggestion?: string;
 }
@@ -58,7 +59,12 @@ const bankingIntegration: Integration = {
     {
       discriminantValue: "powens",
       fields: [
-        { key: "POWENS_DOMAIN", kind: "text", required: true },
+        {
+          key: "POWENS_DOMAIN",
+          kind: "text",
+          namesHost: true,
+          required: true,
+        },
         { key: "POWENS_CLIENT_ID", kind: "text", required: true },
         { key: "POWENS_CLIENT_SECRET", kind: "secret", required: true },
       ],
@@ -99,7 +105,7 @@ const emailIntegration: Integration = {
       discriminantValue: "smtp",
       fields: [
         { key: "EMAIL_FROM", kind: "text", required: true },
-        { key: "SMTP_HOST", kind: "text", required: true },
+        { key: "SMTP_HOST", kind: "text", namesHost: true, required: true },
         { key: "SMTP_PORT", kind: "port", required: false },
         { key: "SMTP_SECURE", kind: "toggle", required: false },
         { key: "SMTP_USER", kind: "text", required: false },
