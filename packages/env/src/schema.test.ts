@@ -29,6 +29,32 @@ describe("TRANSACTION_CLASSIFIER_TIMEOUT_MS", () => {
   });
 });
 
+describe("POWENS_DOMAIN", () => {
+  const domain = serverEnvSchema.POWENS_DOMAIN;
+
+  it("accepts a Powens slug, with or without .biapi.pro", () => {
+    for (const accepted of [
+      "acme-sandbox",
+      "acme-sandbox.biapi.pro",
+      "acme-sandbox.biapi.pro/",
+    ]) {
+      expect(domain.safeParse(accepted).success).toBe(true);
+    }
+  });
+
+  it("refuses a value that points at another host", () => {
+    for (const refused of [
+      "evil.test/",
+      "evil.test#",
+      "evil.test?",
+      "user@evil.test",
+      "acme.evil.test",
+    ]) {
+      expect(domain.safeParse(refused).success).toBe(false);
+    }
+  });
+});
+
 const DEVELOPMENT_AUTH_SECRET = "dev_secret_change_me_at_least_32chars";
 
 const outputOf = ({ stdout, stderr }: Bun.SyncSubprocess<"pipe", "pipe">) =>

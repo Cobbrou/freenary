@@ -33,7 +33,7 @@ const isEndpointUnchanged = (
 ): boolean =>
   [
     ...variant.fields.flatMap((field) =>
-      field.kind === "url" ? [field.key] : []
+      field.kind === "url" || field.namesHost === true ? [field.key] : []
     ),
     ...presetsOf(variant).map((preset) => preset.key),
   ].every((key) => candidate[key] === stored[key]);

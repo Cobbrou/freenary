@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
-import { Effect, Option, Result } from "effect";
+import { Effect, Exit, Option, Result } from "effect";
 
-import { collectTransactionPages, send } from "./client";
+import { collectTransactionPages, samePowensOrigin, send } from "./client";
 import type { PowensRequestFailed } from "./client";
 
 const pageAt =
@@ -87,5 +87,53 @@ describe("collectTransactionPages", () => {
     ).toEqual({ detail: "more than 3 pages", kind: "undecodable" });
 
     expect(read).toHaveLength(3);
+  });
+
+  it("refuses a next page link on another host", async () => {
+    const read: string[] = [];
+
+    expect(
+      await detailOf(
+        collectTransactionPages(
+          "https://powens.test/1",
+          pageAt(() => "https://evil.test/2", read)
+        )
+      )
+    ).toEqual({
+      detail: "next page https://evil.test/2 is not on the Powens host",
+      kind: "undecodable",
+    });
+
+    expect(read).toEqual(["https://powens.test/1"]);
+  });
+});
+
+const FIRST_PAGE =
+  "https://acme-sandbox.biapi.pro/2.0/users/me/accounts/1/transactions";
+
+const nextPageOf = (href: string) =>
+  Effect.runSyncExit(samePowensOrigin(FIRST_PAGE, href));
+
+describe("samePowensOrigin", () => {
+  it("follows a next page on the Powens host", () => {
+    expect(nextPageOf(`${FIRST_PAGE}?offset=1000`)).toEqual(
+      Exit.succeed(`${FIRST_PAGE}?offset=1000`)
+    );
+  });
+
+  it("resolves a relative next page against the Powens host", () => {
+    expect(
+      nextPageOf("/2.0/users/me/accounts/1/transactions?offset=1000")
+    ).toEqual(Exit.succeed(`${FIRST_PAGE}?offset=1000`));
+  });
+
+  it("stops when there is no next page", () => {
+    expect(Effect.runSync(samePowensOrigin(FIRST_PAGE, null))).toBeUndefined();
+  });
+
+  it("refuses a next page on another host", () => {
+    expect(
+      Exit.isFailure(nextPageOf("https://evil.test/2.0/transactions"))
+    ).toBe(true);
   });
 });

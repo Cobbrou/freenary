@@ -77,11 +77,40 @@ describe("candidateOf", () => {
       email,
       smtp,
       { ...SMTP_FORM, SMTP_PASSWORD: "" },
-      { SMTP_PASSWORD: "kept-secret" },
+      { ...SMTP_FORM, SMTP_PASSWORD: "kept-secret" },
       nothingOwned
     );
 
     expect(candidate.SMTP_PASSWORD).toBe("kept-secret");
+  });
+
+  test("does not send a stored SMTP password to a new SMTP host", () => {
+    const candidate = candidateOf(
+      email,
+      smtp,
+      { ...SMTP_FORM, SMTP_HOST: "smtp.attacker.test", SMTP_PASSWORD: "" },
+      { ...SMTP_FORM, SMTP_PASSWORD: "kept-secret" },
+      nothingOwned
+    );
+
+    expect(candidate.SMTP_PASSWORD).toBeUndefined();
+  });
+
+  test("does not send a stored Powens secret to a new Powens domain", () => {
+    const saved = {
+      POWENS_CLIENT_ID: "1234",
+      POWENS_DOMAIN: "acme-sandbox",
+    };
+
+    const candidate = candidateOf(
+      banking,
+      powens,
+      { ...saved, POWENS_DOMAIN: "attacker" },
+      { ...saved, POWENS_CLIENT_SECRET: "powens-secret" },
+      nothingOwned
+    );
+
+    expect(candidate.POWENS_CLIENT_SECRET).toBeUndefined();
   });
 
   test("replaces a stored secret when its field is filled in", () => {
