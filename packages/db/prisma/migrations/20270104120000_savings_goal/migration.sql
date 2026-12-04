@@ -1,4 +1,3 @@
-◇ injected env (0) from ..\..\apps\server\.env // tip: ◈ encrypted .env [www.dotenvx.com]
 -- CreateTable
 CREATE TABLE "savings_goal" (
     "id" TEXT NOT NULL,
