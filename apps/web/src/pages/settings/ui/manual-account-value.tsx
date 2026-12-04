@@ -1,20 +1,14 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@freenary/ui/components/alert-dialog";
 import { Button } from "@freenary/ui/components/button";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@freenary/ui/components/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useId, useState } from "react";
@@ -25,7 +19,8 @@ import type { PortfolioAccount } from "@/entities/account";
 import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
-import { currencyAffix, formatAmountInput } from "@/shared/lib/format-currency";
+import { formatAmountInput } from "@/shared/lib/format-currency";
+import { AmountInput } from "@/shared/ui/amount-input";
 
 import { minorAmountOf } from "../model/manual-amount";
 
@@ -42,7 +37,6 @@ const ManualBalanceForm = ({
   const [draft, setDraft] = useState(saved);
   const [savedDraft, setSavedDraft] = useState(saved);
   const balanceMinor = minorAmountOf(draft, currency);
-  const { align, symbol } = currencyAffix(currency);
 
   if (saved !== savedDraft) {
     setSavedDraft(saved);
@@ -73,16 +67,14 @@ const ManualBalanceForm = ({
         <label className="text-muted-foreground" htmlFor={inputId}>
           {m.manual_account_balance()}
         </label>
-        <InputGroup className="w-48">
-          <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-          <InputGroupInput
-            aria-invalid={!Number.isFinite(balanceMinor)}
-            id={inputId}
-            inputMode="decimal"
-            onChange={(event) => setDraft(event.target.value)}
-            value={draft}
-          />
-        </InputGroup>
+        <AmountInput
+          aria-invalid={!Number.isFinite(balanceMinor)}
+          className="w-48"
+          currency={currency}
+          id={inputId}
+          onChange={(event) => setDraft(event.target.value)}
+          value={draft}
+        />
       </div>
       <Button
         disabled={
@@ -114,35 +106,37 @@ const DeleteManualAccount = ({ account }: { account: PortfolioAccount }) => {
   });
 
   return (
-    <AlertDialog>
-      <AlertDialogTrigger
+    <Dialog alert>
+      <DialogTrigger
         render={
           <Button className="w-fit" variant="destructive">
             {m.manual_account_delete()}
           </Button>
         }
       />
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogTitle>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
             {m.manual_account_delete_title({ name: accountName(account) })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
+          </DialogTitle>
+          <DialogDescription>
             {m.manual_account_delete_description()}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{m.settings_cancel()}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={remove.isPending}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose render={<Button variant="tertiary" />}>
+            {m.settings_cancel()}
+          </DialogClose>
+          <Button
+            loading={remove.isPending}
             onClick={() => remove.mutate()}
             variant="destructive"
           >
             {m.manual_account_delete()}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 
