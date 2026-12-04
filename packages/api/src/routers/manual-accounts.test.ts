@@ -134,7 +134,12 @@ describe("manual accounts", () => {
       codeOf(owner.portfolio.deleteManualAccount({ accountId: syncedId })),
     ]);
 
-    expect(refusals).toEqual(Array.from({ length: 4 }, () => "NOT_FOUND"));
+    expect(refusals).toEqual([
+      "NOT_FOUND",
+      "NOT_FOUND",
+      "NOT_FOUND",
+      "NOT_FOUND",
+    ]);
 
     const deletion = await codeOf(
       owner.portfolio.deleteManualAccount({ accountId })
