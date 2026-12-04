@@ -12,11 +12,6 @@ import {
 import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
-import {
   Select,
   SelectContent,
   SelectGroup,
@@ -33,7 +28,7 @@ import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { client, orpc } from "@/shared/api";
-import { currencyAffix } from "@/shared/lib/format-currency";
+import { AmountInput } from "@/shared/ui/amount-input";
 
 import { minorAmountOf } from "../model/manual-amount";
 
@@ -102,8 +97,6 @@ export const AddManualAccountDialog = () => {
   const types = ACCOUNT_TYPES.toSorted((a, b) =>
     typeLabel(a).localeCompare(typeLabel(b), locale)
   );
-
-  const { align, symbol } = currencyAffix(currency);
 
   return (
     <Dialog onOpenChange={setOpen} open={open}>
@@ -195,17 +188,14 @@ export const AddManualAccountDialog = () => {
             <FieldLabel htmlFor={balanceId}>
               {m.manual_account_balance()}
             </FieldLabel>
-            <InputGroup>
-              <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-              <InputGroupInput
-                aria-invalid={isSubmitted && balanceError !== null}
-                id={balanceId}
-                inputMode="decimal"
-                onChange={(event) => setBalance(event.target.value)}
-                placeholder="0"
-                value={balance}
-              />
-            </InputGroup>
+            <AmountInput
+              aria-invalid={isSubmitted && balanceError !== null}
+              currency={currency}
+              id={balanceId}
+              onChange={(event) => setBalance(event.target.value)}
+              placeholder="0"
+              value={balance}
+            />
             {isSubmitted && balanceError ? (
               <FieldError errors={[{ message: balanceError }]} />
             ) : null}
