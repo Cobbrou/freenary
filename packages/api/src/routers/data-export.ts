@@ -12,6 +12,7 @@ import {
   exportTransaction,
 } from "../lib/data-export";
 import type { DataExport } from "../lib/data-export";
+import { consumeUserRateLimit } from "../lib/rate-limit";
 
 const isoOrNull = (value: Date | null): string | null =>
   value === null ? null : value.toISOString();
@@ -179,6 +180,8 @@ export const dataExportRouter = {
         message: "An API key cannot export the account's data",
       });
     }
+
+    await consumeUserRateLimit("data-export", context.session.user.id);
 
     return await readDataExport(context.session.user.id, new Date());
   }),

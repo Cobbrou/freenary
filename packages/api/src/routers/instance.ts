@@ -62,7 +62,11 @@ import {
   missingForSetup,
 } from "../instance/setup";
 import { updateCheck } from "../instance/update-check";
-import { callerBucket, consumeRateLimit } from "../lib/rate-limit";
+import {
+  callerBucket,
+  consumeRateLimit,
+  consumeUserRateLimit,
+} from "../lib/rate-limit";
 import { bankConnectionCount } from "./bank-connection-count";
 
 const RESTART_GRACE_MS = 250;
@@ -323,7 +327,9 @@ export const instanceRouter = {
   bankConnectionCount,
   check: operatorProcedure
     .input(integrationInput)
-    .handler(async ({ input }) => {
+    .handler(async ({ context, input }) => {
+      await consumeUserRateLimit("instance-check", context.session.user.id);
+
       const prepared = await prepareIntegration(input);
 
       if (prepared.kind === "refused") {
