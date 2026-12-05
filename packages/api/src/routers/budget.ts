@@ -44,6 +44,7 @@ import {
 import { incomeMonthCount } from "../lib/budget-planned";
 import { countedWholeWhere } from "../lib/counted-transactions";
 import { MAX_EXCLUSION_REASON_LENGTH } from "../lib/exclusion-scope";
+import { consumeUserRateLimit } from "../lib/rate-limit";
 import { readSyncOutcome, readSyncProgress } from "../lib/sync-progress";
 import type { BudgetPipelineReason } from "../lib/sync-progress";
 import { SPENDING_CATEGORIES } from "../lib/taxonomy";
@@ -658,9 +659,11 @@ export const budgetRouter = {
       };
     }),
 
-  recategorise: protectedProcedure.handler(async ({ context }) => ({
-    startedAt: await startRecategorisation(context.session.user.id),
-  })),
+  recategorise: protectedProcedure.handler(async ({ context }) => {
+    await consumeUserRateLimit("recategorise", context.session.user.id);
+
+    return { startedAt: await startRecategorisation(context.session.user.id) };
+  }),
 
   syncAccounts: protectedProcedure
     .input(

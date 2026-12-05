@@ -7,6 +7,7 @@ import type {
 } from "../categorisation/classifier/suggest";
 import { categorySuggester } from "../categorisation/classifier/suggest";
 import { protectedProcedure } from "../index";
+import { consumeUserRateLimit } from "../lib/rate-limit";
 import type { SpendingCategory } from "../lib/taxonomy";
 import { TRANSACTION_DIRECTIONS } from "../lib/taxonomy";
 import { userCurrency } from "../lib/user-currency";
@@ -49,6 +50,8 @@ export const categorySuggestionProcedures = {
   suggestCategories: protectedProcedure
     .input(suggestInput)
     .handler(async ({ context, input }) => {
+      await consumeUserRateLimit("suggest-categories", context.session.user.id);
+
       if (Option.isNone(categorySuggester)) {
         return { categories: [] };
       }
