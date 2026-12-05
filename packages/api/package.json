@@ -10,6 +10,7 @@
     "./assistant/tools": "./src/assistant/tools.ts",
     "./assistant/turn": "./src/assistant/turn.ts",
     "./assistant/ui": "./src/assistant/ui.ts",
+    "./categorisation/dictionary-update": "./src/categorisation/dictionary-update.ts",
     "./context": "./src/context.ts",
     "./dashboards/widgets": "./src/dashboards/widgets.ts",
     "./fx/rates": "./src/fx/rates.ts",

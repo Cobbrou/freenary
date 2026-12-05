@@ -34,9 +34,28 @@ jobs:
           bun scripts/fetch-wikidata-brands.ts &
           wait
 
+      - name: Write the signing key
+        env:
+          DICTIONARY_PRIVATE_KEY: ${{ secrets.DICTIONARY_PRIVATE_KEY }}
+        run: |
+          if [ -n "$DICTIONARY_PRIVATE_KEY" ]; then
+            printf '%s\n' "$DICTIONARY_PRIVATE_KEY" > packages/api/data/dictionary.key
+          fi
+
       - name: Build merchant dictionary
         run: bun scripts/build-merchant-dictionary.ts
         working-directory: packages/api
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f packages/api/data/dictionary.key
+
+      - name: Write the manifest
+        working-directory: packages/api/data
+        run: |
+          printf '{"version":"%s","sha256":"%s"}\n' \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            "$(sha256sum merchants.jsonl.gz | cut -d' ' -f1)" > manifest.json
 
       - name: Create release tarball
         run: |
@@ -44,6 +63,8 @@ jobs:
           tar -czf /tmp/merchant-data.tar.gz \
             data/place-tokens.json \
             data/merchants.jsonl.gz \
+            data/manifest.json \
+            $([ -f data/merchants.jsonl.gz.sig ] && echo data/merchants.jsonl.gz.sig || true) \
             $([ -f data/wikidata-brands.json ] && echo data/wikidata-brands.json || true)
 
       - name: Publish release
@@ -53,7 +74,10 @@ jobs:
           TAG="data-$(date -u +%Y-%m-%d)"
           gh release delete "$TAG" --yes 2>/dev/null || true
           git push --delete origin "refs/tags/$TAG" 2>/dev/null || true
+          DATA=packages/api/data
           gh release create "$TAG" /tmp/merchant-data.tar.gz \
+            "$DATA/manifest.json" "$DATA/merchants.jsonl.gz" \
+            $([ -f "$DATA/merchants.jsonl.gz.sig" ] && echo "$DATA/merchants.jsonl.gz.sig" || true) \
             --title "Merchant data $(date -u +%Y-%m-%d)" \
             --notes "Auto-generated merchant dictionary (NSI + Wikidata + curated)." \
             --latest=false

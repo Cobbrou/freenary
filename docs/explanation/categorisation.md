@@ -135,7 +135,15 @@ The dictionary is the file `packages/api/data/merchants.jsonl.gz`, shipped in th
 
 A lookup tries the merchant key first. When that misses, it drops trailing qualifier words one at a time and tries again, as long as at least three characters remain. The qualifiers depend on the country: in France, words such as `abonnement`, `energie` or `france`.
 
-Signature checks are off by default. When `DICTIONARY_PUBLIC_KEY` holds an Ed25519 public key, the server loads the dictionary only if a signature file, `merchants.jsonl.gz.sig`, sits next to it and matches the key. Otherwise it logs `Dictionary signature missing:` or `Dictionary signature invalid:`, refuses the file, and categorises without a dictionary. The published server image ships no signature file. A contributor creates a signing key with `bun run generate:key` in `packages/api`, and the build script signs the file with it.
+Signature checks are off by default. When `DICTIONARY_PUBLIC_KEY` holds an Ed25519 public key, the server loads the dictionary only if a signature file, `merchants.jsonl.gz.sig`, sits next to it and matches the key. Otherwise it logs `Dictionary signature missing:` or `Dictionary signature invalid:`, refuses the file, and categorises without a dictionary. A contributor creates a signing key with `bun run generate:key` in `packages/api`, and the build script signs the file with it. The `Generate merchant data` workflow signs with the key in the `DICTIONARY_PRIVATE_KEY` repository secret, when it is set.
+
+### Updates without a new image
+
+The `Generate merchant data` workflow runs every Monday and publishes a `data-YYYY-MM-DD` GitHub release with `merchants.jsonl.gz`, its signature when the workflow has a key, and `manifest.json`, which holds the generation time as `version` and the SHA-256 of the dictionary as `sha256`. The same files go into `merchant-data.tar.gz`, which the image build downloads.
+
+While `DICTIONARY_UPDATES` is `true`, the default, the server reads the releases of `suiramdev/freenary` when it starts and then once every 24 hours (`packages/api/src/categorisation/dictionary-update.ts`). It takes the newest `data-*` release that has a `manifest.json`, and downloads the dictionary only when that manifest has a later `version` and another `sha256` than the one next to the dictionary in use. It refuses a download whose SHA-256 differs from the manifest, and, when `DICTIONARY_PUBLIC_KEY` is set, one whose signature is missing or does not match. An accepted dictionary is written under the system temporary folder, in `freenary-dictionary/`, and the next categorisation loads it; the server needs no restart. A failed check logs `The merchant dictionary could not be updated` and keeps the dictionary in use.
+
+The temporary folder does not survive a container restart: the server starts again from the dictionary in its image, and the first check downloads the newest one again.
 
 ## The classifier
 
