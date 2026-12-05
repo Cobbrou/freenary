@@ -14,6 +14,8 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
+import { useBudgetProfileEditor } from "@/features/budget-profile";
+import type { ServerBudgetProfile } from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { useOauthCallbackError } from "@/shared/auth";
@@ -26,14 +28,13 @@ import {
   CREDENTIAL_PROVIDER_ID,
 } from "../api/auth-queries";
 import type { LinkedAccount, UserSession } from "../api/auth-queries";
+import { useUnsavedChangesWarning } from "../lib/use-unsaved-changes-warning";
 import {
   hiddenSectionsOf,
   isSectionShownTo,
   operatorStandingOf,
 } from "../model/settings-nav-items";
 import type { OperatorStanding } from "../model/settings-nav-items";
-import { useBudgetProfileEditor } from "../model/use-budget-profile-editor";
-import type { ServerBudgetProfile } from "../model/use-budget-profile-editor";
 import {
   AppearanceLocaleSection,
   AppearanceThemeSection,
@@ -151,6 +152,7 @@ const SettingsContent = ({
   sessions,
 }: SettingsContentProps) => {
   const editor = useBudgetProfileEditor(serverProfile, categories);
+  useUnsavedChangesWarning(editor.isDirty);
   const navigate = useNavigate();
   const isShown = isSectionShownTo(section, operatorStanding, hiddenSections);
   const isHiddenFromThisAccount =
@@ -239,7 +241,7 @@ const SettingsContent = ({
                 });
               }
         }
-        onSave={() => editor.save()}
+        onSave={() => editor.save(null)}
       />
     </div>
   );

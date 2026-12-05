@@ -7,7 +7,6 @@ import { WizardShell, WizardStepper } from "@/shared/ui/wizard";
 
 import { onboardingAvatarState } from "../model/avatar-state";
 import { ONBOARDING_STEPS } from "../model/steps";
-import type { OnboardingDestination } from "../model/use-onboarding-wizard";
 import { BankConnectionStep } from "./bank-connection-step";
 import { BudgetMonthStep } from "./budget-month-step";
 import { BudgetSetupStep } from "./budget-setup-step";
@@ -30,7 +29,7 @@ interface OnboardingWizardProps {
   onBudgetMonthContinue: () => void;
   onCountriesChange: (countries: string[]) => void;
   onCountryContinue: () => void;
-  onFinish: (destination: OnboardingDestination) => void;
+  onFinish: () => void;
   onSignOut: () => void;
   step: number;
   taxCountries: string[];

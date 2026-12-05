@@ -22,8 +22,6 @@ import { ONBOARDING_STEPS, resumedStep } from "./steps";
 
 type CompletionOutcome = "completed" | "failed" | "needs-bank";
 
-export type OnboardingDestination = "budget" | "home";
-
 const outcomeOfFailure = (error: Error): CompletionOutcome =>
   error instanceof ORPCError && error.code === "PRECONDITION_FAILED"
     ? "needs-bank"
@@ -50,7 +48,7 @@ export const useOnboardingWizard = () => {
 
   const [isCompleting, setIsCompleting] = useState(false);
 
-  const completeOnboarding = async (destination: OnboardingDestination) => {
+  const completeOnboarding = async () => {
     if (taxCountries.length === 0) {
       return;
     }
@@ -68,12 +66,7 @@ export const useOnboardingWizard = () => {
       });
 
       toast.success(m.onboarding_completed_toast());
-
-      if (destination === "budget") {
-        navigate({ search: { section: "budget" }, to: "/settings" });
-      } else {
-        navigate({ to: "/" });
-      }
+      navigate({ to: "/" });
     } else if (outcome === "needs-bank") {
       await queryClient.invalidateQueries({
         queryKey: orpc.bankConnection.listConnections.queryOptions().queryKey,
@@ -127,8 +120,8 @@ export const useOnboardingWizard = () => {
     goTo(ONBOARDING_STEPS.budget);
   };
 
-  const handleFinish = (destination: OnboardingDestination) => {
-    void completeOnboarding(destination);
+  const handleFinish = () => {
+    void completeOnboarding();
   };
 
   const handleSignOut = () => {

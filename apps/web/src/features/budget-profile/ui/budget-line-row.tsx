@@ -23,7 +23,7 @@ interface BudgetLineRowProps {
   currency: string;
   error: string | undefined;
   line: EditorLine;
-  onCreateCategory: (lineId: string) => void;
+  onCreateCategory?: (lineId: string) => void;
   onMove: (id: string, direction: "down" | "up") => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<EditorLine>) => void;
@@ -108,7 +108,9 @@ export const BudgetLineRow = ({
 
           <CategoryPicker
             categories={categories}
-            onCreateRequest={() => onCreateCategory(line.id)}
+            onCreateRequest={
+              onCreateCategory && (() => onCreateCategory(line.id))
+            }
             onSelect={(categoryKey) => onUpdate(line.id, { categoryKey })}
             value={line.categoryKey}
           />
