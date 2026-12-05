@@ -53,6 +53,8 @@ const POWENS_UTC_DATETIME =
 export const POWENS_API_PATH = "/2.0";
 const NOT_FOUND = 404;
 const MAX_TRANSACTIONS_PER_PAGE = 1000;
+const MAX_TRANSACTION_PAGES = 1000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
 export const powensHost = (domain: string): string =>
   `${domain.trim().replace(DOMAIN_SUFFIX, "")}.biapi.pro`;
@@ -104,10 +106,11 @@ const powensUrl = Effect.fnUntraced(function* powensUrl(
   return `https://${powensHost(domain)}${POWENS_API_PATH}${path}`;
 });
 
-const send = Effect.fnUntraced(function* send(
+export const send = Effect.fnUntraced(function* send(
   operation: string,
   url: string,
-  request: PowensRequest
+  request: PowensRequest,
+  timeoutMs = REQUEST_TIMEOUT_MS
 ) {
   return yield* Effect.tryPromise({
     catch: (cause) =>
@@ -120,7 +123,7 @@ const send = Effect.fnUntraced(function* send(
         body: request.body,
         headers: powensHeaders(request.token),
         method: request.method,
-        signal,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       }),
   });
 });
@@ -383,33 +386,57 @@ export const getAccount = (
     { token }
   );
 
-export const fetchTransactionPages = Effect.fn("powens.fetchTransactionPages")(
-  function* fetchTransactionPages(
-    token: string,
-    accountId: string,
-    lastUpdate: string
+export const collectTransactionPages = Effect.fnUntraced(
+  function* collectTransactionPages(
+    firstPage: string,
+    readPage: (
+      url: string
+    ) => Effect.Effect<PowensTransactionPage, PowensRequestFailed>,
+    maxPages = MAX_TRANSACTION_PAGES
   ) {
     const collected: PowensTransaction[] = [];
-    const firstPage = yield* powensUrl(
-      "transactions",
-      `/users/me/accounts/${encodeURIComponent(accountId)}/transactions?limit=${MAX_TRANSACTIONS_PER_PAGE}&all=true&last_update=${encodeURIComponent(lastUpdate)}`
-    );
-
+    const visited = new Set<string>();
     let nextPage: string | undefined = firstPage;
 
     while (nextPage) {
-      const page: PowensTransactionPage = yield* requestJson(
-        "transactions",
-        PowensTransactionPageSchema,
-        nextPage,
-        { token }
-      );
+      if (visited.has(nextPage) || visited.size >= maxPages) {
+        return yield* new PowensRequestFailed({
+          operation: "transactions",
+          reason: {
+            detail: visited.has(nextPage)
+              ? `the next page link repeats ${nextPage}`
+              : `more than ${maxPages} pages`,
+            kind: "undecodable",
+          },
+        });
+      }
+
+      visited.add(nextPage);
+
+      const page: PowensTransactionPage = yield* readPage(nextPage);
 
       collected.push(...(page.transactions ?? []));
       nextPage = page._links?.next?.href ?? undefined;
     }
 
     return collected;
+  }
+);
+
+export const fetchTransactionPages = Effect.fn("powens.fetchTransactionPages")(
+  function* fetchTransactionPages(
+    token: string,
+    accountId: string,
+    lastUpdate: string
+  ) {
+    const firstPage = yield* powensUrl(
+      "transactions",
+      `/users/me/accounts/${encodeURIComponent(accountId)}/transactions?limit=${MAX_TRANSACTIONS_PER_PAGE}&all=true&last_update=${encodeURIComponent(lastUpdate)}`
+    );
+
+    return yield* collectTransactionPages(firstPage, (url) =>
+      requestJson("transactions", PowensTransactionPageSchema, url, { token })
+    );
   }
 );
 
