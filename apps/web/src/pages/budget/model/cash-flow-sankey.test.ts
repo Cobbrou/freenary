@@ -6,6 +6,7 @@ import { m } from "@/paraglide/messages.js";
 
 import {
   foldIncomeSources,
+  isFoldedNodeId,
   MAX_CATEGORY_NODES,
   selectionOfNodeId,
   toCashFlowSankey,
@@ -65,10 +66,67 @@ describe("toCashFlowSankey with many categories", () => {
 
     expect(categories).toHaveLength(MAX_CATEGORY_NODES + 1);
     expect(rest?.value).toBe(20 + 10 + 5);
-    expect(selectionOfNodeId(rest?.id ?? "")).toEqual({
-      group: "spending",
-      kind: "group",
-    });
+    expect(isFoldedNodeId(rest?.id ?? "")).toBe(true);
+    expect(selectionOfNodeId(rest?.id ?? "")).toBeNull();
+  });
+
+  it("draws every category of a group once its folded node is unfolded", () => {
+    const values = [90, 80, 70, 60, 50, 40, 30, 20, 10, 5];
+    const manyCategories = {
+      groups: [spending(values)],
+      incomeNodes: [],
+      moneyLeft: 0,
+      totalIncome: 0,
+    };
+
+    const restId =
+      toCashFlowSankey(manyCategories).columns.at(2)?.at(-1)?.id ?? "";
+
+    const categories = toCashFlowSankey(
+      manyCategories,
+      new Set([restId])
+    ).columns.at(2);
+
+    expect(categories).toHaveLength(values.length);
+    expect(categories?.some((node) => isFoldedNodeId(node.id))).toBe(false);
+  });
+
+  it("folds nothing when every node is unfolded", () => {
+    const flow = toCashFlowSankey(
+      {
+        groups: [spending([90, 80, 70, 60, 50, 40, 30, 20, 10, 5])],
+        incomeNodes: ["A", "B", "C", "D", "E", "F"].map((name) => ({
+          name,
+          value: 10,
+        })),
+        moneyLeft: 0,
+        totalIncome: 60,
+      },
+      "all"
+    );
+
+    expect(flow.columns[0]).toHaveLength(6);
+    expect(flow.columns[2]).toHaveLength(10);
+  });
+
+  it("unfolds the folded payers into their own nodes", () => {
+    const manyPayers = {
+      groups: [],
+      incomeNodes: ["A", "B", "C", "D", "E", "F"].map((name) => ({
+        name,
+        value: 10,
+      })),
+      moneyLeft: 0,
+      totalIncome: 60,
+    };
+
+    const folded = toCashFlowSankey(manyPayers).columns[0]?.at(-1);
+
+    expect(folded?.label).toBe(m.category_other_income());
+    expect(isFoldedNodeId(folded?.id ?? "")).toBe(true);
+    expect(
+      toCashFlowSankey(manyPayers, new Set([folded?.id ?? ""])).columns[0]
+    ).toHaveLength(6);
   });
 
   it("keeps a single extra category as its own node", () => {

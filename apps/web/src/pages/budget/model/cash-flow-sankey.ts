@@ -49,9 +49,12 @@ const INCOME_PREFIX = "income:";
 const REST_PREFIX = "rest:";
 const MONEY_LEFT_ID = `${GROUP_PREFIX}money-left`;
 const OTHER_INCOME_ID = "other-income";
+const FOLDED_INCOME_ID = `${REST_PREFIX}income`;
 
 export const MAX_CATEGORY_NODES = 7;
 export const MAX_INCOME_NODES = 5;
+
+export type UnfoldedNodes = ReadonlySet<string> | "all";
 
 const DIVIDEND = /dividend|divi/u;
 const INTEREST = /interest|ränta/u;
@@ -91,13 +94,12 @@ const categoryNodeId = (category: SpendingCategory) =>
 
 const restNodeId = (group: CategoryGroup) => `${REST_PREFIX}${group}`;
 
-export const selectionOfNodeId = (nodeId: string): CategorySelection | null => {
-  const groupPrefix = [GROUP_PREFIX, REST_PREFIX].find((prefix) =>
-    nodeId.startsWith(prefix)
-  );
+export const isFoldedNodeId = (nodeId: string): boolean =>
+  nodeId.startsWith(REST_PREFIX);
 
-  if (groupPrefix !== undefined) {
-    const group = nodeId.slice(groupPrefix.length);
+export const selectionOfNodeId = (nodeId: string): CategorySelection | null => {
+  if (nodeId.startsWith(GROUP_PREFIX)) {
+    const group = nodeId.slice(GROUP_PREFIX.length);
 
     return isCategoryGroup(group) ? { group, kind: "group" } : null;
   }
@@ -147,12 +149,21 @@ export const foldIncomeSources = (sources: IncomeSource[]): IncomeSource[] => {
   ];
 };
 
-export const toCashFlowSankey = ({
-  groups,
-  incomeNodes: allIncomeNodes,
-  moneyLeft,
-}: CashFlowData): SankeyFlow => {
-  const incomeNodes = foldIncomeSources(allIncomeNodes);
+export const toCashFlowSankey = (
+  { groups, incomeNodes: allIncomeNodes, moneyLeft }: CashFlowData,
+  unfolded: UnfoldedNodes = new Set()
+): SankeyFlow => {
+  const isUnfolded = (nodeId: string) =>
+    unfolded === "all" || unfolded.has(nodeId);
+
+  const incomeNodes = isUnfolded(FOLDED_INCOME_ID)
+    ? allIncomeNodes
+    : foldIncomeSources(allIncomeNodes);
+
+  const isIncomeFolded = incomeNodes !== allIncomeNodes;
+  const incomeId = (name: string | null) =>
+    name === null && isIncomeFolded ? FOLDED_INCOME_ID : incomeNodeId(name);
+
   const shown = shownCategories(groups);
   const groupToCategoryLinks: SankeyLink[] = [];
   const groupNodes: SankeyNode[] = [];
@@ -167,9 +178,9 @@ export const toCashFlowSankey = ({
       value: group.value,
     });
 
-    const hidden = group.categories.filter(
-      (category) => !shown.has(category.category)
-    );
+    const hidden = isUnfolded(restNodeId(group.group))
+      ? []
+      : group.categories.filter((category) => !shown.has(category.category));
 
     const drawn =
       hidden.length > 1
@@ -222,7 +233,7 @@ export const toCashFlowSankey = ({
   }
 
   const sources = incomeNodes.map((node) => ({
-    id: incomeNodeId(node.name),
+    id: incomeId(node.name),
     value: node.value,
   }));
 
@@ -230,7 +241,7 @@ export const toCashFlowSankey = ({
     columns: [
       incomeNodes.map((node) => ({
         color: CHART_COLOR_VARS[incomeColorOfCounterpartyName(node.name)],
-        id: incomeNodeId(node.name),
+        id: incomeId(node.name),
         label: node.name ?? m.category_other_income(),
         value: node.value,
       })),
