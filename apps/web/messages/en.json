@@ -1877,6 +1877,7 @@
   "setup_view_troubleshooting": "View troubleshooting",
   "shell_brand_name": "Freenary",
   "shell_dashboard_welcome": "Welcome back, {name}",
+  "shell_error_title": "This page could not load",
   "shell_not_found_back_home": "Back to home",
   "shell_not_found_description": "It listed zero assets, zero content, and frankly, zero chance of coming back.",
   "shell_not_found_title": "This page filed for bankruptcy",

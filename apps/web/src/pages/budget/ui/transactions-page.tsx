@@ -1,3 +1,4 @@
+import { CALENDAR_BUDGET_MONTH } from "@freenary/api/lib/budget-month";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import type { AppRouter } from "@freenary/api/routers/index";
 import type { InferRouterOutputs } from "@orpc/server";
@@ -5,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 
+import { useBudgetMonthRule } from "@/entities/budget";
 import type { CategorySelection } from "@/entities/category";
 import {
   TransactionDetailDrawer,
@@ -36,7 +38,6 @@ import {
 import type { PeriodInput } from "../api/budget-queries";
 import type { TimeRange } from "../model/period";
 import { useBudgetCurrency } from "../model/use-budget-currency";
-import { useBudgetMonthRule } from "../model/use-budget-month-rule";
 import { useBudgetView } from "../model/use-budget-view";
 import { useSyncProgress } from "../model/use-sync-progress";
 import { BudgetCharts } from "./budget-charts";
@@ -69,7 +70,7 @@ export const TransactionsPage = () => {
   const navigate = route.useNavigate();
   const accountsQuery = useQuery(orpc.budget.getAccounts.queryOptions());
   const currency = useBudgetCurrency();
-  const rule = useBudgetMonthRule();
+  const rule = useBudgetMonthRule() ?? CALENDAR_BUDGET_MONTH;
   const {
     applyPatch,
     companion,

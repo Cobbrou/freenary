@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
 
+import { useBudgetMonthRule } from "@/entities/budget";
 import { useSyncAccounts } from "@/features/account-sync";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
@@ -12,9 +13,11 @@ import { RecategoriseButton } from "./recategorise-button";
 
 export const BudgetArea = () => {
   const accountsQuery = useQuery(orpc.budget.getAccounts.queryOptions());
+  const budgetMonthRule = useBudgetMonthRule();
   const { isSyncing, sync } = useSyncAccounts();
 
-  const isAccountGateUndecided = accountsQuery.isPending;
+  const isAccountGateUndecided =
+    accountsQuery.isPending || budgetMonthRule === undefined;
 
   if (isAccountGateUndecided) {
     return null;
