@@ -103,7 +103,7 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `budget.getSpendingByWeek` | `POST /api-reference/budget/getSpendingByWeek` | Signed in | `to` string (date), required; `weeks` integer, required |
 | `budget.getSyncOutcome` | `POST /api-reference/budget/getSyncOutcome` | Signed in | `startedAt` string (date), required |
 | `budget.getSyncStatus` | `POST /api-reference/budget/getSyncStatus` | Signed in | none |
-| `budget.getTransactions` | `POST /api-reference/budget/getTransactions` | Signed in | `accountId` string; `cursor` string; `direction` `"incoming"` or `"outgoing"`; `filters` array of object; `from` string (date), required; `limit` integer; `search` string; `sort` `"date"` or `"amount"`; `to` string (date), required |
+| `budget.getTransactions` | `POST /api-reference/budget/getTransactions` | Signed in | `accountId` string; `cursor` string; `direction` `"incoming"` or `"outgoing"`; `filters` array of object; `from` string (date), required; `limit` integer; `search` string; `sort` `"date"` or `"amount"`; `to` string (date), required; `transactionId` string |
 | `budget.recategorise` | `POST /api-reference/budget/recategorise` | Signed in | none |
 | `budget.syncAccounts` | `POST /api-reference/budget/syncAccounts` | Signed in | `connectionId` string; `force` boolean |
 | `budget.updateTransactionCategory` | `POST /api-reference/budget/updateTransactionCategory` | Signed in | `applyToMerchant` boolean; `category` one of 28 values or null, required; `transactionId` string, required |
@@ -147,7 +147,9 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `notifications.list` | `POST /api-reference/notifications/list` | Signed in | none |
 | `notifications.markAllRead` | `POST /api-reference/notifications/markAllRead` | Signed in | none |
 | `notifications.markRead` | `POST /api-reference/notifications/markRead` | Signed in | `id` string, required |
+| `notifications.preferences` | `POST /api-reference/notifications/preferences` | Signed in | none |
 | `notifications.restore` | `POST /api-reference/notifications/restore` | Signed in | `id` string, required |
+| `notifications.setPreference` | `POST /api-reference/notifications/setPreference` | Signed in | `enabled` boolean, required; `type` `"income_received"`, required |
 | `notifications.transactionsToCheck` | `POST /api-reference/notifications/transactionsToCheck` | Signed in | none |
 
 ## onboarding

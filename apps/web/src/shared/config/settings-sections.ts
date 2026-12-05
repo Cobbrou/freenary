@@ -1,6 +1,7 @@
 export const SETTINGS_SECTIONS = [
   "profile",
   "appearance",
+  "notifications",
   "assistant",
   "bank-accounts",
   "budget",

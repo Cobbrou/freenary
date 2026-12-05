@@ -13,6 +13,7 @@ import {
   startPendingCategorisation,
 } from "../categorisation/run";
 import { refreshExchangeRatesNow } from "../fx/rates";
+import { raiseIncomeReceived } from "../notifications/income-received";
 import { getProvider } from "../providers/registry";
 import type {
   BankingProvider,
@@ -828,7 +829,8 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
   userId: string,
   connectionId: string | undefined,
   force: boolean,
-  reporter: SyncReporter
+  reporter: SyncReporter,
+  startedAt: Date
 ) {
   const where: Prisma.BankConnectionWhereInput = { status: "ACTIVE", userId };
 
@@ -880,6 +882,8 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
     force
   );
 
+  yield* raiseIncomeReceived(userId, startedAt);
+
   return {
     categorised,
     failures: failure ? [...connectionFailures, failure] : connectionFailures,
@@ -900,7 +904,7 @@ export const startAccountSync = async (
   const reporter = createSyncReporter(userId, "IMPORTING", claimedAt);
 
   Effect.runFork(
-    runSyncAccounts(userId, connectionId, force, reporter).pipe(
+    runSyncAccounts(userId, connectionId, force, reporter, claimedAt).pipe(
       Effect.tapCause(Effect.logError),
       Effect.matchCauseEffect({
         onFailure: () => Effect.promise(() => reporter.finished()),

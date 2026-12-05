@@ -82,7 +82,7 @@ export const NotificationItem = ({
             </span>
           </span>
           <span className="text-muted-foreground line-clamp-2 text-xs">
-            {content.body()}
+            {content.body(notification)}
           </span>
         </span>
       </button>

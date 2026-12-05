@@ -21,6 +21,7 @@ import { useNow } from "@/shared/lib/calendar-day";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
 import { kubaiIcon } from "@/shared/lib/kubai-icon";
 
+import { useBrowserNotifications } from "../model/browser-notifications";
 import { groupsOf } from "../model/notification-groups";
 import type {
   NotificationEntry,
@@ -224,6 +225,8 @@ export const NotificationCenter = ({
     handleOpenChange(false);
     onOpen(notification);
   };
+
+  useBrowserNotifications(center.notifications, handleOpen);
 
   const handleDismiss = (notification: NotificationEntry) => {
     const target = nextFocusTarget(listRef.current, notification.id);

@@ -11,7 +11,11 @@ import {
   stillToCheck,
   toCheckReasonOf,
 } from "../notifications/transactions-to-check";
-import { isNotificationType, NOTIFICATION_TYPES } from "../notifications/types";
+import {
+  isNotificationType,
+  NOTIFICATION_TYPES,
+  OPT_IN_NOTIFICATION_TYPES,
+} from "../notifications/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const READ_RETENTION_MS = 30 * DAY_MS;
@@ -20,6 +24,109 @@ const MAX_LISTED = 100;
 const MAX_TO_CHECK = 500;
 
 const notificationInput = z.object({ id: z.string().min(1).max(64) });
+
+const preferenceInput = z.object({
+  enabled: z.boolean(),
+  type: z.enum(OPT_IN_NOTIFICATION_TYPES),
+});
+
+export interface IncomeSummary {
+  accountName: string | null;
+  amount: number | null;
+  currency: string | null;
+  payer: string | null;
+  transactionId: string | null;
+}
+
+interface IncomeLink {
+  transaction: {
+    account: {
+      connection: { institutionName: string };
+      customName: string | null;
+      name: string | null;
+    };
+    amount: number;
+    counterpartyName: string | null;
+    currency: string;
+    description: string;
+    id: string;
+  };
+}
+
+export const incomeSummaryOf = (
+  links: readonly IncomeLink[]
+): IncomeSummary => {
+  const [first] = links;
+  const currencies = new Set(links.map((link) => link.transaction.currency));
+  const sameCurrency = first !== undefined && currencies.size === 1;
+  const total = links.reduce((sum, link) => sum + link.transaction.amount, 0);
+
+  if (first === undefined || links.length > 1) {
+    return {
+      accountName: null,
+      amount: sameCurrency ? total : null,
+      currency: sameCurrency ? (first?.transaction.currency ?? null) : null,
+      payer: null,
+      transactionId: null,
+    };
+  }
+
+  const { account, ...transaction } = first.transaction;
+
+  return {
+    accountName:
+      account.customName ?? account.name ?? account.connection.institutionName,
+    amount: transaction.amount,
+    currency: transaction.currency,
+    payer: transaction.counterpartyName ?? transaction.description,
+    transactionId: transaction.id,
+  };
+};
+
+const incomeSummaries = async (
+  notificationIds: readonly string[]
+): Promise<Map<string, { count: number; income: IncomeSummary }>> => {
+  if (notificationIds.length === 0) {
+    return new Map();
+  }
+
+  const links = await prisma.notificationTransaction.findMany({
+    select: {
+      notificationId: true,
+      transaction: {
+        select: {
+          account: {
+            select: {
+              connection: { select: { institutionName: true } },
+              customName: true,
+              name: true,
+            },
+          },
+          amount: true,
+          counterpartyName: true,
+          currency: true,
+          description: true,
+          id: true,
+        },
+      },
+    },
+    where: { notificationId: { in: [...notificationIds] } },
+  });
+
+  return new Map(
+    notificationIds.map((id) => {
+      const ofNotification = links.filter((link) => link.notificationId === id);
+
+      return [
+        id,
+        {
+          count: ofNotification.length,
+          income: incomeSummaryOf(ofNotification),
+        },
+      ];
+    })
+  );
+};
 
 const toCheckNotifications = (userId: string) => ({
   dismissedAt: null,
@@ -80,16 +187,25 @@ const listed = async (userId: string) => {
     });
   }
 
+  const incomes = await incomeSummaries(
+    rows.flatMap((row) =>
+      row.type === NOTIFICATION_TYPES.incomeReceived ? [row.id] : []
+    )
+  );
+
   return rows.flatMap((row) => {
     if (settled.includes(row.id) || !isNotificationType(row.type)) {
       return [];
     }
 
+    const income = incomes.get(row.id);
+
     return [
       {
-        count: row._count.transactions,
+        count: income?.count ?? row._count.transactions,
         createdAt: row.createdAt.toISOString(),
         id: row.id,
+        income: income?.income ?? null,
         isRead: row.readAt !== null,
         type: row.type,
       },
@@ -169,6 +285,20 @@ export const notificationsRouter = {
       return { id: input.id };
     }),
 
+  preferences: protectedProcedure.handler(async ({ context }) => {
+    const user = await prisma.user.findUnique({
+      select: { enabledNotifications: true },
+      where: { id: context.session.user.id },
+    });
+
+    const enabled = new Set(user?.enabledNotifications);
+
+    return OPT_IN_NOTIFICATION_TYPES.map((type) => ({
+      enabled: enabled.has(type),
+      type,
+    }));
+  }),
+
   restore: protectedProcedure
     .input(notificationInput)
     .handler(async ({ context, input }) => {
@@ -181,6 +311,31 @@ export const notificationsRouter = {
       });
 
       return { id: input.id };
+    }),
+
+  setPreference: protectedProcedure
+    .input(preferenceInput)
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      const user = await prisma.user.findUnique({
+        select: { enabledNotifications: true },
+        where: { id: userId },
+      });
+
+      const others = (user?.enabledNotifications ?? []).filter(
+        (type) => type !== input.type
+      );
+
+      await prisma.user.update({
+        data: {
+          enabledNotifications: input.enabled
+            ? [...others, input.type]
+            : others,
+        },
+        where: { id: userId },
+      });
+
+      return input;
     }),
 
   transactionsToCheck: protectedProcedure.handler(async ({ context }) => {

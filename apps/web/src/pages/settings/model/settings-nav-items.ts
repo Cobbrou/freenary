@@ -1,5 +1,6 @@
 import {
   ArchiveDown,
+  Bell,
   BotSparkle,
   CurrencyDollar,
   KeyRound,
@@ -57,6 +58,12 @@ export const SETTINGS_NAV_CATEGORIES = [
         icon: Palette,
         label: m.settings_tab_appearance,
         section: "appearance",
+      },
+      {
+        color: CHART_COLOR_VARS.orange,
+        icon: Bell,
+        label: m.settings_tab_notifications,
+        section: "notifications",
       },
       {
         color: CHART_COLOR_VARS.purple,
