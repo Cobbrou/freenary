@@ -13,6 +13,8 @@ import { RiDonutChartLine } from "@remixicon/react";
 import { useMemo } from "react";
 
 import { categoryEntryLabel } from "@/entities/category";
+import { amountOf } from "@/features/budget-profile";
+import type { EditorLine } from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -20,8 +22,6 @@ import { SankeyChart } from "@/shared/ui/sankey-chart";
 
 import { toBudgetProfileSankey } from "../model/budget-profile-sankey";
 import type { BudgetProfileLine } from "../model/budget-profile-sankey";
-import { amountOf } from "../model/use-budget-profile-editor";
-import type { EditorLine } from "../model/use-budget-profile-editor";
 import { BudgetProfileSummary } from "./budget-profile-summary";
 
 interface BudgetProfilePreviewProps {

@@ -17,11 +17,11 @@ import {
 import type { CategoryRow } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 
-import { toCategorySections } from "../model/category-sections";
+import { toCategorySections } from "../model/budget-categories";
 
 interface CategoryPickerProps {
   categories: CategoryEntry[];
-  onCreateRequest: () => void;
+  onCreateRequest?: () => void;
   onSelect: (key: string) => void;
   value: string;
 }

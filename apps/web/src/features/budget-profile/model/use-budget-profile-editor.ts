@@ -13,8 +13,6 @@ import { m } from "@/paraglide/messages.js";
 import { client, orpc } from "@/shared/api";
 import { formatAmountInput } from "@/shared/lib/format-currency";
 
-import { useUnsavedChangesWarning } from "../lib/use-unsaved-changes-warning";
-
 export interface EditorLine {
   amountInput: string;
   categoryKey: string;
@@ -46,7 +44,7 @@ export interface BudgetProfileEditor {
   removeLine: (id: string) => void;
   reorderLines: (lines: EditorLine[]) => void;
   reset: () => void;
-  save: () => void;
+  save: (onSaved: (() => void) | null) => void;
   updateLine: (id: string, patch: Partial<EditorLine>) => void;
 }
 
@@ -131,8 +129,6 @@ export const useBudgetProfileEditor = (
     setHydratedSignature(signature);
     setLines(toEditorLines(serverProfile));
   }
-
-  useUnsavedChangesWarning(isDirty);
 
   const errors = useMemo(() => {
     const knownKeys = new Set(categories.map((entry) => entry.key));
@@ -279,9 +275,12 @@ export const useBudgetProfileEditor = (
     setLines(toEditorLines(serverProfile));
   }, [serverProfile]);
 
-  const save = useCallback(() => {
-    saveMutation.mutate(lines);
-  }, [lines, saveMutation]);
+  const save = useCallback(
+    (onSaved: (() => void) | null) => {
+      saveMutation.mutate(lines, { onSuccess: () => onSaved?.() });
+    },
+    [lines, saveMutation]
+  );
 
   return {
     addLine,

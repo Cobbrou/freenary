@@ -1,19 +1,15 @@
 import type { CategoryEntry } from "@freenary/api/lib/categories";
-import { Button } from "@freenary/ui/components/button";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { useIcon } from "@freenary/ui/lib/icon-context";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { Reorder } from "motion/react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { BudgetLineList } from "@/features/budget-profile";
+import type { EditorLine } from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 
 import { categoryParentOptions } from "../model/category-parent-options";
-import { budgetableCategories } from "../model/category-sections";
-import type { EditorLine } from "../model/use-budget-profile-editor";
-import { BudgetLineRow } from "./budget-line-row";
 import { BudgetMonthSection } from "./budget-month-section";
 import { BudgetProfilePreview } from "./budget-profile-preview";
 import { CustomCategoryDialog } from "./custom-category-dialog";
@@ -53,9 +49,7 @@ export const BudgetingSection = ({
     string | null
   >(null);
 
-  const PlusIcon = useIcon("plus");
   const { control } = useSize();
-  const budgetable = budgetableCategories(categories);
 
   if (loadError) {
     return (
@@ -94,40 +88,18 @@ export const BudgetingSection = ({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
-          {lines.length > 0 ? (
-            <Reorder.Group
-              as="div"
-              axis="y"
-              className="flex flex-col gap-2"
-              onReorder={reorderLines}
-              values={lines}
-            >
-              {lines.map((line) => (
-                <BudgetLineRow
-                  categories={budgetable}
-                  currency={currency}
-                  error={errors.get(line.id)}
-                  key={line.id}
-                  line={line}
-                  onCreateCategory={setLineIdAwaitingNewCategory}
-                  onMove={moveLine}
-                  onRemove={removeLine}
-                  onUpdate={updateLine}
-                />
-              ))}
-            </Reorder.Group>
-          ) : null}
-
-          <Button
-            className="self-start"
-            leadingIcon={PlusIcon}
-            onClick={addLine}
-            variant="tertiary"
-          >
-            {m.settings_budgeting_add_line()}
-          </Button>
-        </div>
+        <BudgetLineList
+          addLine={addLine}
+          categories={categories}
+          currency={currency}
+          errors={errors}
+          lines={lines}
+          moveLine={moveLine}
+          onCreateCategory={setLineIdAwaitingNewCategory}
+          removeLine={removeLine}
+          reorderLines={reorderLines}
+          updateLine={updateLine}
+        />
       )}
 
       <CustomCategoryDialog

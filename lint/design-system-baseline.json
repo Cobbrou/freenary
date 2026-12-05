@@ -6,6 +6,7 @@
   },
   "no-raw-values": {
     "apps/web/src/app/shell/bottom-tab-bar.tsx": 1,
+    "apps/web/src/features/budget-profile/ui/category-picker.tsx": 1,
     "apps/web/src/features/notifications/ui/notification-center.tsx": 3,
     "apps/web/src/features/notifications/ui/notification-item.tsx": 7,
     "apps/web/src/features/transaction-details/ui/transactions-to-check-drawer.tsx": 3,
@@ -23,7 +24,6 @@
     "apps/web/src/pages/home/ui/dashboards-strip.tsx": 1,
     "apps/web/src/pages/settings/ui/budget-profile-summary.tsx": 1,
     "apps/web/src/pages/settings/ui/categories-section.tsx": 1,
-    "apps/web/src/pages/settings/ui/category-picker.tsx": 1,
     "apps/web/src/pages/settings/ui/category-row.tsx": 1,
     "apps/web/src/pages/settings/ui/settings-section.tsx": 1,
     "apps/web/src/shared/ui/not-found.tsx": 2,
