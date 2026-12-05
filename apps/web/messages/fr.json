@@ -1906,6 +1906,7 @@
   "setup_view_troubleshooting": "Voir le dépannage",
   "shell_brand_name": "Freenary",
   "shell_dashboard_welcome": "Ravi de vous revoir, {name}",
+  "shell_error_title": "Cette page n’a pas pu se charger",
   "shell_not_found_back_home": "Retour à l’accueil",
   "shell_not_found_description": "Elle a déclaré zéro actif, zéro contenu et, très honnêtement, zéro chance de revenir.",
   "shell_not_found_title": "Cette page a déposé le bilan",
