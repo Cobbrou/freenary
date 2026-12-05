@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { call } from "@orpc/server";
 
+import { defaultSubscriptionDeps } from "../assistant/subscription/store";
 import type { Context } from "../context";
 import { dataExportRouter } from "./data-export";
 
@@ -28,6 +29,7 @@ const contextWith = (headers: Headers): Context => ({
       updatedAt: SIGNED_IN_AT,
     },
   },
+  subscriptions: defaultSubscriptionDeps,
 });
 
 describe("dataExport.download", () => {

@@ -1,6 +1,8 @@
 import prisma from "@freenary/db";
 import { ORPCError, safe } from "@orpc/client";
 
+import { defaultSubscriptionDeps } from "./assistant/subscription/store";
+import type { SubscriptionDeps } from "./assistant/subscription/store";
 import type { Context } from "./context";
 
 const SIGNED_IN_AT = new Date("2026-01-01T00:00:00.000Z");
@@ -11,11 +13,13 @@ export const guestContext = (): Context => ({
   auth: null,
   headers: new Headers(),
   session: null,
+  subscriptions: defaultSubscriptionDeps,
 });
 
 export const contextOf = (
   userId: string,
-  headers = new Headers()
+  headers = new Headers(),
+  subscriptions: SubscriptionDeps = defaultSubscriptionDeps
 ): Context => ({
   auth: null,
   headers,
@@ -37,6 +41,7 @@ export const contextOf = (
       updatedAt: SIGNED_IN_AT,
     },
   },
+  subscriptions,
 });
 
 export const codeOf = async (answer: Promise<unknown>): Promise<string> => {

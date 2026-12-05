@@ -52,6 +52,7 @@ const PROVIDER_ID = {
 >;
 
 export interface SubscriptionDeps {
+  readonly enabled: boolean;
   readonly providers: Readonly<
     Record<SubscriptionProviderId, SubscriptionProvider>
   >;
@@ -59,6 +60,7 @@ export interface SubscriptionDeps {
 }
 
 export const defaultSubscriptionDeps: SubscriptionDeps = {
+  enabled: env.AI_SUBSCRIPTIONS_ENABLED,
   providers: { anthropic: anthropicSubscription, openai: openaiSubscription },
   send: fetch,
 };
