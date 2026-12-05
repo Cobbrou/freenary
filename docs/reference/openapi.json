@@ -3411,7 +3411,8 @@
                         "enum": [
                           "DAY_OF_MONTH",
                           "LAST_DAY",
-                          "LAST_WORKING_DAY"
+                          "LAST_WORKING_DAY",
+                          "FIRST_WORKING_DAY"
                         ],
                         "type": "string"
                       },
@@ -3881,7 +3882,12 @@
                 "type": "object",
                 "properties": {
                   "anchor": {
-                    "enum": ["DAY_OF_MONTH", "LAST_DAY", "LAST_WORKING_DAY"],
+                    "enum": [
+                      "DAY_OF_MONTH",
+                      "LAST_DAY",
+                      "LAST_WORKING_DAY",
+                      "FIRST_WORKING_DAY"
+                    ],
                     "type": "string"
                   },
                   "country": {

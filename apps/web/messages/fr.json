@@ -730,6 +730,7 @@
   "budget_merchant_search_empty": "Aucune entreprise ne correspond à votre recherche",
   "budget_money_left": "Reste à vivre",
   "budget_month_anchor_day_of_month": "Jour du mois",
+  "budget_month_anchor_first_working_day": "Premier jour ouvré",
   "budget_month_anchor_label": "Le mois budgétaire commence",
   "budget_month_anchor_last_day": "Dernier jour",
   "budget_month_anchor_last_working_day": "Dernier jour ouvré",

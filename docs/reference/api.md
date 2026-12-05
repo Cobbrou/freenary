@@ -176,7 +176,7 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `settings.getReportingCurrency` | `POST /api-reference/settings/getReportingCurrency` | Signed in | none |
 | `settings.listCategories` | `POST /api-reference/settings/listCategories` | Signed in | none |
 | `settings.moveCustomCategory` | `POST /api-reference/settings/moveCustomCategory` | Signed in | `direction` `"down"` or `"up"`, required; `id` string, required |
-| `settings.saveBudgetMonth` | `POST /api-reference/settings/saveBudgetMonth` | Signed in | `anchor` `"DAY_OF_MONTH"` or `"LAST_DAY"` or `"LAST_WORKING_DAY"`, required; `country` string or null, required; `startDay` integer, required |
+| `settings.saveBudgetMonth` | `POST /api-reference/settings/saveBudgetMonth` | Signed in | `anchor` `"DAY_OF_MONTH"` or `"LAST_DAY"` or `"LAST_WORKING_DAY"` or `"FIRST_WORKING_DAY"`, required; `country` string or null, required; `startDay` integer, required |
 | `settings.saveBudgetProfile` | `POST /api-reference/settings/saveBudgetProfile` | Signed in | `lines` array of object, required |
 | `settings.saveReportingCurrency` | `POST /api-reference/settings/saveReportingCurrency` | Signed in | `currency` string or null, required |
 | `settings.updateCustomCategory` | `POST /api-reference/settings/updateCustomCategory` | Signed in | `color` one of 7 values, required; `icon` one of 28 values, required; `label` string, required; `parentKey` string or null, required; `id` string, required |

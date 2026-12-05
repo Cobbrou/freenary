@@ -193,4 +193,5 @@ enum BudgetMonthAnchor {
   DAY_OF_MONTH
   LAST_DAY
   LAST_WORKING_DAY
+  FIRST_WORKING_DAY
 }
