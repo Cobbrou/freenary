@@ -31,6 +31,8 @@ export const REAUTH_WINDOW_SECONDS = 900;
 
 export const REAUTH_PATHS = {
   "/api-key/create": true,
+  "/change-email": true,
+  "/delete-user": true,
   "/link-social": true,
   "/passkey/delete-passkey": true,
   "/passkey/generate-register-options": true,

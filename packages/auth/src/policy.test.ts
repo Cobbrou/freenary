@@ -23,6 +23,7 @@ import { betterAuthUserOf } from "./person-name";
 import {
   OTP_ISSUING_PATH,
   REAUTH_WINDOW_SECONDS,
+  SESSION_EXPIRY_SECONDS,
   USER_ADDITIONAL_FIELDS,
   USER_NAME_FIELDS,
 } from "./policy";
@@ -35,6 +36,8 @@ const AUTH_URL = `${auth.options.baseURL}/api/auth`;
 
 const REAUTHENTICATED_PATHS = [
   "/api-key/create",
+  "/change-email",
+  "/delete-user",
   "/link-social",
   "/passkey/delete-passkey",
   "/passkey/generate-register-options",
@@ -215,6 +218,21 @@ describe("REAUTH_PATHS", () => {
 
   test.each(REAUTHENTICATED_PATHS)("refuses a guest on %s", async (path) => {
     expect(await answerOf(path)).toEqual({ code: "UNAUTHORIZED", status: 401 });
+  });
+
+  test("keeps the active sessions list open for a session's whole life", async () => {
+    setSystemTime(SIGNED_IN_AT);
+
+    const headers = await sessionHeaders();
+
+    setSystemTime(
+      new Date(SIGNED_IN_AT.getTime() + SESSION_EXPIRY_SECONDS * 1000 - 1)
+    );
+
+    expect(await answerOf("/list-sessions", {}, headers)).toEqual({
+      code: undefined,
+      status: 200,
+    });
   });
 });
 
