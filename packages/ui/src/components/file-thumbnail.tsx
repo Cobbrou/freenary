@@ -7,9 +7,8 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 // ─── Lazy pdfjs loader ────────────────────────────────────────────────────
 // Imports pdfjs-dist on first PDF, caches the module, and points the worker
-// at the matching CDN build. Consumers don't need bundler-side worker config.
-// Sites whose CSP blocks jsDelivr call `setPdfWorkerSrc` with a worker they
-// host themselves (copy `pdfjs-dist/build/pdf.worker.min.mjs` to `public/`).
+// at the copy the bundler emits next to the app, so no PDF reaches a CDN.
+// `setPdfWorkerSrc` still points it at another worker.
 type PdfjsModule = typeof import("pdfjs-dist");
 let pdfjsPromise: Promise<PdfjsModule> | null = null;
 let pdfWorkerSrc: string | null = null;
@@ -24,12 +23,11 @@ function setPdfWorkerSrc(src: string) {
 
 async function loadPdfjs(): Promise<PdfjsModule> {
   if (!pdfjsPromise) {
-    pdfjsPromise = import("pdfjs-dist").then((mod) => {
-      if (pdfWorkerSrc) {
-        mod.GlobalWorkerOptions.workerSrc = pdfWorkerSrc;
-      } else if (!mod.GlobalWorkerOptions.workerSrc) {
-        mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${mod.version}/build/pdf.worker.min.mjs`;
-      }
+    pdfjsPromise = Promise.all([
+      import("pdfjs-dist"),
+      import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+    ]).then(([mod, bundledWorker]) => {
+      mod.GlobalWorkerOptions.workerSrc = pdfWorkerSrc ?? bundledWorker.default;
       return mod;
     });
   }
