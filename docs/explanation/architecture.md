@@ -32,6 +32,8 @@ Every other path is a page that the web app renders. When it renders a page, the
 
 Because of this forwarding, `BETTER_AUTH_URL` (the API's public address) and `CORS_ORIGIN` (the web app's public address) hold the same value in the default setup. The forwarder replaces the caller's `X-Forwarded-For` header with the address of the connection. When that connection comes from an address listed in `TRUSTED_PROXIES`, it uses the caller address that the proxy reported instead. When every address it was given is in `TRUSTED_PROXIES`, it keeps the address of the connection, which a caller cannot forge. It gives up after 9 seconds and answers `502 Bad Gateway`.
 
+The API server applies the same rule to every request it receives, so it also holds when it is reachable on its own origin. It keeps the `X-Forwarded-For` header only when the connection comes from a private or loopback address, such as the web app on the compose network, or from an address listed in `TRUSTED_PROXIES`. It then reads the header from the right, past those addresses. From any other address, the connection's own address replaces the header. A host on the same private network that reaches the API server's port directly can still choose its address.
+
 ```text
 browser ──► [reverse proxy, optional] ──► web :3001 ──► server :3000 ──► postgres :5432
                                              │                │
