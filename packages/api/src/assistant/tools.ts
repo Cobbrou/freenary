@@ -19,25 +19,25 @@ import type { AppRouterClient } from "../routers/index";
 
 export const DAY = z.iso.date();
 
-const period = {
+export const period = {
   from: DAY.describe("inclusive first day, YYYY-MM-DD"),
   to: DAY.describe("inclusive last day, YYYY-MM-DD"),
 };
 
-const aggregation = z
+export const aggregation = z
   .enum(AGGREGATION_MODES)
   .default("total")
   .describe("total over the period, or the per-month average or median");
 
-const inclusiveDayRange = (from: string, to: string) => ({
+export const inclusiveDayRange = (from: string, to: string) => ({
   from: new Date(`${from}T00:00:00.000Z`),
   to: new Date(`${to}T23:59:59.999Z`),
 });
 
-const isoTimestamp = (date: Date | string | null): string | null =>
+export const isoTimestamp = (date: Date | string | null): string | null =>
   date === null ? null : new Date(date).toISOString();
 
-const decimalAmount = (minorUnits: number, currency: string): string =>
+export const decimalAmount = (minorUnits: number, currency: string): string =>
   fromMinor(minorUnits, currency).toFixed(minorUnitDigits(currency));
 
 interface SearchFilterInput {
@@ -104,14 +104,14 @@ export interface AssistantToolDefinition<
   readonly execute: (input: z.output<Input>) => Promise<Output>;
 }
 
-const defineTool = <Input extends z.ZodObject, Output>(
+export const defineTool = <Input extends z.ZodObject, Output>(
   definition: AssistantToolDefinition<Input, Output>
 ) => definition;
 
 export interface SaveDashboardInput {
   dashboardId?: string;
   title?: string;
-  widgets: DashboardWidget[];
+  widgets?: DashboardWidget[];
 }
 
 interface SavedDashboard {
@@ -128,7 +128,7 @@ export interface DashboardWriter {
   update: (input: {
     dashboardId: string;
     title?: string;
-    widgets: DashboardWidget[];
+    widgets?: DashboardWidget[];
   }) => Promise<SavedDashboard>;
 }
 
@@ -147,10 +147,40 @@ export const saveDashboard = async (
     throw new Error("A new dashboard needs a title");
   }
 
+  if (widgets === undefined) {
+    throw new Error("A new dashboard needs widgets");
+  }
+
   const saved = await dashboards.create({ conversationId, title, widgets });
 
   return { ...saved, created: true };
 };
+
+interface TransactionAmounts {
+  readonly amount: number;
+  readonly currency: string;
+  readonly exchangeFeeMinor: number | null;
+  readonly originalAmount: number | null;
+  readonly originalCurrency: string | null;
+}
+
+export const decimalTransaction = <Row extends TransactionAmounts>({
+  amount,
+  exchangeFeeMinor,
+  originalAmount,
+  ...rest
+}: Row) => ({
+  ...rest,
+  amount: decimalAmount(amount, rest.currency),
+  exchangeFee:
+    exchangeFeeMinor === null
+      ? null
+      : decimalAmount(exchangeFeeMinor, rest.currency),
+  originalAmount:
+    originalAmount === null || rest.originalCurrency === null
+      ? null
+      : decimalAmount(originalAmount, rest.originalCurrency),
+});
 
 const MAX_TRANSACTION_ROWS = 20;
 
@@ -226,11 +256,12 @@ export const assistantToolDefinitions = (
 
   get_cash_flow: defineTool({
     description:
-      "Incoming and outgoing totals over time for a period, bucketed by day, week or month depending on its length.",
-    execute: async ({ from, to }) => {
-      const { currency, periods } = await api.budget.getCashFlow(
-        inclusiveDayRange(from, to)
-      );
+      "Incoming and outgoing totals over time for a period, bucketed by day, week or month.",
+    execute: async ({ from, grain, to }) => {
+      const { currency, periods } = await api.budget.getCashFlow({
+        grain,
+        ...inclusiveDayRange(from, to),
+      });
 
       return {
         currency,
@@ -241,7 +272,13 @@ export const assistantToolDefinitions = (
         })),
       };
     },
-    inputSchema: z.object(period),
+    inputSchema: z.object({
+      ...period,
+      grain: z
+        .enum(["day", "week", "month"])
+        .optional()
+        .describe("bucket size; left out, it follows the period's length"),
+    }),
   }),
 
   get_fixed_vs_variable: defineTool({
@@ -302,7 +339,7 @@ export const assistantToolDefinitions = (
 
   save_dashboard: defineTool({
     description:
-      "Create a dashboard, or replace one's title and widgets when you pass its dashboardId. Widgets read the user's live data themselves, so never pass figures. Returns the dashboard's id.",
+      "Create a dashboard, or change one's title, widgets or both when you pass its dashboardId. Widgets read the user's live data themselves, so never pass figures. Returns the dashboard's id.",
     execute: (input) => saveDashboard(api.dashboards, conversationId, input),
     inputSchema: z.object({
       dashboardId: z
@@ -314,16 +351,19 @@ export const assistantToolDefinitions = (
         .describe(
           "the dashboard's name; needed to create one, left out to keep a dashboard's current name"
         ),
-      widgets: dashboardWidgetsSchema.describe(
-        "every widget the dashboard shows, in order; stats sit three to a row"
-      ),
+      widgets: dashboardWidgetsSchema
+        .optional()
+        .describe(
+          "every widget the dashboard shows, in order; stats sit three to a row. Needed to create one, left out to keep a dashboard's current widgets"
+        ),
     }),
   }),
 
   search_transactions: defineTool({
     description:
-      "Individual transactions in a period, optionally filtered by free text, category, category group, direction or how much money moved. Returns ids so an answer can point at the rows behind it.",
+      "Individual transactions in a period, optionally filtered by bank account, free text, category, category group, direction or how much money moved. Returns ids so an answer can point at the rows behind it.",
     execute: async ({
+      accountId,
       categories,
       direction,
       from,
@@ -343,6 +383,7 @@ export const assistantToolDefinitions = (
 
       const { currency, totals, transactions } =
         await api.budget.getTransactions({
+          accountId,
           direction,
           filters: filters.length > 0 ? filters : undefined,
           limit,
@@ -363,13 +404,15 @@ export const assistantToolDefinitions = (
           incoming: decimalAmount(totals.incoming, currency),
           outgoing: decimalAmount(totals.outgoing, currency),
         },
-        transactions: transactions.map(({ amount, ...rest }) => ({
-          ...rest,
-          amount: decimalAmount(amount, rest.currency),
-        })),
+        transactions: transactions.map(decimalTransaction),
       };
     },
     inputSchema: z.object({
+      accountId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("only this bank account's transactions"),
       categories: z.array(z.enum(SPENDING_CATEGORIES)).optional(),
       direction: z.enum(["incoming", "outgoing"]).optional(),
       groups: z.array(z.enum(CATEGORY_GROUPS)).optional(),
@@ -431,15 +474,16 @@ export const isAssistantChatToolName = (
 ): value is AssistantChatToolName =>
   value === CODEMODE_TOOL_NAME || isAssistantToolName(value);
 
-export type AssistantToolJsonCall = (
-  input: z.core.util.JSONType
-) => Promise<string>;
+export interface JsonTool {
+  readonly call: (input: z.core.util.JSONType) => Promise<string>;
+  readonly description: string;
+  readonly inputSchema: z.ZodObject;
+}
 
-const jsonCall =
-  <Input extends z.ZodObject, Output>(
-    definition: AssistantToolDefinition<Input, Output>
-  ): AssistantToolJsonCall =>
-  async (input) => {
+export const jsonTool = <Input extends z.ZodObject, Output>(
+  definition: AssistantToolDefinition<Input, Output>
+): JsonTool => ({
+  call: async (input) => {
     const parsed = definition.inputSchema.safeParse(input);
 
     if (!parsed.success) {
@@ -447,18 +491,21 @@ const jsonCall =
     }
 
     return JSON.stringify(await definition.execute(parsed.data)) ?? "null";
-  };
+  },
+  description: definition.description,
+  inputSchema: definition.inputSchema,
+});
 
-export const assistantToolJsonCalls = (
+export const assistantJsonTools = (
   definitions: ReturnType<typeof assistantToolDefinitions>
 ) =>
   ({
-    get_accounts_overview: jsonCall(definitions.get_accounts_overview),
-    get_budget_vs_actual: jsonCall(definitions.get_budget_vs_actual),
-    get_cash_flow: jsonCall(definitions.get_cash_flow),
-    get_fixed_vs_variable: jsonCall(definitions.get_fixed_vs_variable),
-    get_recurring_expenses: jsonCall(definitions.get_recurring_expenses),
-    get_spending_by_group: jsonCall(definitions.get_spending_by_group),
-    save_dashboard: jsonCall(definitions.save_dashboard),
-    search_transactions: jsonCall(definitions.search_transactions),
-  }) satisfies Record<AssistantToolName, AssistantToolJsonCall>;
+    get_accounts_overview: jsonTool(definitions.get_accounts_overview),
+    get_budget_vs_actual: jsonTool(definitions.get_budget_vs_actual),
+    get_cash_flow: jsonTool(definitions.get_cash_flow),
+    get_fixed_vs_variable: jsonTool(definitions.get_fixed_vs_variable),
+    get_recurring_expenses: jsonTool(definitions.get_recurring_expenses),
+    get_spending_by_group: jsonTool(definitions.get_spending_by_group),
+    save_dashboard: jsonTool(definitions.save_dashboard),
+    search_transactions: jsonTool(definitions.search_transactions),
+  }) satisfies Record<AssistantToolName, JsonTool>;

@@ -30,14 +30,14 @@ import { z } from "zod";
 import {
   CODEMODE_TOOL_NAME,
   assistantToolDefinitions,
+  assistantJsonTools,
   assistantTools,
-  assistantToolJsonCalls,
-  isAssistantToolName,
 } from "./tools";
 import type {
   AssistantToolApi,
   AssistantToolContext,
   AssistantToolDefinition,
+  JsonTool,
 } from "./tools";
 
 export const CODEMODE_LIMITS: CodemodeLimits = {
@@ -58,7 +58,9 @@ const MAX_LOG_CHARS = 10_000;
 
 const API_GLOBAL = "freenary";
 
-type AssistantToolDefinitions = ReturnType<typeof assistantToolDefinitions>;
+type DescribedTool = Pick<JsonTool, "description" | "inputSchema">;
+
+type CodemodeToolDescriptions = Readonly<Record<string, DescribedTool>>;
 
 type JsonValue = z.core.util.JSONType;
 
@@ -182,7 +184,7 @@ const typeScriptOf = (schema: JsonSchemaNode, indent: string): string => {
 
 const methodDeclaration = (
   name: string,
-  definition: AssistantToolDefinition
+  definition: DescribedTool
 ): string[] => {
   const schema = z.toJSONSchema(definition.inputSchema, {
     io: "input",
@@ -198,7 +200,7 @@ const methodDeclaration = (
 };
 
 export const codemodeDeclarations = (
-  definitions: AssistantToolDefinitions
+  definitions: CodemodeToolDescriptions
 ): string =>
   [
     `declare const ${API_GLOBAL}: {`,
@@ -225,7 +227,7 @@ const EXAMPLE_SCRIPT = [
 ].join("\n");
 
 export const codemodeDescription = (
-  definitions: AssistantToolDefinitions
+  definitions: CodemodeToolDescriptions
 ): string =>
   [
     `Run a JavaScript script that calls Freenary's tools as async functions on the \`${API_GLOBAL}\` object, and get back only the value it returns. Prefer it to calling the tools one by one when an answer needs several calls, a loop, filtering or arithmetic over their results.`,
@@ -669,26 +671,27 @@ export interface CodemodeToolOptions {
 }
 
 export const codemodeToolDefinition = (
-  definitions: AssistantToolDefinitions,
+  tools: Readonly<Record<string, JsonTool>>,
   { beforeToolCall, limits = CODEMODE_LIMITS }: CodemodeToolOptions = {}
 ): AssistantToolDefinition<typeof codemodeInputSchema, CodemodeOutput> => {
-  const jsonCalls = assistantToolJsonCalls(definitions);
   const call: CodemodeToolCall = async (name, inputJson, signal) => {
-    if (!isAssistantToolName(name)) {
+    const called = Object.hasOwn(tools, name) ? tools[name] : undefined;
+
+    if (called === undefined) {
       throw new Error(`${API_GLOBAL}.${name} is not a tool`);
     }
 
     await beforeToolCall?.();
     signal.throwIfAborted();
 
-    return jsonCalls[name](z.json().parse(JSON.parse(inputJson)));
+    return called.call(z.json().parse(JSON.parse(inputJson)));
   };
 
   return {
-    description: codemodeDescription(definitions),
+    description: codemodeDescription(tools),
     execute: ({ script }) =>
       Effect.runPromise(
-        runCodemodeScript(script, Object.keys(definitions), call, limits).pipe(
+        runCodemodeScript(script, Object.keys(tools), call, limits).pipe(
           Effect.mapError((failed) => new Error(failed.message))
         )
       ),
@@ -704,6 +707,9 @@ export const assistantToolsWithCodemode = (
   ({
     ...assistantTools(api, context),
     [CODEMODE_TOOL_NAME]: tool(
-      codemodeToolDefinition(assistantToolDefinitions(api, context), options)
+      codemodeToolDefinition(
+        assistantJsonTools(assistantToolDefinitions(api, context)),
+        options
+      )
     ),
   }) satisfies Record<string, Tool>;

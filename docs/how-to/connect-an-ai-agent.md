@@ -3,7 +3,7 @@ title: Connect an AI agent over MCP
 description: Give an AI agent such as Claude Code access to your Freenary account through its MCP server.
 ---
 
-This page connects an AI agent to your Freenary account. The agent talks to Freenary's Model Context Protocol (MCP) server, an endpoint that offers it tools to read your accounts, transactions and budget, and to save dashboards. The agent acts as you, with an API key you create and can revoke.
+This page connects an AI agent to your Freenary account. The agent talks to Freenary's Model Context Protocol (MCP) server, an endpoint that offers it tools to read your balances, transactions and budget, and to make the changes you make in the app, such as recategorising a transaction or saving a dashboard. The agent acts as you, with an API key you create and can revoke.
 
 ## Before you start
 
@@ -53,7 +53,7 @@ curl -s -X POST https://freenary.example.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-The answer is a JSON object whose `result.tools` lists `get_accounts_overview`, `get_budget_vs_actual`, `get_cash_flow`, `get_fixed_vs_variable`, `get_recurring_expenses`, `get_spending_by_group`, `save_dashboard`, `search_transactions` and `run_script`. In the agent, the same names show up as the tools of the `freenary` server.
+The answer is a JSON object whose `result.tools` lists every tool, such as `get_accounts_overview`, `get_balances`, `search_transactions`, `save_dashboard` and `run_script`. [MCP server](../reference/mcp-server.md#tools) lists them all. In the agent, the same names show up as the tools of the `freenary` server.
 
 ## Chain several calls in one script
 
