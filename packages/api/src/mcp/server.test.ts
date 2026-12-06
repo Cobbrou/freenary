@@ -79,7 +79,13 @@ const OVERVIEW = {
 
 const savedDashboards: unknown[] = [];
 
+const updatedDashboards: unknown[] = [];
+
 const renamedAccounts: unknown[] = [];
+
+const consentStarts: unknown[] = [];
+
+const transactionPages: unknown[] = [];
 
 const savedBudgetLines: unknown[] = [];
 
@@ -96,7 +102,33 @@ const api: McpToolApi = {
   bankConnection: {
     deleteAccounts: notCalledHere,
     disconnect: notCalledHere,
+    getProviderAvailability: () => Promise.resolve({ available: true }),
     listConnections: notCalledHere,
+    listInstitutions: () =>
+      Promise.resolve({
+        banks: [
+          {
+            bic: null,
+            country: "FR",
+            id: "bank_fr",
+            logo: null,
+            name: "Banque Mock",
+          },
+          {
+            bic: null,
+            country: "DE",
+            id: "bank_de",
+            logo: null,
+            name: "Mock Bank",
+          },
+        ],
+      }),
+    reconnect: notCalledHere,
+    startConnection: (input) => {
+      consentStarts.push(input);
+
+      return Promise.resolve({ url: "https://bank.example/consent" });
+    },
   },
   budget: {
     deleteSavedFilter: notCalledHere,
@@ -106,8 +138,10 @@ const api: McpToolApi = {
     getAccounts: () => Promise.resolve(ACCOUNTS),
     getBudgetVsActual: notCalledHere,
     getCashFlow: notCalledHere,
+    getCategorySuggestionStatus: notCalledHere,
     getFixedVsVariable: notCalledHere,
     getMerchants: notCalledHere,
+    getRecurring: notCalledHere,
     getRecurringExpenses: notCalledHere,
     getSankeyData: notCalledHere,
     getSpendingBreakdown: (input) => {
@@ -124,10 +158,39 @@ const api: McpToolApi = {
     getSpendingByWeek: notCalledHere,
     getSyncOutcome: notCalledHere,
     getSyncStatus: notCalledHere,
-    getTransactions: notCalledHere,
+    getTransactions: (input) => {
+      transactionPages.push(input);
+
+      return Promise.resolve({
+        currency: "EUR",
+        nextCursor: "tx_2",
+        totals: null,
+        transactions: [
+          {
+            amount: -1250,
+            category: "groceries",
+            counterpartyName: "Market",
+            currency: "EUR",
+            date: "2026-03-02T00:00:00.000Z",
+            derivedCategory: "groceries",
+            description: "CARD MARKET",
+            exchangeFeeMinor: 25,
+            exclusion: null,
+            exclusionReason: null,
+            hasMerchant: true,
+            id: "tx_1",
+            isInternalTransfer: false,
+            normalisedDescriptor: "market",
+            originalAmount: -1300,
+            originalCurrency: "USD",
+          },
+        ],
+      });
+    },
     listSavedFilters: notCalledHere,
     recategorise: notCalledHere,
     saveFilter: notCalledHere,
+    suggestCategories: notCalledHere,
     syncAccounts: notCalledHere,
     updateTransactionCategory: notCalledHere,
   },
@@ -140,7 +203,14 @@ const api: McpToolApi = {
     delete: notCalledHere,
     get: notCalledHere,
     list: notCalledHere,
-    update: notCalledHere,
+    update: (input) => {
+      updatedDashboards.push(input);
+
+      return Promise.resolve({
+        dashboardId: input.dashboardId,
+        title: input.title ?? "",
+      });
+    },
   },
   notifications: {
     clearTransactionsToCheck: notCalledHere,
@@ -319,6 +389,79 @@ describe("createFreenaryMcpServer", () => {
 
     expect(refused.isError).toBe(true);
     expect(textOf(refused)).toContain("not a custom category");
+  });
+
+  it("gives a bank consent link that returns to the settings", async () => {
+    const client = await connectedClient();
+    const banks = await client.callTool({
+      arguments: { country: "FR" },
+      name: "list_banks",
+    });
+
+    expect(JSON.parse(textOf(banks))).toEqual({
+      available: true,
+      banks: [{ bic: null, country: "FR", id: "bank_fr", name: "Banque Mock" }],
+      matchCount: 1,
+    });
+
+    const started = await client.callTool({
+      arguments: { country: "FR", institutionId: "bank_fr" },
+      name: "connect_bank",
+    });
+
+    expect(JSON.parse(textOf(started))).toEqual({
+      url: "https://bank.example/consent",
+    });
+
+    expect(consentStarts).toEqual([
+      { bankCountry: "FR", institutionId: "bank_fr", returnTo: "settings" },
+    ]);
+  });
+
+  it("pages through transactions with decimal filters and amounts", async () => {
+    const client = await connectedClient();
+    const page = await client.callTool({
+      arguments: {
+        cursor: "tx_1",
+        filters: [{ field: "amount", operator: "gt", value: 12.5 }],
+        from: "2026-03-01",
+        to: "2026-03-31",
+      },
+      name: "list_transactions",
+    });
+
+    expect(transactionPages.at(-1)).toMatchObject({
+      cursor: "tx_1",
+      filters: [{ field: "amount", operator: "gt", value: 1250 }],
+      limit: 50,
+    });
+
+    expect(JSON.parse(textOf(page))).toMatchObject({
+      nextCursor: "tx_2",
+      totals: null,
+      transactions: [
+        {
+          amount: "-12.50",
+          exchangeFee: "0.25",
+          id: "tx_1",
+          originalAmount: "-13.00",
+          originalCurrency: "USD",
+        },
+      ],
+    });
+  });
+
+  it("renames a dashboard without sending its widgets", async () => {
+    const client = await connectedClient();
+    const renamed = await client.callTool({
+      arguments: { dashboardId: "dash_1", title: "Monthly" },
+      name: "save_dashboard",
+    });
+
+    expect(renamed.isError).toBeUndefined();
+    expect(updatedDashboards).toEqual([
+      { dashboardId: "dash_1", title: "Monthly", widgets: undefined },
+    ]);
   });
 
   it("creates a dashboard through save_dashboard", async () => {

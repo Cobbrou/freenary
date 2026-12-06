@@ -111,7 +111,7 @@ export const defineTool = <Input extends z.ZodObject, Output>(
 export interface SaveDashboardInput {
   dashboardId?: string;
   title?: string;
-  widgets: DashboardWidget[];
+  widgets?: DashboardWidget[];
 }
 
 interface SavedDashboard {
@@ -128,7 +128,7 @@ export interface DashboardWriter {
   update: (input: {
     dashboardId: string;
     title?: string;
-    widgets: DashboardWidget[];
+    widgets?: DashboardWidget[];
   }) => Promise<SavedDashboard>;
 }
 
@@ -147,10 +147,40 @@ export const saveDashboard = async (
     throw new Error("A new dashboard needs a title");
   }
 
+  if (widgets === undefined) {
+    throw new Error("A new dashboard needs widgets");
+  }
+
   const saved = await dashboards.create({ conversationId, title, widgets });
 
   return { ...saved, created: true };
 };
+
+interface TransactionAmounts {
+  readonly amount: number;
+  readonly currency: string;
+  readonly exchangeFeeMinor: number | null;
+  readonly originalAmount: number | null;
+  readonly originalCurrency: string | null;
+}
+
+export const decimalTransaction = <Row extends TransactionAmounts>({
+  amount,
+  exchangeFeeMinor,
+  originalAmount,
+  ...rest
+}: Row) => ({
+  ...rest,
+  amount: decimalAmount(amount, rest.currency),
+  exchangeFee:
+    exchangeFeeMinor === null
+      ? null
+      : decimalAmount(exchangeFeeMinor, rest.currency),
+  originalAmount:
+    originalAmount === null || rest.originalCurrency === null
+      ? null
+      : decimalAmount(originalAmount, rest.originalCurrency),
+});
 
 const MAX_TRANSACTION_ROWS = 20;
 
@@ -226,11 +256,12 @@ export const assistantToolDefinitions = (
 
   get_cash_flow: defineTool({
     description:
-      "Incoming and outgoing totals over time for a period, bucketed by day, week or month depending on its length.",
-    execute: async ({ from, to }) => {
-      const { currency, periods } = await api.budget.getCashFlow(
-        inclusiveDayRange(from, to)
-      );
+      "Incoming and outgoing totals over time for a period, bucketed by day, week or month.",
+    execute: async ({ from, grain, to }) => {
+      const { currency, periods } = await api.budget.getCashFlow({
+        grain,
+        ...inclusiveDayRange(from, to),
+      });
 
       return {
         currency,
@@ -241,7 +272,13 @@ export const assistantToolDefinitions = (
         })),
       };
     },
-    inputSchema: z.object(period),
+    inputSchema: z.object({
+      ...period,
+      grain: z
+        .enum(["day", "week", "month"])
+        .optional()
+        .describe("bucket size; left out, it follows the period's length"),
+    }),
   }),
 
   get_fixed_vs_variable: defineTool({
@@ -302,7 +339,7 @@ export const assistantToolDefinitions = (
 
   save_dashboard: defineTool({
     description:
-      "Create a dashboard, or replace one's title and widgets when you pass its dashboardId. Widgets read the user's live data themselves, so never pass figures. Returns the dashboard's id.",
+      "Create a dashboard, or change one's title, widgets or both when you pass its dashboardId. Widgets read the user's live data themselves, so never pass figures. Returns the dashboard's id.",
     execute: (input) => saveDashboard(api.dashboards, conversationId, input),
     inputSchema: z.object({
       dashboardId: z
@@ -314,9 +351,11 @@ export const assistantToolDefinitions = (
         .describe(
           "the dashboard's name; needed to create one, left out to keep a dashboard's current name"
         ),
-      widgets: dashboardWidgetsSchema.describe(
-        "every widget the dashboard shows, in order; stats sit three to a row"
-      ),
+      widgets: dashboardWidgetsSchema
+        .optional()
+        .describe(
+          "every widget the dashboard shows, in order; stats sit three to a row. Needed to create one, left out to keep a dashboard's current widgets"
+        ),
     }),
   }),
 
@@ -365,10 +404,7 @@ export const assistantToolDefinitions = (
           incoming: decimalAmount(totals.incoming, currency),
           outgoing: decimalAmount(totals.outgoing, currency),
         },
-        transactions: transactions.map(({ amount, ...rest }) => ({
-          ...rest,
-          amount: decimalAmount(amount, rest.currency),
-        })),
+        transactions: transactions.map(decimalTransaction),
       };
     },
     inputSchema: z.object({

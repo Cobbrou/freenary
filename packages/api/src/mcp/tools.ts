@@ -5,6 +5,7 @@ import {
   DAY,
   aggregation,
   decimalAmount,
+  decimalTransaction,
   defineTool,
   inclusiveDayRange,
   isoTimestamp,
@@ -23,12 +24,14 @@ import {
   MAX_BUDGET_LINES,
 } from "../lib/budget-profile";
 import { parseCategoryKey } from "../lib/categories";
+import { isoAlpha2CountryCode } from "../lib/country-code";
 import { MAX_EXCLUSION_REASON_LENGTH } from "../lib/exclusion-scope";
 import { fromMinor, toMinor } from "../lib/money";
 import {
   CATEGORY_COLOR_VALUES,
   CATEGORY_ICON_NAMES,
   SPENDING_CATEGORIES,
+  TRANSACTION_DIRECTIONS,
 } from "../lib/taxonomy";
 import {
   MAX_FILTER_AMOUNT_MINOR_UNITS,
@@ -44,7 +47,13 @@ import type { AppRouterClient } from "../routers/index";
 export interface McpToolApi extends AssistantToolApi {
   readonly bankConnection: Pick<
     AppRouterClient["bankConnection"],
-    "deleteAccounts" | "disconnect" | "listConnections"
+    | "deleteAccounts"
+    | "disconnect"
+    | "getProviderAvailability"
+    | "listConnections"
+    | "listInstitutions"
+    | "reconnect"
+    | "startConnection"
   >;
   readonly budget: AssistantToolApi["budget"] &
     Pick<
@@ -53,7 +62,9 @@ export interface McpToolApi extends AssistantToolApi {
       | "excludeAccount"
       | "excludeMerchant"
       | "excludeTransaction"
+      | "getCategorySuggestionStatus"
       | "getMerchants"
+      | "getRecurring"
       | "getSankeyData"
       | "getSpendingByWeek"
       | "getSyncOutcome"
@@ -61,6 +72,7 @@ export interface McpToolApi extends AssistantToolApi {
       | "listSavedFilters"
       | "recategorise"
       | "saveFilter"
+      | "suggestCategories"
       | "syncAccounts"
       | "updateTransactionCategory"
     >;
@@ -198,9 +210,20 @@ const minorUnitFilters = (
       : filter
   );
 
+const MAX_BANKS_LISTED = 50;
+
+const CONSENT_LINK_NOTE =
+  "Returns a url: give it to the person to open in a browser where they are signed in to Freenary, within an hour. Their bank asks for consent, then sends them back to Freenary's settings, where the connection appears; check it with list_bank_connections.";
+
+const consentLink = async (started: Promise<{ url: string }>) => {
+  const { url } = await started;
+
+  return { url };
+};
+
 const accountIdSchema = z.string().min(1).max(64);
 
-const transactionId = z
+const transactionIdSchema = z
   .string()
   .min(1)
   .describe("a transaction id from search_transactions");
@@ -251,6 +274,31 @@ export const mcpTools = (api: McpToolApi) =>
         execute: () => api.notifications.clearTransactionsToCheck(),
         inputSchema: z.object({}),
       })
+    ),
+
+    connect_bank: reachesTheBank(
+      changes(
+        defineTool({
+          description: `Start connecting a new bank, picked from list_banks. ${CONSENT_LINK_NOTE}`,
+          execute: ({ country, institutionId }) =>
+            consentLink(
+              api.bankConnection.startConnection({
+                bankCountry: country,
+                institutionId,
+                returnTo: "settings",
+              })
+            ),
+          inputSchema: z.object({
+            country: isoAlpha2CountryCode.describe(
+              "the bank's country from list_banks"
+            ),
+            institutionId: z
+              .string()
+              .min(1)
+              .describe("a bank id from list_banks"),
+          }),
+        })
+      )
     ),
 
     create_category: changes(
@@ -345,7 +393,10 @@ export const mcpTools = (api: McpToolApi) =>
         description:
           "Leave every transaction with the same merchant as this transaction out of every total and chart, or count them again.",
         execute: (input) => api.budget.excludeMerchant(input),
-        inputSchema: z.object({ transactionId, ...exclusion }),
+        inputSchema: z.object({
+          transactionId: transactionIdSchema,
+          ...exclusion,
+        }),
       })
     ),
 
@@ -354,7 +405,10 @@ export const mcpTools = (api: McpToolApi) =>
         description:
           "Leave one transaction out of every total and chart, or count it again.",
         execute: (input) => api.budget.excludeTransaction(input),
-        inputSchema: z.object({ transactionId, ...exclusion }),
+        inputSchema: z.object({
+          transactionId: transactionIdSchema,
+          ...exclusion,
+        }),
       })
     ),
 
@@ -551,6 +605,52 @@ export const mcpTools = (api: McpToolApi) =>
       })
     ),
 
+    get_recurring_overview: reads(
+      defineTool({
+        description:
+          "The recurring payments page: each recurring payment with its kind (fixed or behavioral), confidence and spread, recurring spending per month over the last year, typical monthly income, the monthly budget planned for spending, and the balance available on current accounts.",
+        execute: async () => {
+          const recurring = await api.budget.getRecurring();
+          const { currency } = recurring;
+
+          return {
+            asOf: recurring.asOf,
+            availableBalance: decimalOrNull(
+              recurring.availableBalanceMinor,
+              currency
+            ),
+            currency,
+            items: recurring.items.map(
+              ({ reportingAmountMinor, typicalAmountMinor, ...item }) => ({
+                ...item,
+                reportingAmount: decimalOrNull(reportingAmountMinor, currency),
+                typicalAmount: decimalAmount(typicalAmountMinor, item.currency),
+              })
+            ),
+            monthly: recurring.monthly.map(
+              ({ behavioralMinor, discretionaryMinor, fixedMinor, month }) => ({
+                behavioral: decimalAmount(behavioralMinor, currency),
+                discretionary: decimalAmount(discretionaryMinor, currency),
+                fixed: decimalAmount(fixedMinor, currency),
+                month,
+              })
+            ),
+            monthlyIncome: decimalOrNull(
+              recurring.monthlyIncomeMinor,
+              currency
+            ),
+            plannedOutgoing: decimalOrNull(
+              recurring.plannedOutgoingMinor,
+              currency
+            ),
+            unconvertedBalanceCount: recurring.unconvertedBalanceCount,
+            unconvertedCount: recurring.unconvertedCount,
+          };
+        },
+        inputSchema: z.object({}),
+      })
+    ),
+
     get_reporting_currency: reads(
       defineTool({
         description:
@@ -653,6 +753,52 @@ export const mcpTools = (api: McpToolApi) =>
       })
     ),
 
+    list_banks: reads(
+      defineTool({
+        description:
+          "Banks a new connection can be made to, for connect_bank, filtered by country or name. available is false when the instance has no bank provider set up.",
+        execute: async ({ country, search }) => {
+          const [{ available }, { banks }] = await Promise.all([
+            api.bankConnection.getProviderAvailability(),
+            api.bankConnection.listInstitutions(),
+          ]);
+
+          const needle = search?.toLocaleLowerCase();
+          const matching = banks.filter(
+            (bank) =>
+              (country === undefined || bank.country === country) &&
+              (needle === undefined ||
+                bank.name.toLocaleLowerCase().includes(needle))
+          );
+
+          return {
+            available,
+            banks: matching
+              .slice(0, MAX_BANKS_LISTED)
+              .map(({ bic, country: bankCountry, id, name }) => ({
+                bic,
+                country: bankCountry,
+                id,
+                name,
+              })),
+            matchCount: matching.length,
+          };
+        },
+        inputSchema: z.object({
+          country: isoAlpha2CountryCode
+            .optional()
+            .describe("an ISO 3166 two-letter country code such as FR"),
+          search: z
+            .string()
+            .trim()
+            .min(1)
+            .max(100)
+            .optional()
+            .describe("part of the bank's name"),
+        }),
+      })
+    ),
+
     list_categories: reads(
       defineTool({
         description:
@@ -724,6 +870,76 @@ export const mcpTools = (api: McpToolApi) =>
       })
     ),
 
+    list_transactions: reads(
+      defineTool({
+        description:
+          "Page through transactions as the transactions page does, with every filter it offers: company, category, account, exclusion and amount. The first page carries the totals of every matching transaction; pass nextCursor back to read the next page. Use search_transactions for a quick look.",
+        execute: async ({
+          accountId,
+          cursor,
+          direction,
+          filters,
+          from,
+          limit,
+          search,
+          sort,
+          to,
+          transactionId,
+        }) => {
+          const { currency: filterCurrency } = await api.budget.getAccounts();
+          const page = await api.budget.getTransactions({
+            accountId,
+            cursor,
+            direction,
+            filters: minorUnitFilters(filters, filterCurrency),
+            limit,
+            search,
+            sort,
+            transactionId,
+            ...inclusiveDayRange(from, to),
+          });
+
+          const { currency, totals } = page;
+
+          return {
+            currency,
+            nextCursor: page.nextCursor,
+            totals:
+              totals === null
+                ? null
+                : {
+                    incoming: decimalAmount(totals.incoming, currency),
+                    outgoing: decimalAmount(totals.outgoing, currency),
+                    unconvertedCount: totals.unconvertedCount,
+                  },
+            transactions: page.transactions.map(decimalTransaction),
+          };
+        },
+        inputSchema: z.object({
+          accountId: accountIdSchema.optional(),
+          cursor: z
+            .string()
+            .optional()
+            .describe("nextCursor from the previous page"),
+          direction: z.enum(["incoming", "outgoing"]).optional(),
+          filters: z
+            .array(decimalFilterSchema)
+            .max(MAX_TRANSACTION_FILTERS)
+            .default([]),
+          limit: z.number().int().min(1).max(100).default(50),
+          search: z.string().max(MAX_SEARCH_TEXT_LENGTH).optional(),
+          sort: z.enum(["date", "amount"]).default("date"),
+          transactionId: z
+            .string()
+            .min(1)
+            .max(64)
+            .optional()
+            .describe("read this one transaction"),
+          ...period,
+        }),
+      })
+    ),
+
     list_transactions_to_check: reads(
       defineTool({
         description:
@@ -782,6 +998,27 @@ export const mcpTools = (api: McpToolApi) =>
         },
         inputSchema: z.object({}),
       })
+    ),
+
+    reconnect_bank: reachesTheBank(
+      changes(
+        defineTool({
+          description: `Renew the consent of a bank connection that expired or needs the person again, keeping its accounts and transactions. ${CONSENT_LINK_NOTE}`,
+          execute: ({ connectionId }) =>
+            consentLink(
+              api.bankConnection.reconnect({
+                connectionId,
+                returnTo: "settings",
+              })
+            ),
+          inputSchema: z.object({
+            connectionId: z
+              .string()
+              .min(1)
+              .describe("a connection id from list_bank_connections"),
+          }),
+        })
+      )
     ),
 
     rename_account: changes(
@@ -908,7 +1145,31 @@ export const mcpTools = (api: McpToolApi) =>
         inputSchema: z.object({
           applyToMerchant: z.boolean().default(true),
           category: z.enum(SPENDING_CATEGORIES).nullable(),
-          transactionId,
+          transactionId: transactionIdSchema,
+        }),
+      })
+    ),
+
+    suggest_categories: reads(
+      defineTool({
+        description:
+          "Categories that fit a merchant or transaction label, from Freenary's classifier, best first. enabled is false when the instance has no classifier, and categories is then empty.",
+        execute: async ({ direction, query }) => {
+          const [{ enabled }, { categories }] = await Promise.all([
+            api.budget.getCategorySuggestionStatus(),
+            api.budget.suggestCategories({ direction, query }),
+          ]);
+
+          return { categories, enabled };
+        },
+        inputSchema: z.object({
+          direction: z.enum(TRANSACTION_DIRECTIONS),
+          query: z
+            .string()
+            .trim()
+            .min(1)
+            .max(120)
+            .describe("a merchant name or transaction label"),
         }),
       })
     ),
