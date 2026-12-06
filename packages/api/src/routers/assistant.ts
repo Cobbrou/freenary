@@ -1,5 +1,4 @@
 import { AI_CHAT_RATE_LIMIT } from "@freenary/auth/policy";
-import { env } from "@freenary/env/server";
 import { ORPCError } from "@orpc/server";
 import type { UIMessage } from "ai";
 import { Match } from "effect";
@@ -34,6 +33,7 @@ import {
   MAX_QUESTION_CHARS,
   regeneratedTurnIds,
 } from "../assistant/turn";
+import type { Context } from "../context";
 import { protectedProcedure } from "../index";
 import { consumeRateLimit } from "../lib/rate-limit";
 
@@ -80,8 +80,8 @@ const providerInput = z.object({ provider: z.enum(SUBSCRIPTION_PROVIDERS) });
 
 const MAX_PASTED_CHARS = 8192;
 
-const requireSubscriptions = (): void => {
-  if (!env.AI_SUBSCRIPTIONS_ENABLED) {
+const requireSubscriptions = ({ subscriptions }: Context): void => {
+  if (!subscriptions.enabled) {
     throw new ORPCError("FORBIDDEN", { message: "subscriptions_disabled" });
   }
 };
@@ -113,12 +113,13 @@ export const assistantRouter = {
       })
     )
     .handler(async ({ context, input }) => {
-      requireSubscriptions();
+      requireSubscriptions(context);
 
       await completeSignIn(
         context.session.user.id,
         input.provider,
-        input.pasted
+        input.pasted,
+        context.subscriptions
       ).catch(subscriptionError);
 
       return { ok: true };
@@ -141,7 +142,11 @@ export const assistantRouter = {
   disconnect: protectedProcedure
     .input(providerInput)
     .handler(async ({ context, input }) => {
-      await disconnectSubscription(context.session.user.id, input.provider);
+      await disconnectSubscription(
+        context.session.user.id,
+        input.provider,
+        context.subscriptions
+      );
 
       return { ok: true };
     }),
@@ -174,7 +179,7 @@ export const assistantRouter = {
   getStatus: protectedProcedure.handler(async ({ context }) => ({
     serverModel: assistantModelId(),
     subscriptions: await connectedSubscriptions(context.session.user.id),
-    subscriptionsEnabled: env.AI_SUBSCRIPTIONS_ENABLED,
+    subscriptionsEnabled: context.subscriptions.enabled,
   })),
 
   listConversations: protectedProcedure.handler(async ({ context }) => ({
@@ -184,12 +189,13 @@ export const assistantRouter = {
   listSubscriptionModels: protectedProcedure
     .input(providerInput)
     .handler(async ({ context, input }) => {
-      requireSubscriptions();
+      requireSubscriptions(context);
 
       return {
         models: await subscriptionModels(
           context.session.user.id,
-          input.provider
+          input.provider,
+          context.subscriptions
         ).catch(subscriptionError),
       };
     }),
@@ -254,12 +260,13 @@ export const assistantRouter = {
   startConnection: protectedProcedure
     .input(providerInput)
     .handler(async ({ context, input }) => {
-      requireSubscriptions();
+      requireSubscriptions(context);
 
       return {
         authorizationUrl: await startSignIn(
           context.session.user.id,
-          input.provider
+          input.provider,
+          context.subscriptions
         ),
       };
     }),

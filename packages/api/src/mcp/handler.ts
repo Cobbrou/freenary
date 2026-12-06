@@ -9,6 +9,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { createRouterClient } from "@orpc/server";
 import { Effect } from "effect";
 
+import { defaultSubscriptionDeps } from "../assistant/subscription/store";
 import {
   apiKeyRefusalResponse,
   BEARER_CHALLENGE,
@@ -74,7 +75,12 @@ const answerOverMcp = (
     Effect.sync(() =>
       createFreenaryMcpServer(
         createRouterClient(appRouter, {
-          context: { auth: null, headers: request.headers, session },
+          context: {
+            auth: null,
+            headers: request.headers,
+            session,
+            subscriptions: defaultSubscriptionDeps,
+          },
         }),
         env.FREENARY_BUILD_VERSION ?? UNVERSIONED_BUILD,
         {

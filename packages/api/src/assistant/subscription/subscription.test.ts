@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
-import { env } from "@freenary/env/server";
 import { safe } from "@orpc/client";
 import type { RouterClient } from "@orpc/server";
 import { createRouterClient } from "@orpc/server";
@@ -18,7 +17,12 @@ import { anthropicSubscription } from "./anthropic";
 import { readPastedAuthorization } from "./oauth";
 import { issuedClientIdOf, openaiSubscription } from "./openai";
 import { completeSignIn, disconnectSubscription, startSignIn } from "./sign-in";
-import { currentTokens, saveSubscription, storedTokens } from "./store";
+import {
+  currentTokens,
+  defaultSubscriptionDeps,
+  saveSubscription,
+  storedTokens,
+} from "./store";
 import type { SubscriptionDeps } from "./store";
 import { failureOf, providerRequestFailed } from "./types";
 import type { PendingSignIn, SubscriptionProvider, TokenSet } from "./types";
@@ -87,7 +91,11 @@ const fakeProvider = (
   ...overrides,
 });
 
-const depsWith = (provider: SubscriptionProvider): SubscriptionDeps => ({
+const depsWith = (
+  provider: SubscriptionProvider,
+  enabled = true
+): SubscriptionDeps => ({
+  enabled,
   providers: { anthropic: provider, openai: provider },
   send: unusedSend,
 });
@@ -117,16 +125,6 @@ const failureKindOf = async (work: Promise<unknown>): Promise<string> => {
   const { error } = await safe(work);
 
   return error instanceof Error ? (failureOf(error)?.kind ?? "other") : "ok";
-};
-
-const withSubscriptionsDisabled = async (work: () => Promise<void>) => {
-  Reflect.set(env, "AI_SUBSCRIPTIONS_ENABLED", false);
-
-  const { error } = await safe(work());
-
-  Reflect.set(env, "AI_SUBSCRIPTIONS_ENABLED", true);
-
-  expect(error).toBeNull();
 };
 
 beforeAll(async () => {
@@ -245,6 +243,7 @@ describe("subscription tokens", () => {
       refusals.map(async ([status, error]) => {
         const userId = await createUser(`refused-${status}-${error}`);
         const deps: SubscriptionDeps = {
+          enabled: true,
           providers: {
             anthropic: anthropicSubscription,
             openai: openaiSubscription,
@@ -769,11 +768,14 @@ describe("assistant chat route", () => {
       await statusOf(chatModel(unreachableId, subscription, unreachable))
     ).toEqual([502, "provider_unavailable"]);
 
-    await withSubscriptionsDisabled(async () => {
-      expect(
-        await statusOf(chatModel(unreachableId, subscription, unreachable))
-      ).toEqual([403, "subscriptions_disabled"]);
-    });
+    expect(
+      await statusOf(
+        chatModel(unreachableId, subscription, {
+          ...unreachable,
+          enabled: false,
+        })
+      )
+    ).toEqual([403, "subscriptions_disabled"]);
   });
 });
 
@@ -804,20 +806,18 @@ describe("assistant source", () => {
   it("refuses a subscription source when the operator turned them off", async () => {
     const userId = await createUser("disabled-source");
 
-    await withSubscriptionsDisabled(async () => {
-      expect(
-        await resolveAssistantModel(
-          userId,
-          {
-            effort: null,
-            kind: "subscription",
-            modelId: "model-a",
-            provider: "openai",
-          },
-          depsWith(fakeProvider())
-        )
-      ).toBe("subscriptions_disabled");
-    });
+    expect(
+      await resolveAssistantModel(
+        userId,
+        {
+          effort: null,
+          kind: "subscription",
+          modelId: "model-a",
+          provider: "openai",
+        },
+        depsWith(fakeProvider(), false)
+      )
+    ).toBe("subscriptions_disabled");
   });
 });
 
@@ -878,36 +878,37 @@ describe("assistant subscription procedures", () => {
 
   it("only lets users list and disconnect their subscriptions when the operator turned them off", async () => {
     const userId = await createUser("disabled");
-    const api = clientOf(userId);
+    const api: Client = createRouterClient(appRouter, {
+      context: contextOf(userId, new Headers(), {
+        ...defaultSubscriptionDeps,
+        enabled: false,
+      }),
+    });
 
     await saveSubscription(userId, "openai", tokensOf(HOUR_MS));
 
-    await withSubscriptionsDisabled(async () => {
-      const codes = await Promise.all([
-        codeOf(api.assistant.startConnection({ provider: "openai" })),
-        codeOf(
-          api.assistant.completeConnection({
-            pasted: "code",
-            provider: "anthropic",
-          })
-        ),
-        codeOf(api.assistant.listSubscriptionModels({ provider: "openai" })),
-      ]);
+    const codes = await Promise.all([
+      codeOf(api.assistant.startConnection({ provider: "openai" })),
+      codeOf(
+        api.assistant.completeConnection({
+          pasted: "code",
+          provider: "anthropic",
+        })
+      ),
+      codeOf(api.assistant.listSubscriptionModels({ provider: "openai" })),
+    ]);
 
-      expect(codes).toEqual(["FORBIDDEN", "FORBIDDEN", "FORBIDDEN"]);
+    expect(codes).toEqual(["FORBIDDEN", "FORBIDDEN", "FORBIDDEN"]);
 
-      expect(await api.assistant.getStatus()).toMatchObject({
-        subscriptions: [
-          { accountEmail: "me@example.test", provider: "openai" },
-        ],
-        subscriptionsEnabled: false,
-      });
-
-      await api.assistant.disconnect({ provider: "openai" });
-
-      expect(
-        await prisma.assistantSubscription.count({ where: { userId } })
-      ).toBe(0);
+    expect(await api.assistant.getStatus()).toMatchObject({
+      subscriptions: [{ accountEmail: "me@example.test", provider: "openai" }],
+      subscriptionsEnabled: false,
     });
+
+    await api.assistant.disconnect({ provider: "openai" });
+
+    expect(
+      await prisma.assistantSubscription.count({ where: { userId } })
+    ).toBe(0);
   });
 });

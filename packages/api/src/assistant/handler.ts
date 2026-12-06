@@ -245,7 +245,12 @@ export const handleAssistantChat = async ({
   }
 
   const api = createRouterClient(appRouter, {
-    context: { auth: null, headers: request.headers, session },
+    context: {
+      auth: null,
+      headers: request.headers,
+      session,
+      subscriptions: defaultSubscriptionDeps,
+    },
   });
 
   const [conversation, accounts, dashboards] = await Promise.all([

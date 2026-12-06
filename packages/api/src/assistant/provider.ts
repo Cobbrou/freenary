@@ -1,5 +1,4 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { env } from "@freenary/env/server";
 import { settings } from "@freenary/instance-config";
 
 import {
@@ -80,7 +79,7 @@ export const resolveAssistantModel = async (
     return serverModel() ?? "unconfigured";
   }
 
-  if (!env.AI_SUBSCRIPTIONS_ENABLED) {
+  if (!deps.enabled) {
     return "subscriptions_disabled";
   }
 
