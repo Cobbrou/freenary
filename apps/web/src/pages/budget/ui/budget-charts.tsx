@@ -29,6 +29,7 @@ import type { AggregationMode } from "../model/period";
 import type { CompanionView, PrimaryView } from "../model/search";
 import { BudgetVsActualChart } from "./budget-vs-actual-chart";
 import { CashFlowChart } from "./cash-flow-chart";
+import { CashFlowSheet } from "./cash-flow-sheet";
 import { FixedVsVariableChart } from "./fixed-vs-variable-chart";
 import { SpendingBreakdownChart } from "./spending-breakdown-chart";
 
@@ -37,7 +38,10 @@ type BreakdownData = Pick<
   "categories" | "currency"
 >;
 
-type CashFlowData = Omit<ComponentProps<typeof CashFlowChart>, "onSelect">;
+type CashFlowData = Omit<
+  ComponentProps<typeof CashFlowChart>,
+  "isFullyUnfolded" | "onSelect"
+>;
 
 type PlannedData = Pick<
   ComponentProps<typeof BudgetVsActualChart>,
@@ -206,7 +210,10 @@ export const BudgetCharts = ({
               </span>
             )}
           </CardTitle>
-          <CardAction>
+          <CardAction className="flex items-center gap-1">
+            {view === "flow" && cashFlow.data && (
+              <CashFlowSheet cashFlow={cashFlow.data} onSelect={onSelect} />
+            )}
             <ValueTabs
               label={m.budget_view_switch_label()}
               onChange={onViewChange}
