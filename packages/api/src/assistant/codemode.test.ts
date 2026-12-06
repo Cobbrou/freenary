@@ -11,7 +11,11 @@ import {
   runCodemodeScript,
 } from "./codemode";
 import type { CodemodeLimits, CodemodeToolCall } from "./codemode";
-import { CODEMODE_TOOL_NAME, assistantToolDefinitions } from "./tools";
+import {
+  CODEMODE_TOOL_NAME,
+  assistantJsonTools,
+  assistantToolDefinitions,
+} from "./tools";
 import type { AssistantToolApi } from "./tools";
 
 const ACCOUNTS = {
@@ -287,7 +291,9 @@ describe("runCodemodeScript", () => {
 describe("codemodeToolDefinition", () => {
   it("chains tool calls through the tools' own execution", async () => {
     const { api, periods } = recordingApi();
-    const codemode = codemodeToolDefinition(assistantToolDefinitions(api));
+    const codemode = codemodeToolDefinition(
+      assistantJsonTools(assistantToolDefinitions(api))
+    );
 
     const output = await codemode.execute({
       script: `const { currency } = await freenary.get_accounts_overview();
@@ -313,7 +319,9 @@ describe("codemodeToolDefinition", () => {
 
   it("validates each call with the tool's schema before running it", async () => {
     const { api, periods } = recordingApi();
-    const codemode = codemodeToolDefinition(assistantToolDefinitions(api));
+    const codemode = codemodeToolDefinition(
+      assistantJsonTools(assistantToolDefinitions(api))
+    );
 
     await expect(
       codemode.execute({
@@ -327,15 +335,18 @@ describe("codemodeToolDefinition", () => {
   it("asks before every tool call, and stops when refused", async () => {
     const { api } = recordingApi();
     let claimed = 0;
-    const codemode = codemodeToolDefinition(assistantToolDefinitions(api), {
-      beforeToolCall: () => {
-        claimed += 1;
+    const codemode = codemodeToolDefinition(
+      assistantJsonTools(assistantToolDefinitions(api)),
+      {
+        beforeToolCall: () => {
+          claimed += 1;
 
-        return claimed > 2
-          ? Promise.reject(new Error("rate limited"))
-          : Promise.resolve();
-      },
-    });
+          return claimed > 2
+            ? Promise.reject(new Error("rate limited"))
+            : Promise.resolve();
+        },
+      }
+    );
 
     await expect(
       codemode.execute({
@@ -366,7 +377,7 @@ describe("codemodeToolDefinition", () => {
     };
 
     const codemode = codemodeToolDefinition(
-      assistantToolDefinitions(counting),
+      assistantJsonTools(assistantToolDefinitions(counting)),
       {
         beforeToolCall: () => {
           claimed += 1;
@@ -394,7 +405,9 @@ describe("codemodeToolDefinition", () => {
 
   it("exposes the assistant tools and nothing else", async () => {
     const { api } = recordingApi();
-    const codemode = codemodeToolDefinition(assistantToolDefinitions(api));
+    const codemode = codemodeToolDefinition(
+      assistantJsonTools(assistantToolDefinitions(api))
+    );
 
     await expect(
       codemode.execute({ script: "return Object.keys(freenary);" })

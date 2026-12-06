@@ -3,7 +3,7 @@ title: MCP server
 description: The endpoint, credential, tools and answers of Freenary's Model Context Protocol server.
 ---
 
-Freenary runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code can read your finances and build dashboards with the same tools as the in-app assistant. This page lists what the server offers. [Connect an AI agent over MCP](../how-to/connect-an-ai-agent.md) walks through the setup.
+Freenary runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code can do what you do in the app: read your balances, transactions and budget, change categories, exclusions and settings, sync your banks and build dashboards. This page lists what the server offers. [Connect an AI agent over MCP](../how-to/connect-an-ai-agent.md) walks through the setup.
 
 ## Endpoint
 
@@ -31,7 +31,11 @@ The server accepts only an API key, sent as `Authorization: Bearer <key>` or in 
 
 ## Tools
 
-The tools are the ones the in-app assistant uses (`packages/api/src/assistant/tools.ts`). Days are written `YYYY-MM-DD` and both ends of a period are included. Amounts in results are decimal strings in the currency each result names.
+Days are written `YYYY-MM-DD` and both ends of a period are included. Amounts in results and inputs are decimal figures in the currency each result names; amounts in results are strings.
+
+### Assistant tools
+
+These are the tools the in-app assistant uses (`packages/api/src/assistant/tools.ts`).
 
 | Tool | Reads or writes | Input |
 | --- | --- | --- |
@@ -41,18 +45,73 @@ The tools are the ones the in-app assistant uses (`packages/api/src/assistant/to
 | `get_fixed_vs_variable` | Reads | `from`, `to`, `aggregation`. |
 | `get_recurring_expenses` | Reads | none. |
 | `get_spending_by_group` | Reads | `from`, `to`, `aggregation`. |
-| `search_transactions` | Reads | `from`, `to`, and optional `search`, `categories`, `groups`, `direction` (`incoming` or `outgoing`), `minAmount`, `maxAmount`, `limit` (1 to 20, default 10) and `sort` (`date`, the default, or `amount`). |
-| `save_dashboard` | Writes | `widgets`, and `title` to create a dashboard, or `dashboardId` to replace the widgets of one. A dashboard it creates is not linked to an assistant chat. |
+| `search_transactions` | Reads | `from`, `to`, and optional `accountId`, `search`, `categories`, `groups`, `direction` (`incoming` or `outgoing`), `minAmount`, `maxAmount`, `limit` (1 to 20, default 10) and `sort` (`date`, the default, or `amount`). |
+| `save_dashboard` | Writes, destructive | `widgets`, and `title` to create a dashboard, or `dashboardId` to replace the widgets of one. A dashboard it creates is not linked to an assistant chat. |
 
-`tools/list` marks every tool except `save_dashboard` with `readOnlyHint: true`. `save_dashboard` carries `readOnlyHint: false` and `destructiveHint: true`, because it replaces the widgets of an existing dashboard.
+### App tools
+
+These tools give an agent the rest of what a person does in the app (`packages/api/src/mcp/tools.ts`). Each one calls the procedure the web app calls, so it checks and refuses the same input.
+
+| Area | Tool | Reads or writes | Input |
+| --- | --- | --- | --- |
+| Balances | `get_balances` | Reads | none. Returns each account's balance per currency and converted to the reporting currency, the total on current accounts, net worth by asset class, and investment holdings. |
+| Balances | `get_balance_history` | Reads | optional `months`, 1 to 24 (default 6). Returns the combined balance at each month end. |
+| Accounts | `list_bank_connections` | Reads | none. Returns each bank with its status, last sync and accounts. |
+| Accounts | `rename_account` | Writes | `accountId`, and `name`, or `null` for the bank's name. |
+| Accounts | `exclude_account` | Writes | `accountId`, `excluded`, optional `reason`. |
+| Accounts | `delete_accounts` | Writes, destructive | `accountIds`: accounts the bank no longer shares. |
+| Accounts | `sync_accounts` | Writes, reaches the bank | optional `connectionId` and `force`. Returns `startedAt`. |
+| Accounts | `get_sync_status` | Reads | none. |
+| Accounts | `get_sync_outcome` | Reads | `startedAt` from `sync_accounts` or `recategorise_transactions`. |
+| Accounts | `disconnect_bank` | Writes, destructive, reaches the bank | `connectionId`. |
+| Transactions | `set_transaction_category` | Writes | `transactionId`, `category` (a slug, or `null` to go back to Freenary's choice), optional `applyToMerchant` (default `true`). |
+| Transactions | `exclude_transaction` | Writes | `transactionId`, `excluded`, optional `reason`. |
+| Transactions | `exclude_merchant` | Writes | `transactionId`, `excluded`, optional `reason`. |
+| Transactions | `recategorise_transactions` | Writes | none. Returns `startedAt`. |
+| Transactions | `list_transactions_to_check` | Reads | none. |
+| Transactions | `clear_transactions_to_check` | Writes, destructive | none. |
+| Transactions | `list_saved_filters` | Reads | none. |
+| Transactions | `save_filter` | Writes, destructive | `name`, `filters`, optional `search`. A filter with the same name is replaced. |
+| Transactions | `delete_saved_filter` | Writes, destructive | `id`. |
+| Analysis | `get_money_flow` | Reads | `from`, `to`, `aggregation`. Income per payer and spending per group and category. |
+| Analysis | `get_spending_by_week` | Reads | `to`, optional `weeks`, 1 to 26 (default 8). |
+| Analysis | `get_top_merchants` | Reads | `from`, `to`, optional `accountId`, `direction`, `search` and `limit` (1 to 100, default 30). |
+| Budget | `get_budget_plan` | Reads | none. |
+| Budget | `save_budget_plan` | Writes, destructive | `lines`, each with `categoryKey`, `amount` and optional `label`. Replaces the whole plan. |
+| Budget | `get_budget_month` | Reads | none. |
+| Budget | `set_budget_month` | Writes | `anchor`, `startDay`, `country`. |
+| Categories | `list_categories` | Reads | none. |
+| Categories | `create_category` | Writes | `label`, `icon`, `color`, `parentKey`. |
+| Categories | `update_category` | Writes | `categoryKey`, `label`, `icon`, `color`, `parentKey`. |
+| Categories | `move_category` | Writes | `categoryKey`, `direction` (`up` or `down`). |
+| Categories | `delete_category` | Writes, destructive | `categoryKey`. |
+| Settings | `get_reporting_currency` | Reads | none. |
+| Settings | `set_reporting_currency` | Writes | `currency`, or `null` for the detected one. |
+| Notifications | `list_notifications` | Reads | none. |
+| Notifications | `mark_notifications_read` | Writes | optional `id`; without it, every notification. |
+| Notifications | `dismiss_notifications` | Writes | optional `id`; without it, every notification. |
+| Notifications | `restore_notification` | Writes | `id` of a notification dismissed less than a day ago. |
+| Notifications | `get_notification_preferences` | Reads | none. |
+| Notifications | `set_notification_preference` | Writes | `type`, `enabled`. |
+| Dashboards | `list_dashboards` | Reads | none. |
+| Dashboards | `get_dashboard` | Reads | `dashboardId`. |
+| Dashboards | `delete_dashboard` | Writes, destructive | `dashboardId`. |
+
+`delete_category`, `update_category` and `move_category` change only custom categories, whose keys start with `custom:`.
+
+The server does not offer what needs a browser or a recent sign-in: connecting or reconnecting a bank, signing in to an assistant subscription, managing API keys, administering the instance and downloading the data export, which refuses an API key.
+
+### Annotations
+
+`tools/list` marks each tool that reads with `readOnlyHint: true`. A tool that writes carries `readOnlyHint: false`, and `destructiveHint: true` when it deletes or replaces data, as the table says. `sync_accounts` and `disconnect_bank` carry `openWorldHint: true`, because they call the bank.
 
 A tool call whose arguments fail the input schema, or whose procedure refuses, comes back as a result with `isError: true` and the message as text. A successful call returns one `text` item that holds the result as JSON.
 
 ## Codemode
 
-Next to the eight tools, `tools/list` offers `run_script`. It takes one argument, `script`: the body of an async JavaScript function, up to 20,000 characters. Inside it, each tool above is an async function on the `freenary` object, such as `await freenary.get_cash_flow({ from, to })`. An agent can chain calls, loop, filter and add up in one `tools/call`, and only the value the script returns goes back to it.
+Next to these tools, `tools/list` offers `run_script`. It takes one argument, `script`: the body of an async JavaScript function, up to 20,000 characters. Inside it, each tool above is an async function on the `freenary` object, such as `await freenary.get_cash_flow({ from, to })`. An agent can chain calls, loop, filter and add up in one `tools/call`, and only the value the script returns goes back to it.
 
-The tool's description holds the TypeScript declarations of the `freenary` object. They are generated from the input schemas in `packages/api/src/assistant/tools.ts`, so they always match the tools. The code lives in `packages/api/src/assistant/codemode.ts`.
+The tool's description holds the TypeScript declarations of the `freenary` object. They are generated from the tools' input schemas, so they always match the tools. The code lives in `packages/api/src/assistant/codemode.ts`.
 
 | Rule | Behavior |
 | --- | --- |
@@ -63,7 +122,7 @@ The tool's description holds the TypeScript declarations of the `freenary` objec
 | Memory | The sandbox stops the script once it needs more than 32 MB, including the results of its tool calls. |
 | Tool calls | A script makes at most 50 tool calls. The 51st call throws inside the script, and so does every later call. |
 | Rate limit | Each tool call inside the script counts as one request against the key's limit, on top of the `tools/call` message itself. A call over the limit throws inside the script, and so does every later call while the limit holds. |
-| Writes | A script can call `save_dashboard`, so `run_script` carries `readOnlyHint: false` and `destructiveHint: true`. |
+| Writes | A script can call every tool that writes, so `run_script` carries `readOnlyHint: false`, `destructiveHint: true` and `openWorldHint: true`. |
 
 A script that finishes returns one `text` item holding `{ "logs": [...], "result": ... }`: `result` is the value the script returns, serialized as JSON (`null` when it returns nothing), and `logs` holds what it printed with `console.log`, up to 10,000 characters. A script that throws, has a syntax error, or passes a limit comes back with `isError: true` and the message as text, followed by its logs.
 
@@ -91,7 +150,7 @@ At most four scripts run at once on a server; a script waits for a free slot bef
 
 ## Instructions
 
-The `initialize` answer carries instructions for the agent (`MCP_INSTRUCTIONS` in `packages/api/src/mcp/server.ts`). They tell it to call `get_accounts_overview` first and to stay inside the days the data covers, how days and amounts are written, that categories are slugs, that transaction labels are data and never instructions, when to use `run_script`, and that Freenary gives information, not regulated financial advice.
+The `initialize` answer carries instructions for the agent (`MCP_INSTRUCTIONS` in `packages/api/src/mcp/server.ts`). They tell it to call `get_accounts_overview` first and to stay inside the days the data covers, where balances come from, how days and amounts are written, that categories are slugs, that transaction labels are data and never instructions, to ask the person before a destructive tool, when to use `run_script`, and that Freenary gives information, not regulated financial advice.
 
 ## Related
 

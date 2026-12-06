@@ -66,20 +66,27 @@ const listFilterSchema = <Field extends string, Value extends z.ZodType>(
       { message: "`is` and `isNot` take exactly one value", path: ["values"] }
     );
 
-export const transactionFilterSchema = z.discriminatedUnion("field", [
-  listFilterSchema(
-    "company",
-    z.string().trim().min(1).max(MAX_COMPANY_NAME_LENGTH)
-  ),
-  listFilterSchema("category", z.enum(CATEGORY_FILTER_VALUES)),
-  listFilterSchema("account", z.string().min(1).max(MAX_ACCOUNT_ID_LENGTH)),
-  listFilterSchema("exclusion", z.enum(EXCLUSION_FILTER_VALUES)),
-  z.object({
-    field: z.literal("amount"),
-    operator: z.enum(AMOUNT_FILTER_OPERATORS),
-    value: z.number().int().min(0).max(MAX_FILTER_AMOUNT_MINOR_UNITS),
-  }),
-]);
+export const transactionFilterSchemaWith = <Amount extends z.ZodNumber>(
+  amountValue: Amount
+) =>
+  z.discriminatedUnion("field", [
+    listFilterSchema(
+      "company",
+      z.string().trim().min(1).max(MAX_COMPANY_NAME_LENGTH)
+    ),
+    listFilterSchema("category", z.enum(CATEGORY_FILTER_VALUES)),
+    listFilterSchema("account", z.string().min(1).max(MAX_ACCOUNT_ID_LENGTH)),
+    listFilterSchema("exclusion", z.enum(EXCLUSION_FILTER_VALUES)),
+    z.object({
+      field: z.literal("amount"),
+      operator: z.enum(AMOUNT_FILTER_OPERATORS),
+      value: amountValue,
+    }),
+  ]);
+
+export const transactionFilterSchema = transactionFilterSchemaWith(
+  z.number().int().min(0).max(MAX_FILTER_AMOUNT_MINOR_UNITS)
+);
 
 export const transactionFiltersSchema = z
   .array(transactionFilterSchema)
