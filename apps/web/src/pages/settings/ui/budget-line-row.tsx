@@ -6,7 +6,7 @@ import { spring } from "@freenary/ui/lib/springs";
 import { surfaceClasses } from "@freenary/ui/lib/surface-classes";
 import { useSurface } from "@freenary/ui/lib/surface-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiDeleteBinLine, RiDraggable } from "@remixicon/react";
+import { GripVerticalIcon, TrashIcon } from "kubai-icons-react/line";
 import { Reorder, useDragControls } from "motion/react";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
@@ -76,7 +76,7 @@ export const BudgetLineRow = ({
             size="icon-compact"
             variant="ghost"
           >
-            <RiDraggable />
+            <GripVerticalIcon />
             <span className="sr-only">
               {displayName
                 ? m.settings_line_reorder({ label: displayName })
@@ -118,7 +118,7 @@ export const BudgetLineRow = ({
             size="icon-compact"
             variant="ghost"
           >
-            <RiDeleteBinLine />
+            <TrashIcon />
             <span className="sr-only">
               {displayName
                 ? m.settings_line_remove({ label: displayName })

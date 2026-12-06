@@ -17,24 +17,22 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@freenary/ui/components/sidebar";
-import { RiExpandUpDownLine, RiExternalLinkLine } from "@remixicon/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
-  Appearance,
-  BookOpen,
-  FileText,
-  Languages,
-  LogOut,
-  Signpost,
-} from "kubai-icons-react";
+  AppearanceIcon,
+  BookOpenIcon,
+  ChevronsUpDownIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  LanguagesIcon,
+  LogOutIcon,
+  SignpostIcon,
+} from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 import { authClient, fullNameOf } from "@/shared/auth";
 import { docsUrl, releaseNotesUrl, updateGuideUrl } from "@/shared/config";
-import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
-import { kubaiIcon } from "@/shared/lib/kubai-icon";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import {
   LocaleMenuItems,
   localeCheckedIndex,
@@ -100,7 +98,7 @@ export const SidebarUserMenu = () => {
               isPending={isPending}
               name={fullNameOf(session?.user)}
             />
-            <RiExpandUpDownLine className="ml-auto size-3.5 shrink-0" />
+            <ChevronsUpDownIcon className="ml-auto size-3.5 shrink-0" />
           </DropdownTrigger>
           <DropdownContent
             align="end"
@@ -124,21 +122,21 @@ export const SidebarUserMenu = () => {
                     {m.account_menu_update_available({ version: update })}
                   </DropdownGroupLabel>
                   <MenuItem
-                    icon={kubaiIcon(FileText, CHART_COLOR_VARS.blue)}
+                    icon={FileTextIcon}
                     index={UPDATE_NOTES_ROW}
                     aria-label={`${m.account_menu_update_release_notes()} ${m.update_banner_new_tab()}`}
                     label={m.account_menu_update_release_notes()}
-                    trailingIcon={remixIcon(RiExternalLinkLine)}
+                    trailingIcon={ExternalLinkIcon}
                     onSelect={() => {
                       openInNewTab(releaseNotesUrl(update));
                     }}
                   />
                   <MenuItem
-                    icon={kubaiIcon(Signpost, CHART_COLOR_VARS.orange)}
+                    icon={SignpostIcon}
                     index={UPDATE_GUIDE_ROW}
                     aria-label={`${m.account_menu_update_guide()} ${m.update_banner_new_tab()}`}
                     label={m.account_menu_update_guide()}
-                    trailingIcon={remixIcon(RiExternalLinkLine)}
+                    trailingIcon={ExternalLinkIcon}
                     onSelect={() => {
                       openInNewTab(updateGuideUrl());
                     }}
@@ -149,7 +147,7 @@ export const SidebarUserMenu = () => {
             )}
             <DropdownSub>
               <DropdownSubTrigger
-                icon={kubaiIcon(Languages, CHART_COLOR_VARS.blue)}
+                icon={LanguagesIcon}
                 index={LOCALE_ROW}
                 label={m.locale_switcher_label()}
               />
@@ -163,7 +161,7 @@ export const SidebarUserMenu = () => {
             </DropdownSub>
             <DropdownSub>
               <DropdownSubTrigger
-                icon={kubaiIcon(Appearance, CHART_COLOR_VARS.purple)}
+                icon={AppearanceIcon}
                 index={THEME_ROW}
                 label={m.theme_switcher_label()}
               />
@@ -177,7 +175,7 @@ export const SidebarUserMenu = () => {
             </DropdownSub>
             <DropdownSeparator />
             <MenuItem
-              icon={kubaiIcon(BookOpen, CHART_COLOR_VARS.green)}
+              icon={BookOpenIcon}
               index={DOCS_ROW}
               label={m.account_documentation()}
               onSelect={() => {
@@ -185,7 +183,7 @@ export const SidebarUserMenu = () => {
               }}
             />
             <MenuItem
-              icon={kubaiIcon(LogOut, CHART_COLOR_VARS.red)}
+              icon={LogOutIcon}
               index={SIGN_OUT_ROW}
               label={m.account_sign_out()}
               onSelect={handleSignOut}

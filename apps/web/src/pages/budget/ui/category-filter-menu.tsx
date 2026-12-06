@@ -15,7 +15,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@freenary/ui/components/combobox";
-import { RiFilter3Line } from "@remixicon/react";
+import { FilterIcon } from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import {
@@ -29,7 +29,6 @@ import {
 } from "@/entities/category";
 import type { CategoryFilter, CategoryRow } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 interface CategoryFilterMenuProps {
   filter: CategoryFilter;
@@ -124,7 +123,7 @@ export const CategoryFilterMenu = ({
       <ComboboxChips
         className="min-w-52"
         clearable
-        icon={remixIcon(RiFilter3Line)}
+        icon={FilterIcon}
         placeholder={m.budget_filter_category()}
       />
       <ComboboxContent align="start">

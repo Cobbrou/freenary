@@ -7,8 +7,8 @@ import { MAX_SEARCH_TEXT_LENGTH } from "@freenary/api/lib/transaction-filters";
 import type { CategoryFilterValue } from "@freenary/api/lib/transaction-filters";
 import { Button } from "@freenary/ui/components/button";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiBankLine, RiCheckLine, RiSearchLine } from "@remixicon/react";
 import { Match } from "effect";
+import { CheckIcon, LandmarkIcon, SearchIcon } from "kubai-icons-react/line";
 import { useId } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
@@ -72,7 +72,7 @@ const SuggestionContent = ({
     Match.discriminatorsExhaustive("kind")({
       account: ({ label }) => (
         <span className="flex min-w-0 items-center gap-2">
-          <RiBankLine
+          <LandmarkIcon
             aria-hidden="true"
             className="text-muted-foreground size-4 shrink-0"
           />
@@ -211,7 +211,7 @@ const SuggestionPopup = ({
         >
           <SuggestionContent suggestion={suggestion} />
           {isPicked(suggestion) && (
-            <RiCheckLine aria-hidden="true" className="size-3.5" />
+            <CheckIcon aria-hidden="true" className="size-3.5" />
           )}
         </div>
       ))}
@@ -284,7 +284,7 @@ export const FilterTokenSearch = (options: FilterTokenSearchOptions) => {
         onClick={() => inputRef.current?.focus()}
         role="presentation"
       >
-        <RiSearchLine
+        <SearchIcon
           aria-hidden="true"
           className="text-foreground size-4 shrink-0"
         />

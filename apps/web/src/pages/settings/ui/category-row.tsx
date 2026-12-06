@@ -10,7 +10,7 @@ import {
 import { useRegisterFluidHoverItem } from "@freenary/ui/hooks/use-fluid-hover";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiArrowDownLine, RiArrowUpLine, RiPencilLine } from "@remixicon/react";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
 import { categoryEntryLabel, CategoryIcon } from "@/entities/category";
@@ -85,7 +85,7 @@ export const CategoryRowActions = ({
         size="icon-compact"
         variant="ghost"
       >
-        <RiArrowUpLine />
+        <ArrowUpIcon />
         <span className="sr-only">
           {m.settings_category_move_up({ label })}
         </span>
@@ -96,13 +96,13 @@ export const CategoryRowActions = ({
         size="icon-compact"
         variant="ghost"
       >
-        <RiArrowDownLine />
+        <ArrowDownIcon />
         <span className="sr-only">
           {m.settings_category_move_down({ label })}
         </span>
       </Button>
       <Button onClick={() => onEdit(entry)} size="icon-compact" variant="ghost">
-        <RiPencilLine />
+        <PencilIcon />
         <span className="sr-only">
           {m.settings_category_edit_action({ label })}
         </span>

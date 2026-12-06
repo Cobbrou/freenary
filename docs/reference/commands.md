@@ -16,6 +16,7 @@ Run each from the repository root.
 | `bun run docs:check` | `bun scripts/docs-check.ts` |
 | `bun run docs:generate` | `bun scripts/docs-reference.ts` |
 | `bun run env:sync` | `bun scripts/env-sync.ts` |
+| `bun run icons:kubai` | `bun scripts/kubai-icons.ts --write` |
 | `bun run lint:baseline:calendar-day` | `bun scripts/calendar-day-baseline.ts` |
 | `bun run env:check` | `bun scripts/env-sync.ts --check` |
 | `bun run fixtures:create` | `bun packages/api/scripts/create-fixture.ts` |
@@ -40,6 +41,6 @@ Run each from the repository root.
 | `bun run docker:down` | `docker compose down` |
 | `bun run docker:logs` | `docker compose logs -f` |
 | `bun run deploy:dokploy` | `bun scripts/dokploy-import.ts` |
-| `bun run check` | `ultracite check && bun scripts/ui-labels-check.ts` |
+| `bun run check` | `ultracite check && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts` |
 | `bun run ui-labels:baseline` | `bun scripts/ui-labels-check.ts --write-baseline` |
 | `bun run fix` | `ultracite fix` |

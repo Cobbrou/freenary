@@ -8,19 +8,18 @@ import {
 } from "@freenary/ui/components/command-menu";
 import type { CommandMenuItemData } from "@freenary/ui/components/command-menu";
 import { Spinner } from "@freenary/ui/components/spinner";
-import {
-  RiCloseLine,
-  RiCpuLine,
-  RiExpandUpDownLine,
-  RiServerLine,
-  RiUserStarLine,
-} from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
+import {
+  ChevronsUpDownIcon,
+  CpuIcon,
+  ServerIcon,
+  UserStarIcon,
+  XIcon,
+} from "kubai-icons-react/line";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import {
   BROWSER_MODELS_QUERY_KEY,
@@ -98,7 +97,7 @@ export const AssistantModelSelector = ({
     if (serverModel !== null) {
       rows.push({
         group: m.assistant_model_server_group(),
-        icon: remixIcon(RiServerLine),
+        icon: ServerIcon,
         label: serverModel,
         onSelect: () => pick(SERVER_MODEL),
         value: SERVER_MODEL,
@@ -108,7 +107,7 @@ export const AssistantModelSelector = ({
     for (const choice of subscriptionChoices) {
       rows.push({
         ...choice,
-        icon: remixIcon(RiUserStarLine),
+        icon: UserStarIcon,
         onSelect: () => pick(choice.value),
       });
     }
@@ -118,7 +117,7 @@ export const AssistantModelSelector = ({
         rows.push({
           description: gigabytes(model.vramMb),
           group: m.assistant_model_device_group(),
-          icon: remixIcon(RiCpuLine),
+          icon: CpuIcon,
           keywords: [model.id],
           label: model.label,
           onSelect: () => pick(model.id),
@@ -181,7 +180,7 @@ export const AssistantModelSelector = ({
         </Button>
         <Button
           aria-label={m.assistant_browser_cancel_label({ model: label })}
-          leadingIcon={remixIcon(RiCloseLine)}
+          leadingIcon={XIcon}
           onClick={() => {
             focusMenuAfterCancel.current = true;
             cancelBrowserModelLoad();
@@ -195,12 +194,12 @@ export const AssistantModelSelector = ({
     );
   }
 
-  let modelIcon = remixIcon(RiCpuLine);
+  let modelIcon = CpuIcon;
 
   if (selected === SERVER_MODEL) {
-    modelIcon = remixIcon(RiServerLine);
+    modelIcon = ServerIcon;
   } else if (subscriptionModels.selectedLabel !== null) {
-    modelIcon = remixIcon(RiUserStarLine);
+    modelIcon = UserStarIcon;
   }
 
   return (
@@ -214,7 +213,7 @@ export const AssistantModelSelector = ({
         onClick={() => setOpen(true)}
         ref={menuButton}
         size="compact"
-        trailingIcon={remixIcon(RiExpandUpDownLine)}
+        trailingIcon={ChevronsUpDownIcon}
         variant="ghost"
       >
         <span className="block max-w-40 truncate">{label}</span>

@@ -3,21 +3,20 @@ import { Tooltip } from "@freenary/ui/components/tooltip";
 import type { BrandAvatarState } from "@freenary/ui/lib/brand-avatar/states";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import {
-  RiArrowRightSLine,
-  RiDashboardLine,
-  RiFileCopyLine,
-  RiRefreshLine,
-} from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
 import type { UIMessage } from "ai";
+import {
+  ChevronRightIcon,
+  CopyIcon,
+  LayoutDashboardIcon,
+  RotateCwIcon,
+} from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 import { memo, useRef } from "react";
 
 import { savedDashboardsOf, useDashboardUpdates } from "@/entities/dashboard";
 import type { SavedDashboard } from "@/entities/dashboard";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { AiUpdateScope } from "@/shared/ui/ai-update-scope";
 import type { AiUpdateScopeHandle } from "@/shared/ui/ai-update-scope";
 
@@ -43,9 +42,9 @@ interface AssistantMessageProps {
   onRetry?: (messageId: string) => void;
 }
 
-const DashboardIcon = remixIcon(RiDashboardLine);
+const DashboardIcon = LayoutDashboardIcon;
 
-const OpenIcon = remixIcon(RiArrowRightSLine);
+const OpenIcon = ChevronRightIcon;
 
 const bubblePad = { compact: "px-3 py-2", default: "px-4 py-3" } as const;
 
@@ -103,7 +102,7 @@ const SavedDashboardLink = ({ dashboard }: { dashboard: SavedDashboard }) => (
     params={{ dashboardId: dashboard.dashboardId }}
     to="/dashboards/$dashboardId"
   >
-    <RiDashboardLine
+    <LayoutDashboardIcon
       aria-hidden="true"
       className="text-muted-foreground size-4 shrink-0"
     />
@@ -232,11 +231,11 @@ const AnswerMessage = ({
               label={m.assistant_copy()}
               onClick={() => navigator.clipboard.writeText(copyable)}
             >
-              <RiFileCopyLine />
+              <CopyIcon />
             </AnswerAction>
             {retry && (
               <AnswerAction label={m.assistant_retry()} onClick={retry}>
-                <RiRefreshLine />
+                <RotateCwIcon />
               </AnswerAction>
             )}
             {canMakeDashboard && (

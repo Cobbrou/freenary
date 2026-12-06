@@ -4,11 +4,10 @@ import type {
   TransactionDirection,
 } from "@freenary/api/lib/taxonomy";
 import { Button } from "@freenary/ui/components/button";
-import { RiExpandUpDownLine } from "@remixicon/react";
+import { ChevronsUpDownIcon } from "kubai-icons-react/line";
 import { useMemo, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import {
   categoryPickerRowMatches,
@@ -28,7 +27,7 @@ interface SpendingCategoryPickerProps {
   value: SpendingCategory;
 }
 
-const EXPAND_ICON = remixIcon(RiExpandUpDownLine);
+const EXPAND_ICON = ChevronsUpDownIcon;
 
 const iconOf = (category: SpendingCategory) =>
   categoryMenuIcon(predefinedCategoryAppearance(category));

@@ -5,7 +5,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiErrorWarningLine } from "@remixicon/react";
+import { CircleAlertIcon } from "kubai-icons-react/line";
 import { useMemo, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -72,7 +72,7 @@ export const BankConnectionPanel = ({
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <RiErrorWarningLine />
+            <CircleAlertIcon />
           </EmptyMedia>
           <EmptyTitle>{m.bank_connections_error_title()}</EmptyTitle>
           <EmptyDescription>

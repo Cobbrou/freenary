@@ -1,10 +1,9 @@
-import { RiErrorWarningLine } from "@remixicon/react";
+import { CircleAlertIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 const NOTICE_ICON_SIZE = 16;
-const AlertIcon = remixIcon(RiErrorWarningLine);
+const AlertIcon = CircleAlertIcon;
 
 interface FaultNoticeProps {
   detail: string;

@@ -9,7 +9,7 @@ import {
 import { useIcon } from "@freenary/ui/lib/icon-context";
 import { spring } from "@freenary/ui/lib/springs";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCloseLine } from "@remixicon/react";
+import { XIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 import type { ReactNode } from "react";
 
@@ -137,7 +137,7 @@ export const ListFilterChip = ({
         <span className="flex min-w-0 items-center gap-1.5">
           {icon && <span className="flex shrink-0 items-center">{icon}</span>}
           {truncate ? <span className="min-w-0 truncate">{label}</span> : label}
-          <RiCloseLine className="size-3.5 shrink-0" />
+          <XIcon className="size-3.5 shrink-0" />
         </span>
       </Badge>
     </button>

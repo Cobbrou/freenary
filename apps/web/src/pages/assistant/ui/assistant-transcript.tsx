@@ -3,7 +3,7 @@
 import { Button } from "@freenary/ui/components/button";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiArrowDownLine } from "@remixicon/react";
+import { ArrowDownIcon } from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -94,7 +94,7 @@ export const AssistantTranscript = ({
           type="button"
           variant="tertiary"
         >
-          <RiArrowDownLine />
+          <ArrowDownIcon />
         </Button>
       )}
     </div>

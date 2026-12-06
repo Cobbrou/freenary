@@ -9,7 +9,7 @@ import {
 } from "@freenary/ui/components/empty";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiDonutChartLine } from "@remixicon/react";
+import { ChartDonutIcon } from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import { categoryEntryLabel } from "@/entities/category";
@@ -149,7 +149,7 @@ export const BudgetProfilePreview = ({
       <Empty className="bg-muted/40 rounded-lg border p-3">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <RiDonutChartLine />
+            <ChartDonutIcon />
           </EmptyMedia>
           <EmptyTitle>{m.settings_budget_empty_title()}</EmptyTitle>
           <EmptyDescription>

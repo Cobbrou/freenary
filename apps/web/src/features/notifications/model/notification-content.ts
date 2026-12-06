@@ -1,5 +1,5 @@
-import { RiHandCoinLine, RiQuestionMark } from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
+import { CoinsIcon, QuestionMarkIcon } from "kubai-icons-react/line";
+import type { KubaiIconComponent } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
@@ -9,7 +9,7 @@ import type { NotificationEntry } from "./notification-groups";
 interface NotificationContent {
   body: (notification: NotificationEntry) => string;
   bundle: (count: number) => string;
-  icon: RemixiconComponentType;
+  icon: KubaiIconComponent;
   toneClassName: string;
   title: (notification: NotificationEntry) => string;
 }
@@ -40,7 +40,7 @@ export const NOTIFICATION_CONTENT = {
         : m.notifications_income_many_body({ amount });
     },
     bundle: (count) => m.notifications_income_bundle({ count }),
-    icon: RiHandCoinLine,
+    icon: CoinsIcon,
     title: (notification) =>
       notification.count === 1
         ? m.notifications_income_title({
@@ -53,7 +53,7 @@ export const NOTIFICATION_CONTENT = {
   transactions_to_check: {
     body: () => m.notifications_to_check_body(),
     bundle: (count) => m.notifications_to_check_bundle({ count }),
-    icon: RiQuestionMark,
+    icon: QuestionMarkIcon,
     title: ({ count }) => m.notifications_to_check_title({ count }),
     toneClassName: AMBER_TONE,
   },

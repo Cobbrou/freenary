@@ -13,10 +13,10 @@ import {
   SidebarMenuSkeleton,
   SidebarSeparator,
 } from "@freenary/ui/components/sidebar";
-import { RiSearchLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
 import { LayoutDashboard, LayoutDashboardPlus } from "kubai-icons-react";
+import { SearchIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
 import {
@@ -61,7 +61,7 @@ const SearchTrigger = () => (
     onClick={() => setCommandMenuOpen(true)}
     type="button"
   >
-    <RiSearchLine aria-hidden="true" className="size-4 shrink-0" />
+    <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
     <span className="min-w-0 flex-1 truncate text-start">
       {m.command_menu_trigger()}
     </span>

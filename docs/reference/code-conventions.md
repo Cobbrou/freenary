@@ -121,12 +121,12 @@ The code has no `Effect.gen`, `Effect.runSync`, `Layer`, `Context` services, `Ef
 ## Shared UI
 
 - `packages/ui` (`@freenary/ui`) holds the shared primitives: `src/components/` (the components, and `charts/` with the `legend`, `patterns`, `sankey` and `tooltip` folders), `src/hooks/`, `src/lib/` and `src/styles/` (`globals.css` and `fonts/`). Its `package.json` `exports` map lists the importable paths, such as `@freenary/ui/components/button` and `@freenary/ui/lib/utils`.
-- It builds on `@base-ui/react`, `@remixicon/react`, `class-variance-authority`, `cn` (the `cn/config` helper, on `tailwind-merge`), `motion`, `@tanstack/react-table` (for `data-table`) and `d3-*`.
+- It builds on `@base-ui/react`, `kubai-icons-react` (line icons), `class-variance-authority`, `cn` (the `cn/config` helper, on `tailwind-merge`), `motion`, `@tanstack/react-table` (for `data-table`) and `d3-*`.
 - Oxlint ignores `packages/ui/**`. Its `check-types` script runs three TypeScript configs: `tsconfig.json`, `tsconfig.test.json` and `tsconfig.strict.json`.
 - `apps/web/src/shared/ui` holds the components that belong to the web app, such as `wizard/`, `sankey-chart/` and `theme-switcher.tsx`. The `@shadcn/lint` plugin treats imports matching `^@/shared/ui(/|$)` as component imports.
-- The primitives carry English accessible names. `UiLabelsProvider` from `@freenary/ui/lib/labels` overrides them: `apps/web/src/app/routes/__root.tsx` passes `uiLabels()` from `apps/web/src/app/ui-labels.ts`, built from `ui_*` messages. The root also sets `SizeProvider` (`defaultSize="compact"`) and `IconProvider`.
+- The primitives carry English accessible names. `UiLabelsProvider` from `@freenary/ui/lib/labels` overrides them: `apps/web/src/app/routes/__root.tsx` passes `uiLabels()` from `apps/web/src/app/ui-labels.ts`, built from `ui_*` messages. The root also sets `SizeProvider` (`defaultSize="compact"`).
 
-Both `components.json` files (the shadcn CLI configuration) use style `base-mira`, base color `neutral`, CSS variables and icon library `remixicon`:
+Both `components.json` files (the shadcn CLI configuration) use style `base-mira`, base color `neutral`, CSS variables and icon library `lucide`:
 
 | File | `components` alias | `ui` alias | Tailwind CSS | Registries |
 | --- | --- | --- | --- | --- |
@@ -134,6 +134,8 @@ Both `components.json` files (the shadcn CLI configuration) use style `base-mira
 | `apps/web/components.json` | `@/shared/ui` | `@freenary/ui/components` | `../../packages/ui/src/styles/globals.css` | `@fluid` |
 
 `@fluid` is `https://www.fluidfunctionalism.com/r/{name}.json` and `@bklit` is `https://bklit.com/r/{name}.json`. The root `package.json` also declares `@fluid` under `registries`.
+
+Icons come from `kubai-icons-react/line`. The shadcn CLI has no Kubai option, so `iconLibrary` is `lucide`, whose icon names Kubai's line set mostly shares. After `shadcn add`, run `bun run icons:kubai`: it rewrites `lucide-react` imports under `apps/*/src` and `packages/*/src` to `kubai-icons-react/line` and lists the names Kubai lacks, to replace by hand. `bun run check` fails on any `lucide-react` or `@remixicon/react` import.
 
 ## Interface text
 

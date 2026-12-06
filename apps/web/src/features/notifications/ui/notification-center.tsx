@@ -11,15 +11,12 @@ import {
   SidebarMenuItem,
 } from "@freenary/ui/components/sidebar";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { RiNotificationOffLine } from "@remixicon/react";
-import { Bell } from "kubai-icons-react";
+import { BellIcon, BellOffIcon } from "kubai-icons-react/line";
 import { useId, useRef, useState } from "react";
 import type { Ref } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { useNow } from "@/shared/lib/calendar-day";
-import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
-import { kubaiIcon } from "@/shared/lib/kubai-icon";
 
 import { useBrowserNotifications } from "../model/browser-notifications";
 import { groupsOf } from "../model/notification-groups";
@@ -29,8 +26,6 @@ import type {
 } from "../model/notification-groups";
 import { useNotifications } from "../model/use-notifications";
 import { NotificationBundle, NotificationItem } from "./notification-item";
-
-const BellIcon = kubaiIcon(Bell, CHART_COLOR_VARS.grey);
 
 const SKELETON_ROWS = ["first", "second", "third"] as const;
 
@@ -144,7 +139,7 @@ const PanelBody = ({
           aria-hidden="true"
           className="bg-muted text-muted-foreground mb-2 flex size-8 items-center justify-center rounded-full"
         >
-          <RiNotificationOffLine className="size-4" />
+          <BellOffIcon className="size-4" />
         </span>
         <p className="text-foreground text-[13px] font-medium">
           {m.notifications_empty_title()}

@@ -7,12 +7,11 @@ import {
   PopoverDescription,
   PopoverTrigger,
 } from "@freenary/ui/components/popover";
-import { RiCoinsLine } from "@remixicon/react";
+import { CoinsIcon } from "kubai-icons-react/line";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { EMPTY_AMOUNT_RANGE, parseAmountBound } from "@/shared/lib/text";
 import type { AmountRange } from "@/shared/lib/text";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -86,9 +85,7 @@ export const AmountFilterMenu = ({
       }}
     >
       <PopoverTrigger
-        render={
-          <Button leadingIcon={remixIcon(RiCoinsLine)} variant="tertiary" />
-        }
+        render={<Button leadingIcon={CoinsIcon} variant="tertiary" />}
       >
         {label}
         {isActive && <Badge className="ml-1.5">1</Badge>}

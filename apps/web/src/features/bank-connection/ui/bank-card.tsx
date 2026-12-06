@@ -8,7 +8,7 @@ import {
   ItemTitle,
 } from "@freenary/ui/components/item";
 import { useRegisterFluidHoverItem } from "@freenary/ui/hooks/use-fluid-hover";
-import { RiBankLine } from "@remixicon/react";
+import { LandmarkIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -57,7 +57,7 @@ export const BankCard = ({
         className="text-muted-foreground [&_img]:object-contain [&_svg]:size-5"
         variant="image"
       >
-        {row.logo ? <img alt="" src={row.logo} /> : <RiBankLine />}
+        {row.logo ? <img alt="" src={row.logo} /> : <LandmarkIcon />}
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="block w-full truncate">{row.name}</ItemTitle>

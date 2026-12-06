@@ -7,7 +7,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@freenary/ui/components/combobox";
-import { RiArrowRightLine, RiEarthLine } from "@remixicon/react";
+import { ArrowRightIcon, GlobeIcon } from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -18,7 +18,6 @@ import {
   countryMatches,
   isFullySupportedCountry,
 } from "@/shared/lib/countries";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { WizardStepHeader } from "@/shared/ui/wizard";
 
 interface CountrySelectionStepProps {
@@ -73,7 +72,7 @@ export const CountrySelectionStep = ({
         <ComboboxChips
           aria-label={m.onboarding_country_search_placeholder()}
           clearable
-          icon={remixIcon(RiEarthLine)}
+          icon={GlobeIcon}
           placeholder={m.onboarding_country_search_placeholder()}
         />
         <ComboboxContent>
@@ -117,7 +116,7 @@ export const CountrySelectionStep = ({
         <Button
           disabled={selected.length === 0}
           onClick={onContinue}
-          trailingIcon={remixIcon(RiArrowRightLine)}
+          trailingIcon={ArrowRightIcon}
           type="button"
         >
           {m.onboarding_continue()}

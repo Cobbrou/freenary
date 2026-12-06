@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "@freenary/ui/components/dialog";
 import { SizeProvider } from "@freenary/ui/lib/size-context";
-import { RiDeleteBinLine } from "@remixicon/react";
+import { TrashIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -42,7 +42,7 @@ export const DeleteCategoryDialog = ({
   return (
     <Dialog alert>
       <DialogTrigger render={<Button size="icon-compact" variant="ghost" />}>
-        <RiDeleteBinLine />
+        <TrashIcon />
         <span className="sr-only">
           {m.settings_category_delete_action({ label })}
         </span>

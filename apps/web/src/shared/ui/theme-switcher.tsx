@@ -5,12 +5,10 @@ import {
   DropdownMenu,
   DropdownTrigger,
 } from "@freenary/ui/components/dropdown";
-import { Appearance } from "kubai-icons-react";
+import { AppearanceIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 
-import { CHART_COLOR_VARS } from "../lib/chart-colors";
-import { kubaiIcon } from "../lib/kubai-icon";
 import { ThemeMenuItems, useThemeCheckedIndex } from "./theme-menu-items";
 
 export const ThemeSwitcher = () => {
@@ -19,12 +17,7 @@ export const ThemeSwitcher = () => {
   return (
     <DropdownMenu>
       <DropdownTrigger
-        render={
-          <Button
-            leadingIcon={kubaiIcon(Appearance, CHART_COLOR_VARS.purple)}
-            variant="ghost"
-          />
-        }
+        render={<Button leadingIcon={AppearanceIcon} variant="ghost" />}
       >
         {m.theme_switcher_label()}
       </DropdownTrigger>

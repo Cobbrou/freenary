@@ -1,10 +1,9 @@
 import { spring } from "@freenary/ui/lib/springs";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCheckLine, RiErrorWarningLine } from "@remixicon/react";
+import { CheckIcon, CircleAlertIcon } from "kubai-icons-react/line";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import type { SaveOutcome } from "../model/outcome";
 import {
@@ -24,8 +23,7 @@ const REDUCED_REVEAL = {
 } as const;
 
 const INSTANT = { duration: 0 } as const;
-const AlertIcon = remixIcon(RiErrorWarningLine);
-const CheckIcon = remixIcon(RiCheckLine);
+const AlertIcon = CircleAlertIcon;
 
 interface OutcomeNoticeProps {
   outcome: SaveOutcome | undefined;

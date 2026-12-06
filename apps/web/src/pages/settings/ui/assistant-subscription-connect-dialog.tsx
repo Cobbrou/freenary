@@ -14,7 +14,7 @@ import {
   FieldLabel,
 } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
-import { RiExternalLinkLine } from "@remixicon/react";
+import { ExternalLinkIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
 
 import { SUBSCRIPTION_PROVIDER_NAMES } from "@/entities/assistant-subscription";
@@ -94,7 +94,7 @@ const ConnectSteps = ({
             target="_blank"
           >
             {m.assistant_subscription_open_page({ company })}
-            <RiExternalLinkLine
+            <ExternalLinkIcon
               aria-hidden="true"
               className="size-3.5 shrink-0"
             />

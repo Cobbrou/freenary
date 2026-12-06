@@ -10,19 +10,18 @@ import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { Spinner } from "@freenary/ui/components/spinner";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import {
-  RiCheckboxCircleLine,
-  RiCloseCircleLine,
-  RiForbidLine,
-  RiRefreshLine,
-  RiTimeLine,
-  RiToolsLine,
-} from "@remixicon/react";
 import type { ToolUIPart } from "ai";
+import {
+  BanIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+  RotateCwIcon,
+  WrenchIcon,
+} from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { formatDuration } from "../lib/format-duration";
 import type { ToolStatus } from "../model/execution";
@@ -58,10 +57,10 @@ const STATUS_LABELS = {
 } satisfies Record<ToolStatus, () => string>;
 
 const STATUS_ICONS = {
-  cancelled: <RiForbidLine className="size-3.5" />,
-  completed: <RiCheckboxCircleLine className="size-3.5 text-green-600" />,
-  failed: <RiCloseCircleLine className="text-destructive size-3.5" />,
-  preparing: <RiTimeLine className="size-3.5 animate-pulse" />,
+  cancelled: <BanIcon className="size-3.5" />,
+  completed: <CircleCheckIcon className="size-3.5 text-green-600" />,
+  failed: <CircleXIcon className="text-destructive size-3.5" />,
+  preparing: <ClockIcon className="size-3.5 animate-pulse" />,
   running: <Spinner className="size-3.5" />,
 } satisfies Record<ToolStatus, ReactNode>;
 
@@ -176,7 +175,7 @@ export const AssistantToolCall = ({
       <AccordionItem highlight="trigger" value={TOOL_CALL_ITEM}>
         <AccordionTrigger>
           <div className={cn("flex items-center", size.gap)}>
-            <RiToolsLine className="text-muted-foreground size-4" />
+            <WrenchIcon className="text-muted-foreground size-4" />
             <span className="text-sm font-medium">
               {assistantToolLabel(part.type)}
             </span>
@@ -214,7 +213,7 @@ export const AssistantToolCall = ({
             {status === "failed" && onRetry && (
               <div>
                 <Button
-                  leadingIcon={remixIcon(RiRefreshLine)}
+                  leadingIcon={RotateCwIcon}
                   onClick={onRetry}
                   size="compact"
                   variant="tertiary"

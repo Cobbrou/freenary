@@ -11,12 +11,12 @@ import {
 import { cn } from "cn";
 import {
   BookOpen,
-  Loader2,
-  RefreshCw,
+  LoaderCircle,
+  RotateCw,
   SearchIcon,
   Send,
   X,
-} from "lucide-react";
+} from "kubai-icons-react/line";
 import {
   type ComponentProps,
   createContext,
@@ -125,7 +125,7 @@ export function AISearchInputActions() {
           )}
           onClick={() => regenerate()}
         >
-          <RefreshCw className="size-4" />
+          <RotateCw className="size-4" />
           Retry
         </button>
       )}
@@ -219,7 +219,7 @@ export function AISearchInput(props: ComponentProps<"form">) {
           )}
           onClick={stop}
         >
-          <Loader2 className="text-fd-muted-foreground size-4 animate-spin" />
+          <LoaderCircle className="text-fd-muted-foreground size-4 animate-spin" />
           Abort Answer
         </button>
       ) : (

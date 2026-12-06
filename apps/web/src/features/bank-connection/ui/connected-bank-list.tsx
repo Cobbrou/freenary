@@ -7,9 +7,9 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@freenary/ui/components/item";
-import { RiArrowRightSLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChevronRightIcon } from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import { ACCOUNT_TYPE_LABELS, accountName } from "@/entities/account";
@@ -91,7 +91,7 @@ const ConnectionAccountRows = ({ accountIds }: { accountIds: string[] }) => {
               </ItemDescription>
             </ItemContent>
             <ItemActions>
-              <RiArrowRightSLine
+              <ChevronRightIcon
                 aria-hidden="true"
                 className="text-muted-foreground size-4"
               />

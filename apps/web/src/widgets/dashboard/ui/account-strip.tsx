@@ -1,6 +1,6 @@
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { RiAddLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
+import { PlusIcon } from "kubai-icons-react/line";
 
 import { AccountBalance, accountName } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
@@ -57,7 +57,7 @@ const ManageBanksTile = () => (
       search={{ section: "bank-accounts" }}
       to="/settings"
     >
-      <RiAddLine aria-hidden="true" className="size-5" />
+      <PlusIcon aria-hidden="true" className="size-5" />
       <span className="flex flex-col">
         <span className="text-foreground text-sm font-medium">
           {m.home_add_account()}

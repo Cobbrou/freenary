@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiErrorWarningLine, RiPlugLine } from "@remixicon/react";
+import { CircleAlertIcon, PlugIcon } from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -15,7 +15,7 @@ export const BankLinkingCheckFailed = () => (
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <RiErrorWarningLine />
+        <CircleAlertIcon />
       </EmptyMedia>
       <EmptyTitle>{m.bank_linking_check_error_title()}</EmptyTitle>
       <EmptyDescription>
@@ -33,7 +33,7 @@ export const BankLinkingUnavailable = ({
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <RiPlugLine />
+        <PlugIcon />
       </EmptyMedia>
       <EmptyTitle>{m.bank_linking_unavailable_title()}</EmptyTitle>
       <EmptyDescription>

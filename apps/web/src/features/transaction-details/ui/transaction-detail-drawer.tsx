@@ -12,7 +12,7 @@ import {
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { Separator } from "@freenary/ui/components/separator";
 import { useSize } from "@freenary/ui/lib/size-context";
-import { RiCloseLine } from "@remixicon/react";
+import { XIcon } from "kubai-icons-react/line";
 import { useEffect, useState } from "react";
 
 import {
@@ -136,7 +136,7 @@ const TransactionDetails = ({ transaction }: { transaction: Transaction }) => {
             />
           }
         >
-          <RiCloseLine />
+          <XIcon />
           <span className="sr-only">{m.budget_detail_close()}</span>
         </DrawerClose>
       </DrawerHeader>

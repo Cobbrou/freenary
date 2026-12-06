@@ -8,12 +8,11 @@ import {
 } from "@freenary/ui/components/card";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiArrowRightSLine } from "@remixicon/react";
+import { ChevronRightIcon } from "kubai-icons-react/line";
 import type { ReactElement, ReactNode } from "react";
 import { useId } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 interface WidgetCardProps {
   action?: ReactNode;
@@ -23,7 +22,7 @@ interface WidgetCardProps {
   title: string;
 }
 
-const ArrowIcon = remixIcon(RiArrowRightSLine);
+const ArrowIcon = ChevronRightIcon;
 
 export const WidgetAction = ({ children }: { children: ReactElement }) => (
   <Button asChild size="compact" trailingIcon={ArrowIcon} variant="ghost">

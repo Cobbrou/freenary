@@ -13,7 +13,10 @@ import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
 import { Renderer } from "@openuidev/react-lang";
 import type { ParseResult } from "@openuidev/react-lang";
-import { RiBarChartBoxLine, RiFullscreenLine } from "@remixicon/react";
+import {
+  ChartColumnIncreasingIcon,
+  MaximizeIcon,
+} from "kubai-icons-react/line";
 import { useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -74,7 +77,7 @@ export const AssistantChart = ({ program, streaming }: AssistantChartProps) => {
         )}
       >
         <p className="text-muted-foreground flex items-center gap-1.5 truncate text-xs font-medium">
-          <RiBarChartBoxLine className="size-3.5" />
+          <ChartColumnIncreasingIcon className="size-3.5" />
           {m.assistant_chart_label()}
           {streaming && (
             <span className="shimmer-text">{m.assistant_chart_drawing()}</span>
@@ -89,7 +92,7 @@ export const AssistantChart = ({ program, streaming }: AssistantChartProps) => {
             type="button"
             variant="ghost"
           >
-            <RiFullscreenLine />
+            <MaximizeIcon />
           </Button>
         </Tooltip>
       </div>

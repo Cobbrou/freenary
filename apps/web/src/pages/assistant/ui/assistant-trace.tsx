@@ -7,12 +7,11 @@ import {
   ThinkingStepsHeader,
 } from "@freenary/ui/components/thinking-steps";
 import type { IconName } from "@freenary/ui/lib/icon-context";
-import { RiContractUpDownLine, RiExpandUpDownLine } from "@remixicon/react";
+import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { formatDuration } from "../lib/format-duration";
 import type { ExecutionStep, ExecutionTrace } from "../model/execution";
@@ -150,7 +149,7 @@ export const AssistantTrace = ({
         {trace.lookups > 1 && (
           <div className="flex justify-end gap-1">
             <Button
-              leadingIcon={remixIcon(RiExpandUpDownLine)}
+              leadingIcon={ChevronsUpDownIcon}
               onClick={() => setExpanded({ tick: Date.now(), value: true })}
               size="compact"
               variant="ghost"
@@ -158,7 +157,7 @@ export const AssistantTrace = ({
               {m.assistant_trace_expand_all()}
             </Button>
             <Button
-              leadingIcon={remixIcon(RiContractUpDownLine)}
+              leadingIcon={ChevronsDownUpIcon}
               onClick={() => setExpanded({ tick: Date.now(), value: false })}
               size="compact"
               variant="ghost"

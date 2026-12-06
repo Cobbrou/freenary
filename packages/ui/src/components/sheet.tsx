@@ -4,7 +4,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@freenary/ui/components/button";
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCloseLine } from "@remixicon/react";
+import { XIcon } from "kubai-icons-react/line";
 import * as React from "react";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
@@ -72,7 +72,7 @@ function SheetContent({
               />
             }
           >
-            <RiCloseLine />
+            <XIcon />
             <span className="sr-only">{labels.close}</span>
           </SheetPrimitive.Close>
         )}

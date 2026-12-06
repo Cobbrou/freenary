@@ -1,17 +1,18 @@
 import { useUiLabels } from "@freenary/ui/lib/labels";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiLoaderLine } from "@remixicon/react";
+import { LoaderCircleIcon } from "kubai-icons-react/line";
 
 function Spinner({
   className,
   size,
   ...props
-}: React.ComponentProps<typeof RiLoaderLine>) {
+}: React.ComponentProps<typeof LoaderCircleIcon>) {
   const labels = useUiLabels();
 
   return (
-    <RiLoaderLine
+    <LoaderCircleIcon
       data-slot="spinner"
+      trigger="none"
       role="status"
       aria-label={labels.loading}
       size={size}
