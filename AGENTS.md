@@ -41,9 +41,12 @@ Every script: [docs/reference/commands.md](docs/reference/commands.md).
 
 ## Rules that are easy to miss
 
-- Pull requests target `dev`.
-- Attach screenshots with `gh pr create --attach <file>`, `gh pr edit --attach` or `gh pr comment --attach` ([Attaching files with GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)). Never commit images or push a branch to host them.
-- Never edit generated files by hand: `.env.example`, `docs/reference/configuration.md`, `docs/reference/api.md`, `docs/reference/openapi.json`, `docs/reference/commands.md`, `docs/reference/compose-files.md`, `apps/web/src/paraglide/`, `routeTree.gen.ts`.
-- A change to documented behaviour updates `docs/` in the same pull request. Keep pages to one Diátaxis type, and state only what the code shows.
-- Every user-facing string in `apps/web` is a key in both `apps/web/messages/en.json` and `fr.json`.
-- Code comments are rejected by the linter (`oxslop/no-comments`), except the exceptions listed in code-conventions.md.
+| Rule | Enforced by |
+| --- | --- |
+| Pull requests target `dev`. | Judgment — `openbot-review` only reviews PRs to `dev`. |
+| Attach screenshots with `gh pr create --attach <file>`, `gh pr edit --attach` or `gh pr comment --attach` ([docs](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli)); never commit images or push a branch to host them. | Nothing yet — judgment. |
+| Never hand-edit generated files: `.env.example`, `docs/reference/{configuration,api,commands,compose-files}.md`, `docs/reference/openapi.json`, `apps/web/src/paraglide/`, `routeTree.gen.ts`. | `lefthook` pre-commit regenerates them; `bun run docs:check` and `bun run env:check` in CI. |
+| A change to documented behaviour updates `docs/` in the same PR; keep each page to one Diátaxis type and state only what the code shows. | `bun run docs:check` for links and generated pages; the rest is judgment. |
+| Every user-facing string in `apps/web` is a key in both `apps/web/messages/en.json` and `fr.json`. | Judgment — the two have never drifted. |
+| No code comments, except the exceptions in code-conventions.md. | `oxslop/no-comments` via `bun run check`. |
+| `packages/ui` interface text goes through `UiLabels`, not hard-coded English. | `scripts/ui-labels-check.ts` via `bun run check`. |
