@@ -1,4 +1,4 @@
-import { getIPFromHeader } from "@better-auth/core/utils/ip";
+import { replaceForwardedForWithCaller } from "@freenary/env/caller-address";
 import { Data, Effect } from "effect";
 import type { Duration } from "effect";
 import { z } from "zod";
@@ -56,7 +56,6 @@ const DROPPED_REQUEST_HEADERS = [
   "trailer",
   "transfer-encoding",
   "upgrade",
-  "x-forwarded-for",
   "x-forwarded-host",
   "x-forwarded-proto",
   "x-real-ip",
@@ -83,24 +82,10 @@ export const isForwardedPath = (pathname: string): boolean =>
 
 const peerAddressShape = z.object({ ip: z.string().min(1) });
 
-const resolveCallerAddress = (request: Request): string | null => {
-  const peer = peerAddressShape.safeParse(request);
+const peerAddress = (request: Request): string | undefined => {
+  const parsed = peerAddressShape.safeParse(request);
 
-  if (!peer.success) {
-    return null;
-  }
-
-  const trustedProxies = getTrustedProxies();
-
-  if (trustedProxies.length === 0) {
-    return peer.data.ip;
-  }
-
-  const chain = [request.headers.get("x-forwarded-for"), peer.data.ip]
-    .filter(Boolean)
-    .join(",");
-
-  return getIPFromHeader(chain, { trustedProxies }) ?? peer.data.ip;
+  return parsed.success ? parsed.data.ip : undefined;
 };
 
 const buildForwardedRequestInit = (
@@ -113,11 +98,11 @@ const buildForwardedRequestInit = (
     headers.delete(name);
   }
 
-  const callerAddress = resolveCallerAddress(request);
-
-  if (callerAddress) {
-    headers.set("x-forwarded-for", callerAddress);
-  }
+  replaceForwardedForWithCaller(headers, {
+    peer: peerAddress(request),
+    trustInternalHops: false,
+    trustedProxies: getTrustedProxies(),
+  });
 
   headers.set("accept-encoding", "identity");
 
