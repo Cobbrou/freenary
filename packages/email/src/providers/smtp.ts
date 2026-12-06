@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { lazySingleton } from "@freenary/instance-config/lazy-singleton";
 
 import type { EmailMessage, EmailProvider } from "../types";
 
@@ -46,30 +46,7 @@ export const createSmtpEmailProvider = (
     smtpCredentials: SmtpCredentials
   ) => Promise<SmtpTransport> = openPooledTransport
 ): EmailProvider => {
-  let pooledTransport: Promise<SmtpTransport> | null = null;
-
-  const transport = (): Promise<SmtpTransport> => {
-    if (pooledTransport === null) {
-      const attempt = Effect.runPromise(
-        Effect.tryPromise({
-          catch: (cause) => cause,
-          try: () => openTransport(credentials),
-        }).pipe(
-          Effect.tapError(() =>
-            Effect.sync(() => {
-              if (pooledTransport === attempt) {
-                pooledTransport = null;
-              }
-            })
-          )
-        )
-      );
-
-      pooledTransport = attempt;
-    }
-
-    return pooledTransport;
-  };
+  const transport = lazySingleton(() => openTransport(credentials));
 
   return {
     id: "smtp",

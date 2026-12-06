@@ -8,6 +8,7 @@ import react from "ultracite/oxlint/react";
 import tanstack from "ultracite/oxlint/tanstack";
 
 import designSystemBaseline from "./lint/design-system-baseline.json" with { type: "json" };
+import swallowedRejectionBaseline from "./lint/swallowed-rejection-baseline.json" with { type: "json" };
 
 export default defineConfig(
   withBaseline(
@@ -48,6 +49,10 @@ export default defineConfig(
         {
           name: "caller-address",
           specifier: "./lint/plugins/caller-address.mjs",
+        },
+        {
+          name: "freenary-catch",
+          specifier: "./lint/plugins/swallowed-rejection.mjs",
         },
       ],
       overrides: [
@@ -127,6 +132,10 @@ export default defineConfig(
       rules: {
         ...landmines.rules,
         "caller-address/no-hand-read-forwarded-header": "error",
+        "freenary-catch/no-swallowed-rejection": [
+          "error",
+          { baseline: swallowedRejectionBaseline },
+        ],
       },
       settings: {
         "design-system": {

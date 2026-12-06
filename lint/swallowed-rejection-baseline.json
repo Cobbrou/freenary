@@ -1,0 +1,15 @@
+{
+  "apps/fumadocs/src/app/api/chat-guard.ts": 1,
+  "apps/web/src/features/bank-connection/model/use-bank-connections.ts": 1,
+  "apps/web/src/features/instance-integration/api/wait-for-server.ts": 1,
+  "apps/web/src/pages/login/model/use-sign-in-flow.ts": 1,
+  "packages/api/src/assistant/subscription/anthropic.ts": 1,
+  "packages/api/src/assistant/subscription/oauth.ts": 1,
+  "packages/api/src/assistant/subscription/openai.ts": 2,
+  "packages/api/src/assistant/subscription/sign-in.ts": 3,
+  "packages/api/src/categorisation/classifier/store.ts": 2,
+  "packages/api/src/categorisation/dictionary.ts": 4,
+  "packages/api/src/categorisation/resolve.ts": 1,
+  "packages/api/src/lib/sync-progress.ts": 1,
+  "packages/api/src/routers/bank-connection.ts": 1
+}

@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 
 import type { CompletedConnection } from "../providers/types";
+import { sequentially } from "./sequentially";
 
 type CompletedAccount = CompletedConnection["accounts"][number];
 
@@ -82,7 +83,7 @@ export const reopenConnection = (
     const matched = matchAccounts(known, completed.accounts);
     const kept = new Set(matched.map(({ knownId }) => knownId));
 
-    for (const { account, knownId } of matched) {
+    await sequentially(matched, ({ account, knownId }) => {
       const {
         currency,
         iban,
@@ -92,8 +93,7 @@ export const reopenConnection = (
         type,
       } = account;
 
-      // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
-      await (knownId === null
+      return knownId === null
         ? db.bankAccount.create({
             data: {
               connectionId,
@@ -115,8 +115,8 @@ export const reopenConnection = (
               providerShared: true,
             },
             where: { id: knownId },
-          }));
-    }
+          });
+    });
 
     await db.bankConnection.update({
       data: {

@@ -25,6 +25,7 @@ import type {
 } from "../providers/types";
 import { accountTypeRule } from "./account-types";
 import { findProviderUser } from "./bank-provider-user";
+import { sequentially } from "./sequentially";
 import {
   BudgetPipelineFailed,
   claimSyncRun,
@@ -321,18 +322,19 @@ const upsertTransactionsInBatches = async (
     ).values(),
   ];
 
-  for (
-    let start = 0;
-    start < lastCopyPerId.length;
-    start += TRANSACTION_BATCH_SIZE
-  ) {
-    const batch = lastCopyPerId.slice(start, start + TRANSACTION_BATCH_SIZE);
+  const batches = Array.from(
+    { length: Math.ceil(lastCopyPerId.length / TRANSACTION_BATCH_SIZE) },
+    (_, index) =>
+      lastCopyPerId.slice(
+        index * TRANSACTION_BATCH_SIZE,
+        (index + 1) * TRANSACTION_BATCH_SIZE
+      )
+  );
 
-    // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
+  await sequentially(batches, async (batch) => {
     await writeTransactionBatch(accountId, batch);
-    // eslint-disable-next-line no-await-in-loop -- the reporter writes at most once a second; the rest resolve immediately
     await reporter.transactionsImported(batch.length);
-  }
+  });
 };
 
 export const reportedBalances = (
@@ -441,12 +443,9 @@ export const refreshProviderAccounts = async (
     user,
   });
 
-  const rows: SyncAccount[] = [];
-
-  for (const account of accounts) {
+  const synced = await sequentially(accounts, async (account) => {
     const fields = providerAccountFields(account);
 
-    // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
     const row = await prisma.bankAccount.upsert({
       create: {
         ...fields,
@@ -464,18 +463,19 @@ export const refreshProviderAccounts = async (
     });
 
     if (!fields.inConsent) {
-      continue;
+      return null;
     }
 
     const balances = reportedBalances(account);
 
     if (balances) {
-      // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
       await replaceBalances(row.id, balances);
     }
 
-    rows.push(row);
-  }
+    return row;
+  });
+
+  const rows = synced.filter((row) => row !== null);
 
   await prisma.bankAccount.updateMany({
     data: { providerShared: true },
@@ -512,7 +512,7 @@ const replaceHoldings = async (
       },
     });
 
-    for (const holding of holdings) {
+    await sequentially(holdings, (holding) => {
       const fields = {
         code: holding.code ?? null,
         codeType: holding.codeType ?? null,
@@ -526,8 +526,7 @@ const replaceHoldings = async (
         valuedAt: holding.valuedAt ? new Date(holding.valuedAt) : null,
       };
 
-      // eslint-disable-next-line no-await-in-loop -- sequential to avoid unique constraint races
-      await db.holding.upsert({
+      return db.holding.upsert({
         create: {
           ...fields,
           accountId,
@@ -541,7 +540,7 @@ const replaceHoldings = async (
           },
         },
       });
-    }
+    });
   });
 };
 

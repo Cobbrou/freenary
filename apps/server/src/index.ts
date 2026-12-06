@@ -14,6 +14,7 @@ import { auth, requestSession } from "@freenary/auth";
 import { replaceForwardedForWithCaller } from "@freenary/env/caller-address";
 import { env } from "@freenary/env/server";
 import { readSetupState } from "@freenary/instance-config";
+import { lazySingleton } from "@freenary/instance-config/lazy-singleton";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { SimpleCsrfProtectionHandlerPlugin } from "@orpc/server/plugins";
@@ -28,7 +29,6 @@ import {
   copyResponseStatusOntoWideEvent,
   createCorsAndApiKeyPlugin,
 } from "./cors-guard";
-import { lazySingleton } from "./lazy-singleton";
 import { bindRequestLogger, logUnexpectedOrpcError } from "./observability";
 
 const rpcHandler = new RPCHandler(appRouter, {
