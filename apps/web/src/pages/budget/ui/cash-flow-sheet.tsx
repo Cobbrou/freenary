@@ -7,7 +7,7 @@ import {
   SheetTitle,
 } from "@freenary/ui/components/sheet";
 import { Tooltip } from "@freenary/ui/components/tooltip";
-import { RiFullscreenLine } from "@remixicon/react";
+import { MaximizeIcon } from "kubai-icons-react/line";
 import { useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -39,7 +39,7 @@ export const CashFlowSheet = ({ cashFlow, onSelect }: CashFlowSheetProps) => {
           type="button"
           variant="ghost"
         >
-          <RiFullscreenLine />
+          <MaximizeIcon />
         </Button>
       </Tooltip>
       <Sheet onOpenChange={setOpen} open={open}>
