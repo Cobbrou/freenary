@@ -8,11 +8,7 @@ import type {
 } from "../categorisation/recurrence";
 import { convertRows } from "../fx/converter";
 import type { Converter } from "../fx/converter";
-import {
-  cashFlowAccountsOf,
-  cashFlowAccountTypesSql,
-  savingCategoriesSql,
-} from "./account-types";
+import { cashFlowAccountsOf } from "./account-types";
 import { AGGREGATION_MODES } from "./aggregation";
 import type { AggregationMode } from "./aggregation";
 import {
@@ -27,6 +23,7 @@ import { budgetLineKindOf } from "./budget-profile";
 import {
   countedInFiguresWhere,
   countedShareOf,
+  countedWholeSql,
   countedWholeWhere,
 } from "./counted-transactions";
 import { incomeNodesOf, incomeSourceOf } from "./income-nodes";
@@ -34,7 +31,6 @@ import { escapeLikePattern } from "./like-pattern";
 import {
   CATEGORY_GROUP_OF,
   CATEGORY_GROUPS,
-  INTERNAL_TRANSFER_CATEGORY,
   SPENDING_CATEGORIES,
 } from "./taxonomy";
 import type { CategoryGroup, SpendingCategory } from "./taxonomy";
@@ -531,13 +527,7 @@ export const merchantTotals = async (
   }
 ) => {
   const signPredicate = direction ? AMOUNT_SIGN_PREDICATE[direction] : "";
-  const countedPredicate = `AND t."exclusion" IS NULL
-      AND ba."excluded" = false
-      AND ${cashFlowAccountTypesSql('ba."type"')}
-      AND (
-        (t."isInternalTransfer" = false AND COALESCE(t."category", t."resolvedCategory", '') <> '${INTERNAL_TRANSFER_CATEGORY}')
-        OR (t."isInternalTransfer" = true AND ${savingCategoriesSql('COALESCE(t."category", t."resolvedCategory")')})
-      )`;
+  const countedPredicate = `AND ${countedWholeSql("t", "ba")}`;
 
   const merchantFilter = `FROM "transaction" t
     JOIN "bank_account" ba ON ba."id" = t."accountId"

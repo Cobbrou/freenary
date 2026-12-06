@@ -18,7 +18,7 @@ export interface ValuedAccount {
   type: ProviderAccountType;
 }
 
-const countedAccountsOf = (accounts: readonly ValuedAccount[]) =>
+const includedAccountsOf = (accounts: readonly ValuedAccount[]) =>
   accounts.filter((account) => account.excluded !== true);
 
 export interface NetWorth {
@@ -51,7 +51,7 @@ export const currentAccountsOf = (
   converter: Converter,
   asOf: Date = new Date()
 ): CurrentAccounts => {
-  const accounts = countedAccountsOf(allAccounts);
+  const accounts = includedAccountsOf(allAccounts);
   const { availableBalanceMinor, currency, unconvertedBalanceCount } =
     accountsSummary(accounts, converter, asOf);
 
@@ -120,7 +120,7 @@ export const netWorthOf = (
   let valuedAccountCount = 0;
   let balancesAt: Date | null = null;
 
-  for (const account of countedAccountsOf(accounts)) {
+  for (const account of includedAccountsOf(accounts)) {
     const held = balancesOf(account);
     const balanceMinor = convertedBalanceOf(account, converter, asOf);
 
