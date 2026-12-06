@@ -1,0 +1,21 @@
+{
+  "packages/ui/src/components/ask-user-questions.tsx": 4,
+  "packages/ui/src/components/carousel-dots.tsx": 1,
+  "packages/ui/src/components/charts/area-chart-loading.tsx": 1,
+  "packages/ui/src/components/charts/line-chart-loading.tsx": 1,
+  "packages/ui/src/components/charts/sankey/sankey-node.tsx": 1,
+  "packages/ui/src/components/code-block.tsx": 1,
+  "packages/ui/src/components/color-picker.tsx": 17,
+  "packages/ui/src/components/combobox.tsx": 2,
+  "packages/ui/src/components/command-menu.tsx": 2,
+  "packages/ui/src/components/data-table.tsx": 48,
+  "packages/ui/src/components/dropdown-search.tsx": 1,
+  "packages/ui/src/components/input-copy.tsx": 6,
+  "packages/ui/src/components/input-message.tsx": 7,
+  "packages/ui/src/components/message-scroller.tsx": 2,
+  "packages/ui/src/components/mobile-drawer.tsx": 1,
+  "packages/ui/src/components/select.tsx": 1,
+  "packages/ui/src/components/sidebar-menu.tsx": 1,
+  "packages/ui/src/components/slider.tsx": 1,
+  "packages/ui/src/components/thinking-steps.tsx": 1
+}

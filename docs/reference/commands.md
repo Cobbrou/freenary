@@ -39,5 +39,6 @@ Run each from the repository root.
 | `bun run docker:down` | `docker compose down` |
 | `bun run docker:logs` | `docker compose logs -f` |
 | `bun run deploy:dokploy` | `bun scripts/dokploy-import.ts` |
-| `bun run check` | `ultracite check` |
+| `bun run check` | `ultracite check && bun scripts/ui-labels-check.ts` |
+| `bun run ui-labels:baseline` | `bun scripts/ui-labels-check.ts --write-baseline` |
 | `bun run fix` | `ultracite fix` |
