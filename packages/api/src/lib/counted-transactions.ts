@@ -1,6 +1,10 @@
 import type { Prisma } from "@freenary/db";
 
-import { SAVING_CATEGORIES } from "./account-types";
+import {
+  cashFlowAccountTypesSql,
+  SAVING_CATEGORIES,
+  savingCategoriesSql,
+} from "./account-types";
 import { INTERNAL_TRANSFER_CATEGORY } from "./taxonomy";
 import type { SpendingCategory } from "./taxonomy";
 import { effectiveCategory } from "./transaction-category";
@@ -61,3 +65,12 @@ export const countedShareOf = (row: {
 
   return category === INTERNAL_TRANSFER_CATEGORY ? "none" : "whole";
 };
+
+export const countedWholeSql = (transaction: string, account: string): string =>
+  `${transaction}."exclusion" IS NULL
+      AND ${account}."excluded" = false
+      AND ${cashFlowAccountTypesSql(`${account}."type"`)}
+      AND (
+        (${transaction}."isInternalTransfer" = false AND COALESCE(${transaction}."category", ${transaction}."resolvedCategory", '') <> '${INTERNAL_TRANSFER_CATEGORY}')
+        OR (${transaction}."isInternalTransfer" = true AND ${savingCategoriesSql(`COALESCE(${transaction}."category", ${transaction}."resolvedCategory")`)})
+      )`;
