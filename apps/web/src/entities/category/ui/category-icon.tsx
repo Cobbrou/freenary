@@ -6,67 +6,67 @@ import type {
 } from "@freenary/api/lib/taxonomy";
 import { cn } from "@freenary/ui/lib/utils";
 import {
-  RiArrowLeftRightFill,
-  RiBankFill,
-  RiBitCoinFill,
-  RiBriefcaseFill,
-  RiCarFill,
-  RiCashFill,
-  RiClapperboardFill,
-  RiCoinsFill,
-  RiFirstAidKitFill,
-  RiFlashlightFill,
-  RiGraduationCapFill,
-  RiGroupFill,
-  RiHomeFill,
-  RiKey2Fill,
-  RiLineChartFill,
-  RiMoreFill,
-  RiPieChartFill,
-  RiPlaneFill,
-  RiPlantFill,
-  RiReceiptFill,
-  RiRefund2Fill,
-  RiRepeatFill,
-  RiRestaurantFill,
-  RiSafeFill,
-  RiShieldCheckFill,
-  RiShoppingBagFill,
-  RiShoppingCartFill,
-  RiStoreFill,
-} from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
+  ArrowLeftRightIcon,
+  BanknoteIcon,
+  BriefcaseIcon,
+  CarIcon,
+  ChartLineUpIcon,
+  ChartPieIcon,
+  ClapperboardIcon,
+  CoinsIcon,
+  CurrencyBitcoinIcon,
+  FirstAidIcon,
+  GraduationCapIcon,
+  HomeIcon,
+  KeyIcon,
+  LandmarkIcon,
+  MoreHorizontalIcon,
+  PiggyBankIcon,
+  PlaneIcon,
+  ReceiptIcon,
+  RepeatIcon,
+  ShieldCheckIcon,
+  ShoppingBagIcon,
+  ShoppingCartIcon,
+  SproutIcon,
+  StoreIcon,
+  Undo2Icon,
+  UsersIcon,
+  UtensilsIcon,
+  ZapIcon,
+} from "kubai-icons-react/line";
+import type { KubaiIconComponent } from "kubai-icons-react/line";
 
-const FILL_ICON_BY_NAME = {
-  AirplaneIcon: RiPlaneFill,
-  ArrowsLeftRightIcon: RiArrowLeftRightFill,
-  BankIcon: RiBankFill,
-  BitcoinIcon: RiBitCoinFill,
-  BriefcaseIcon: RiBriefcaseFill,
-  CarIcon: RiCarFill,
-  CashIcon: RiCashFill,
-  ChartPieIcon: RiPieChartFill,
-  CoinsIcon: RiCoinsFill,
-  DotsThreeIcon: RiMoreFill,
-  FilmSlateIcon: RiClapperboardFill,
-  FirstAidIcon: RiFirstAidKitFill,
-  ForkKnifeIcon: RiRestaurantFill,
-  GraduationCapIcon: RiGraduationCapFill,
-  HouseIcon: RiHomeFill,
-  KeyIcon: RiKey2Fill,
-  LightningIcon: RiFlashlightFill,
-  PiggyBankIcon: RiSafeFill,
-  PlantIcon: RiPlantFill,
-  ReceiptIcon: RiReceiptFill,
-  RefundIcon: RiRefund2Fill,
-  RepeatIcon: RiRepeatFill,
-  ShieldCheckIcon: RiShieldCheckFill,
-  ShoppingBagIcon: RiShoppingBagFill,
-  ShoppingCartIcon: RiShoppingCartFill,
-  StorefrontIcon: RiStoreFill,
-  TrendUpIcon: RiLineChartFill,
-  UsersIcon: RiGroupFill,
-} satisfies Record<CategoryIconName, RemixiconComponentType>;
+const ICON_BY_NAME = {
+  AirplaneIcon: PlaneIcon,
+  ArrowsLeftRightIcon: ArrowLeftRightIcon,
+  BankIcon: LandmarkIcon,
+  BitcoinIcon: CurrencyBitcoinIcon,
+  BriefcaseIcon,
+  CarIcon,
+  CashIcon: BanknoteIcon,
+  ChartPieIcon,
+  CoinsIcon,
+  DotsThreeIcon: MoreHorizontalIcon,
+  FilmSlateIcon: ClapperboardIcon,
+  FirstAidIcon,
+  ForkKnifeIcon: UtensilsIcon,
+  GraduationCapIcon,
+  HouseIcon: HomeIcon,
+  KeyIcon,
+  LightningIcon: ZapIcon,
+  PiggyBankIcon,
+  PlantIcon: SproutIcon,
+  ReceiptIcon,
+  RefundIcon: Undo2Icon,
+  RepeatIcon,
+  ShieldCheckIcon,
+  ShoppingBagIcon,
+  ShoppingCartIcon,
+  StorefrontIcon: StoreIcon,
+  TrendUpIcon: ChartLineUpIcon,
+  UsersIcon,
+} satisfies Record<CategoryIconName, KubaiIconComponent>;
 
 export const SWATCH_BY_COLOR = {
   blue: "bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-400",
@@ -117,8 +117,7 @@ export const CategoryIcon = ({
   icon,
   slot,
 }: CategoryAppearance & { className?: string }) => {
-  const IconComponent =
-    FILL_ICON_BY_NAME[icon] ?? FILL_ICON_BY_NAME.DotsThreeIcon;
+  const IconComponent = ICON_BY_NAME[icon] ?? ICON_BY_NAME.DotsThreeIcon;
 
   const bg = slot
     ? SWATCH_BY_SLOT[slot]
@@ -132,7 +131,7 @@ export const CategoryIcon = ({
         className
       )}
     >
-      <IconComponent />
+      <IconComponent variant="fill" />
     </div>
   );
 };

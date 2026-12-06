@@ -1,23 +1,23 @@
 import {
-  RiBankLine,
-  RiMailLine,
-  RiPriceTag3Line,
-  RiSparkling2Line,
-} from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
+  LandmarkIcon,
+  MailIcon,
+  SparklesIcon,
+  TagIcon,
+} from "kubai-icons-react/line";
+import type { KubaiIconComponent } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 
 interface IntegrationRow {
-  icon: RemixiconComponentType;
+  icon: KubaiIconComponent;
   id: string;
 }
 
 export const INTEGRATION_ROWS = [
-  { icon: RiBankLine, id: "banking" },
-  { icon: RiPriceTag3Line, id: "categorisation" },
-  { icon: RiMailLine, id: "email" },
-  { icon: RiSparkling2Line, id: "assistant" },
+  { icon: LandmarkIcon, id: "banking" },
+  { icon: TagIcon, id: "categorisation" },
+  { icon: MailIcon, id: "email" },
+  { icon: SparklesIcon, id: "assistant" },
 ] as const satisfies readonly IntegrationRow[];
 
 const ENVIRONMENT_OWNER = "environment";

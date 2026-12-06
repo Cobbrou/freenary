@@ -1,5 +1,4 @@
 import { Toaster } from "@freenary/ui/components/sonner";
-import { IconProvider } from "@freenary/ui/lib/icon-context";
 import { UiLabelsProvider } from "@freenary/ui/lib/labels";
 import { SizeProvider } from "@freenary/ui/lib/size-context";
 import type { QueryClient } from "@tanstack/react-query";
@@ -19,7 +18,6 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { orpc } from "@/shared/api";
 import { publicServerUrlScript } from "@/shared/config";
-import { ffIcons } from "@/shared/lib/ff-icons";
 import { isServer } from "@/shared/lib/is-server";
 
 import { UNKNOWN_INSTANCE, getInstanceSetup } from "../api/get-instance";
@@ -46,11 +44,9 @@ const RootDocument = () => (
         enableSystem
       >
         <SizeProvider defaultSize="compact">
-          <IconProvider icons={ffIcons}>
-            <UiLabelsProvider labels={uiLabels()}>
-              <Outlet />
-            </UiLabelsProvider>
-          </IconProvider>
+          <UiLabelsProvider labels={uiLabels()}>
+            <Outlet />
+          </UiLabelsProvider>
         </SizeProvider>
         <Toaster containerAriaLabel={m.nav_notifications()} richColors />
       </ThemeProvider>

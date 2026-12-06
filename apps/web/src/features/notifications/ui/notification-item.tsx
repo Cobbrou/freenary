@@ -1,5 +1,5 @@
 import { cn } from "@freenary/ui/lib/utils";
-import { RiArrowDownSLine, RiCloseLine } from "@remixicon/react";
+import { ChevronDownIcon, XIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -96,7 +96,7 @@ export const NotificationItem = ({
         title={m.notifications_dismiss_tooltip()}
         type="button"
       >
-        <RiCloseLine aria-hidden="true" className="size-3" />
+        <XIcon aria-hidden="true" className="size-3" />
       </button>
     </li>
   );
@@ -137,7 +137,7 @@ export const NotificationBundle = ({
         <span className="min-w-0 flex-1">
           {contentOf(first).bundle(notifications.length)}
         </span>
-        <RiArrowDownSLine
+        <ChevronDownIcon
           aria-hidden="true"
           className={cn(
             "size-4 shrink-0 transition-transform duration-150 motion-reduce:transition-none",

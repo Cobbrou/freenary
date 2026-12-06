@@ -7,8 +7,8 @@ import {
 } from "@freenary/ui/components/empty";
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
 import { useFluidHover } from "@freenary/ui/hooks/use-fluid-hover";
-import { RiReceiptLine } from "@remixicon/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { ReceiptIcon } from "kubai-icons-react/line";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { Transaction } from "@/entities/budget";
@@ -141,7 +141,7 @@ export const TransactionRows = ({
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <RiReceiptLine />
+              <ReceiptIcon />
             </EmptyMedia>
             <EmptyTitle>{m.budget_transactions_empty_title()}</EmptyTitle>
             <EmptyDescription>{emptyDescription}</EmptyDescription>

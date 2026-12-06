@@ -2,10 +2,9 @@ import { Button } from "@freenary/ui/components/button";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { useIcon } from "@freenary/ui/lib/icon-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCheckLine, RiServerLine } from "@remixicon/react";
+import { CheckIcon, ServerIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { WizardStepHeader } from "@/shared/ui/wizard";
 
 import {
@@ -25,8 +24,6 @@ const ENVIRONMENT_SOURCE = "environment";
 const SURFACE_RADIUS = "rounded-xl";
 const SURFACE_STEP = 1;
 const READY_ICON_SIZE = 16;
-const CheckIcon = remixIcon(RiCheckLine);
-const ServerIcon = remixIcon(RiServerLine);
 
 interface EnvironmentSummaryProps {
   descriptor: SetupIntegrationDescriptor;

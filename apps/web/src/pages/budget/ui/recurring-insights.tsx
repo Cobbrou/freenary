@@ -2,13 +2,13 @@ import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useSize, useTypeScale } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
 import {
-  RiArrowDownLine,
-  RiArrowUpLine,
-  RiCalendarEventLine,
-  RiPieChartLine,
-  RiRepeatLine,
-} from "@remixicon/react";
-import type { RemixiconComponentType } from "@remixicon/react";
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CalendarDaysIcon,
+  ChartPieIcon,
+  RepeatIcon,
+} from "kubai-icons-react/line";
+import type { KubaiIconComponent } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -17,7 +17,7 @@ import { formatCurrency } from "@/shared/lib/format-currency";
 import type { RecurringInsight, RecurringTrend } from "../model/recurring";
 
 interface InsightLine {
-  Icon: RemixiconComponentType;
+  Icon: KubaiIconComponent;
   text: string;
 }
 
@@ -31,20 +31,20 @@ const trendLine = (
 
   if (trend.direction === "up") {
     return {
-      Icon: RiArrowUpLine,
+      Icon: ArrowUpIcon,
       text: m.budget_recurring_insight_trend_up({ percent }),
     };
   }
 
   if (trend.direction === "down") {
     return {
-      Icon: RiArrowDownLine,
+      Icon: ArrowDownIcon,
       text: m.budget_recurring_insight_trend_down({ percent }),
     };
   }
 
   return {
-    Icon: RiRepeatLine,
+    Icon: RepeatIcon,
     text: m.budget_recurring_insight_trend_flat(),
   };
 };
@@ -56,7 +56,7 @@ const insightLine = (
 ): InsightLine => {
   if (insight.kind === "due-soon") {
     return {
-      Icon: RiCalendarEventLine,
+      Icon: CalendarDaysIcon,
       text: m.budget_recurring_insight_due({
         count: insight.count,
         days: insight.days,
@@ -68,7 +68,7 @@ const insightLine = (
     const percent = percentFormat.format(insight.share);
 
     return {
-      Icon: RiPieChartLine,
+      Icon: ChartPieIcon,
       text:
         insight.denominator === "plan"
           ? m.budget_recurring_insight_share_plan({ percent })
@@ -78,7 +78,7 @@ const insightLine = (
 
   if (insight.kind === "top-annual") {
     return {
-      Icon: RiRepeatLine,
+      Icon: RepeatIcon,
       text: m.budget_recurring_insight_top({
         amount: formatCurrency(insight.annualMinor, currency),
         merchant: insight.label,

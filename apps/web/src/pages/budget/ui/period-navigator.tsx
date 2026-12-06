@@ -12,7 +12,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@freenary/ui/components/select";
-import { RiArrowLeftSLine, RiArrowRightSLine } from "@remixicon/react";
+import { ChevronLeftIcon, ChevronRightIcon } from "kubai-icons-react/line";
 
 import { formatBudgetMonthSpan } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
@@ -106,7 +106,7 @@ export const PeriodNavigator = ({
           aria-label={m.budget_period_previous()}
           {...stepIntent(-1)}
         >
-          <RiArrowLeftSLine />
+          <ChevronLeftIcon />
         </Button>
         {range === "1Y" ? (
           <Select
@@ -154,7 +154,7 @@ export const PeriodNavigator = ({
           aria-label={m.budget_period_next()}
           {...stepIntent(1)}
         >
-          <RiArrowRightSLine />
+          <ChevronRightIcon />
         </Button>
         {isCalendarBudgetMonth(rule) ? null : (
           <span className="text-muted-foreground text-xs tabular-nums">

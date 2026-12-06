@@ -8,13 +8,12 @@ import {
   PopoverTrigger,
 } from "@freenary/ui/components/popover";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { RiBookmarkLine, RiCheckLine, RiDeleteBinLine } from "@remixicon/react";
+import { BookmarkIcon, CheckIcon, TrashIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { searchKey } from "../model/filter-tokens";
 import { useSavedFilters } from "../model/use-saved-filters";
@@ -140,7 +139,7 @@ export const SavedFiltersMenu = ({
                   <span className="min-w-0 break-words">{saved.name}</span>
                   {isApplied && (
                     <>
-                      <RiCheckLine
+                      <CheckIcon
                         aria-hidden="true"
                         className="size-3.5 shrink-0"
                       />
@@ -160,7 +159,7 @@ export const SavedFiltersMenu = ({
                 size="icon-compact"
                 variant="ghost"
               >
-                <RiDeleteBinLine aria-hidden="true" />
+                <TrashIcon aria-hidden="true" />
                 <span className="sr-only">
                   {m.budget_saved_filter_delete({ name: saved.name })}
                 </span>
@@ -221,9 +220,7 @@ export const SavedFiltersMenu = ({
   return (
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
-        render={
-          <Button leadingIcon={remixIcon(RiBookmarkLine)} variant="tertiary" />
-        }
+        render={<Button leadingIcon={BookmarkIcon} variant="tertiary" />}
       >
         {m.budget_saved_filters()}
       </PopoverTrigger>

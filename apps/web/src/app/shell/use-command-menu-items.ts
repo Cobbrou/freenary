@@ -4,15 +4,15 @@ import {
   SPENDING_CATEGORIES,
 } from "@freenary/api/lib/taxonomy";
 import type { CommandMenuItemData } from "@freenary/ui/components/command-menu";
-import {
-  RiBankLine,
-  RiChat3Line,
-  RiDashboardLine,
-  RiRepeatLine,
-  RiSettings3Line,
-} from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { MessagesSparkle } from "kubai-icons-react";
+import {
+  LandmarkIcon,
+  LayoutDashboardIcon,
+  MessageCircleIcon,
+  RepeatIcon,
+  SettingsIcon,
+} from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import { accountName, formatAccountBalances } from "@/entities/account";
@@ -32,7 +32,6 @@ import { OPERATOR_SETTINGS_SECTIONS, SETTINGS_SECTIONS } from "@/shared/config";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { kubaiIcon } from "@/shared/lib/kubai-icon";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 
 import { NAV_ITEMS } from "./nav-items";
@@ -80,15 +79,15 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = {
 
 const AskIcon = kubaiIcon(MessagesSparkle, CHART_COLOR_VARS.pink);
 
-const ACCOUNT_ICON = remixIcon(RiBankLine);
+const ACCOUNT_ICON = LandmarkIcon;
 
-const CHAT_ICON = remixIcon(RiChat3Line);
+const CHAT_ICON = MessageCircleIcon;
 
-const DASHBOARD_ICON = remixIcon(RiDashboardLine);
+const DASHBOARD_ICON = LayoutDashboardIcon;
 
-const RECURRING_ICON = remixIcon(RiRepeatLine);
+const RECURRING_ICON = RepeatIcon;
 
-const SETTINGS_ICON = remixIcon(RiSettings3Line);
+const SETTINGS_ICON = SettingsIcon;
 
 const SETTINGS_SECTION_LABELS = {
   "api-keys": m.settings_tab_api_keys,

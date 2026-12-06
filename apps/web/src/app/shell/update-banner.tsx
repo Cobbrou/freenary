@@ -1,5 +1,5 @@
 import { Button } from "@freenary/ui/components/button";
-import { RiCloseLine, RiExternalLinkLine } from "@remixicon/react";
+import { ExternalLinkIcon, XIcon } from "kubai-icons-react/line";
 import type { RefObject } from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
@@ -20,7 +20,7 @@ const NewTabLink = ({ href, label }: { href: string; label: string }) => (
     target="_blank"
   >
     {label}
-    <RiExternalLinkLine aria-hidden="true" className="size-3.5 shrink-0" />
+    <ExternalLinkIcon aria-hidden="true" className="size-3.5 shrink-0" />
     <span className="sr-only">{m.update_banner_new_tab()}</span>
   </a>
 );
@@ -124,7 +124,7 @@ const Banner = ({ latest }: { latest: string }) => {
             type="button"
             variant="tertiary"
           >
-            <RiCloseLine aria-hidden="true" />
+            <XIcon aria-hidden="true" />
           </Button>
         </section>
       </div>

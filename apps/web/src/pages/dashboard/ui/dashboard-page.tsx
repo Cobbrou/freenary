@@ -6,14 +6,14 @@ import {
 } from "@freenary/ui/components/dropdown";
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import {
-  RiChat3Line,
-  RiDeleteBinLine,
-  RiEdit2Line,
-  RiMoreLine,
-} from "@remixicon/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import {
+  MessageCircleIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  TrashIcon,
+} from "kubai-icons-react/line";
 import { useMemo, useRef, useState } from "react";
 
 import {
@@ -26,7 +26,6 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
 import { startOfDay, useNow } from "@/shared/lib/calendar-day";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { AiUpdateScope } from "@/shared/ui/ai-update-scope";
 import type { AiUpdateScopeHandle } from "@/shared/ui/ai-update-scope";
 import { MissingItem } from "@/shared/ui/missing-item";
@@ -144,17 +143,17 @@ export const DashboardPage = () => {
                   />
                 }
               >
-                <RiMoreLine />
+                <MoreHorizontalIcon />
               </DropdownTrigger>
               <DropdownContent align="start" className="min-w-48">
                 <MenuItem
-                  icon={remixIcon(RiEdit2Line)}
+                  icon={PencilIcon}
                   index={RENAME_ROW}
                   label={m.dashboard_rename()}
                   onSelect={() => setRenaming(true)}
                 />
                 <MenuItem
-                  icon={remixIcon(RiDeleteBinLine)}
+                  icon={TrashIcon}
                   index={DELETE_ROW}
                   label={m.dashboard_delete()}
                   onSelect={() => setDeleting(true)}
@@ -164,7 +163,10 @@ export const DashboardPage = () => {
           </div>
           {conversation ? (
             <p className="text-muted-foreground flex items-center gap-1.5 text-sm">
-              <RiChat3Line aria-hidden="true" className="size-4 shrink-0" />
+              <MessageCircleIcon
+                aria-hidden="true"
+                className="size-4 shrink-0"
+              />
               {m.dashboard_from_chat()}
               <Link
                 className="text-foreground truncate underline underline-offset-4"

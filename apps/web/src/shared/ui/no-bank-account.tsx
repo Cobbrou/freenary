@@ -6,8 +6,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiWalletLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
+import { WalletIcon } from "kubai-icons-react/line";
 
 interface NoBankAccountProps {
   actionLabel: string;
@@ -24,7 +24,7 @@ export const NoBankAccount = ({
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <RiWalletLine />
+          <WalletIcon />
         </EmptyMedia>
         <EmptyTitle>
           <h1>{title}</h1>

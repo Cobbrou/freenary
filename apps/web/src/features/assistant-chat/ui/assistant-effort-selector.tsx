@@ -5,11 +5,10 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@freenary/ui/components/select";
-import { RiBrainLine } from "@remixicon/react";
+import { BrainIcon } from "kubai-icons-react/line";
 
 import type { ReasoningEffort } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 interface AssistantEffortSelectorProps {
   disabled: boolean;
@@ -54,7 +53,7 @@ export const AssistantEffortSelector = ({
       <SelectTrigger
         aria-label={m.assistant_effort_label()}
         className="min-w-0"
-        icon={remixIcon(RiBrainLine)}
+        icon={BrainIcon}
         placeholder={m.assistant_effort_label()}
         variant="borderless"
       />

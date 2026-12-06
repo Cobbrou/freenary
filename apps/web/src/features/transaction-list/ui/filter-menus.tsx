@@ -9,7 +9,7 @@ import {
   DropdownTrigger,
 } from "@freenary/ui/components/dropdown";
 import { MenuItem } from "@freenary/ui/components/menu-item";
-import { RiArrowDownSLine, RiBankLine } from "@remixicon/react";
+import { ChevronDownIcon, LandmarkIcon } from "kubai-icons-react/line";
 
 import {
   CategoryMenu,
@@ -19,7 +19,6 @@ import {
 } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import {
   AMOUNT_PRESETS,
@@ -40,9 +39,9 @@ interface FilterMenusProps {
   onMonthPick?: (choice: MonthChoice) => void;
 }
 
-const ChevronIcon = remixIcon(RiArrowDownSLine);
+const ChevronIcon = ChevronDownIcon;
 
-const AccountIcon = remixIcon(RiBankLine);
+const AccountIcon = LandmarkIcon;
 
 const MENU_ROWS = (
   ["spending", "transfers", "investments"] as const satisfies CategoryGroup[]

@@ -7,9 +7,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiErrorWarningLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { CircleAlertIcon } from "kubai-icons-react/line";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -85,7 +85,7 @@ const LoadError = ({ isRetrying, onRetry }: LoadErrorProps) => (
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <RiErrorWarningLine />
+        <CircleAlertIcon />
       </EmptyMedia>
       <EmptyTitle>{m.settings_budget_load_error_title()}</EmptyTitle>
     </EmptyHeader>

@@ -1,7 +1,7 @@
 import { BrandAvatar } from "@freenary/ui/components/brand-avatar";
 import { Button } from "@freenary/ui/components/button";
-import { RiCloseLine } from "@remixicon/react";
 import { Link } from "@tanstack/react-router";
+import { XIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
 
 import { assistantErrorMessage } from "@/features/assistant-chat";
@@ -63,7 +63,7 @@ export const ChangeDashboardBar = ({
               type="button"
               variant="ghost"
             >
-              <RiCloseLine />
+              <XIcon />
             </Button>
           </div>
         </div>

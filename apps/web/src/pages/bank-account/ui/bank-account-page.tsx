@@ -7,9 +7,9 @@ import {
   EmptyTitle,
 } from "@freenary/ui/components/empty";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { RiSettings3Line } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { SettingsIcon } from "kubai-icons-react/line";
 import { useState } from "react";
 
 import {
@@ -29,7 +29,6 @@ import type { AccountChoice } from "@/features/transaction-list";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { formatCurrency } from "@/shared/lib/format-currency";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { useAccountTransactionsView } from "../model/use-account-transactions-view";
 
@@ -148,7 +147,7 @@ const AccountHeader = ({
           </h1>
         </div>
         <Button
-          leadingIcon={remixIcon(RiSettings3Line)}
+          leadingIcon={SettingsIcon}
           render={
             <Link
               params={{ accountId: account.id }}

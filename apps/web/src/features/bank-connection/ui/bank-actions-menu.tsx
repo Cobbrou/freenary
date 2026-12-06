@@ -8,16 +8,15 @@ import {
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { Spinner } from "@freenary/ui/components/spinner";
 import {
-  RiDeleteBinLine,
-  RiLinkM,
-  RiMoreFill,
-  RiRefreshLine,
-  RiShieldKeyholeLine,
-} from "@remixicon/react";
+  LinkIcon,
+  MoreHorizontalIcon,
+  RotateCwIcon,
+  ShieldKeyholeIcon,
+  TrashIcon,
+} from "kubai-icons-react/line";
 import { useRef, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import type { BankConnection } from "../model/use-bank-connections";
 import { DisconnectBankDialog } from "./disconnect-bank-dialog";
@@ -70,13 +69,13 @@ export const BankActionsMenu = ({
           ref={triggerRef}
           render={<Button size="icon-compact" type="button" variant="ghost" />}
         >
-          {isPending ? <Spinner /> : <RiMoreFill />}
+          {isPending ? <Spinner /> : <MoreHorizontalIcon />}
         </DropdownTrigger>
         <DropdownContent align="end" className="w-52 min-w-0">
           {isActive ? (
             <MenuItem
               disabled={isSyncing}
-              icon={remixIcon(RiRefreshLine)}
+              icon={RotateCwIcon}
               index={SYNC_ROW}
               label={
                 isSyncing ? m.budget_sync_running() : m.bank_actions_sync()
@@ -87,7 +86,7 @@ export const BankActionsMenu = ({
           {isActive ? (
             <MenuItem
               disabled={isRedirecting}
-              icon={remixIcon(RiShieldKeyholeLine)}
+              icon={ShieldKeyholeIcon}
               index={accessRow}
               label={m.bank_edit_access()}
               onSelect={() => setOpenDialog("edit-access")}
@@ -95,7 +94,7 @@ export const BankActionsMenu = ({
           ) : (
             <MenuItem
               disabled={isRedirecting}
-              icon={remixIcon(RiLinkM)}
+              icon={LinkIcon}
               index={accessRow}
               label={m.bank_reconnect()}
               onSelect={onReconnect}
@@ -104,7 +103,7 @@ export const BankActionsMenu = ({
           <DropdownSeparator />
           <MenuItem
             className="**:text-destructive!"
-            icon={remixIcon(RiDeleteBinLine)}
+            icon={TrashIcon}
             index={removeRow}
             label={m.bank_disconnect()}
             onSelect={() => setOpenDialog("remove")}

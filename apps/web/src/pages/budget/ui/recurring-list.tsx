@@ -1,5 +1,5 @@
 import { Tabs, TabsItem, TabsPanel } from "@freenary/ui/components/tabs";
-import { RiCoinsLine, RiRepeatLine } from "@remixicon/react";
+import { CoinsIcon, RepeatIcon } from "kubai-icons-react/line";
 import { useId } from "react";
 
 import type { CategoryFilter } from "@/entities/category";
@@ -163,7 +163,7 @@ export const RecurringList = ({
             <>
               {filter.frequencies.map((frequency, index) => (
                 <ListFilterChip
-                  icon={<RiRepeatLine className="size-3.5" />}
+                  icon={<RepeatIcon className="size-3.5" />}
                   key={frequency}
                   label={frequencyLabel(frequency)}
                   onRemove={() =>
@@ -188,7 +188,7 @@ export const RecurringList = ({
               ))}
               {hasAmountBound && (
                 <ListFilterChip
-                  icon={<RiCoinsLine className="size-3.5" />}
+                  icon={<CoinsIcon className="size-3.5" />}
                   label={amountLabel(filter.amount, currency)}
                   onRemove={() => onAmountChange(EMPTY_AMOUNT_RANGE)}
                   position={position(

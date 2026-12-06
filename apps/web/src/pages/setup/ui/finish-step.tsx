@@ -1,7 +1,7 @@
 import { Button } from "@freenary/ui/components/button";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { useIcon } from "@freenary/ui/lib/icon-context";
-import { RiCheckLine, RiErrorWarningLine } from "@remixicon/react";
+import { CheckIcon, CircleAlertIcon } from "kubai-icons-react/line";
 
 import {
   integrationTitle,
@@ -10,7 +10,6 @@ import {
 } from "@/features/instance-integration";
 import type { SetupIntegrationDescriptor } from "@/features/instance-integration";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { WizardStepHeader } from "@/shared/ui/wizard";
 
 const CONFIGURED_STATE = "configured";
@@ -19,8 +18,7 @@ const SURFACE_RADIUS = "rounded-xl";
 const SURFACE_STEP = 1;
 const CHECK_ICON_SIZE = 14;
 const ALERT_ICON_SIZE = 20;
-const CheckIcon = remixIcon(RiCheckLine);
-const AlertIcon = remixIcon(RiErrorWarningLine);
+const AlertIcon = CircleAlertIcon;
 
 interface StateMarkProps {
   state: string;

@@ -16,7 +16,7 @@ import {
 } from "@freenary/ui/components/table";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
-import { RiRepeatLine } from "@remixicon/react";
+import { RepeatIcon } from "kubai-icons-react/line";
 
 import { categoryLabel } from "@/entities/category";
 import { merchantLabel } from "@/entities/recurring";
@@ -208,7 +208,7 @@ export const RecurringTable = ({
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <RiRepeatLine />
+            <RepeatIcon />
           </EmptyMedia>
           <EmptyTitle>
             {hasFilters

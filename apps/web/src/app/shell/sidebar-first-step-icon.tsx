@@ -1,7 +1,6 @@
 import type { IconComponentProps } from "@freenary/ui/lib/icon-context";
 import { spring } from "@freenary/ui/lib/springs";
-import { cn } from "@freenary/ui/lib/utils";
-import { RiCheckboxCircleFill } from "@remixicon/react";
+import { CircleCheck } from "kubai-icons-react";
 import type { KubaiIconComponent } from "kubai-icons-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { createContext, useContext } from "react";
@@ -25,7 +24,6 @@ export const FirstStepIconContext = createContext<FirstStepIconState | null>(
 export const SidebarFirstStepIcon = ({
   className,
   size,
-  strokeWidth,
 }: IconComponentProps) => {
   const prefersReducedMotion = useReducedMotion();
   const state = useContext(FirstStepIconContext);
@@ -36,10 +34,11 @@ export const SidebarFirstStepIcon = ({
 
   const { color, done, icon: stepIcon } = state;
   const icon = done ? (
-    <RiCheckboxCircleFill
-      className={cn(className, "text-primary")}
+    <HostAnimatedKubaiIcon
+      className={className}
+      color="var(--primary)"
+      icon={CircleCheck}
       size={size}
-      strokeWidth={strokeWidth}
     />
   ) : (
     <HostAnimatedKubaiIcon

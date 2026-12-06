@@ -11,7 +11,7 @@ import {
 } from "@freenary/ui/components/drawer";
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { RiCheckLine, RiCloseLine } from "@remixicon/react";
+import { CheckIcon, XIcon } from "kubai-icons-react/line";
 import { useCallback, useEffect, useRef } from "react";
 import type { RefObject } from "react";
 
@@ -103,7 +103,7 @@ const ToCheckRow = ({
           title={m.to_check_looks_right_tooltip()}
           variant="tertiary"
         >
-          <RiCheckLine aria-hidden="true" />
+          <CheckIcon aria-hidden="true" />
         </Button>
       </div>
     </li>
@@ -227,7 +227,7 @@ const ToCheckBody = ({
         <DrawerClose
           render={<Button ref={closeRef} size="icon-compact" variant="ghost" />}
         >
-          <RiCloseLine aria-hidden="true" />
+          <XIcon aria-hidden="true" />
           <span className="sr-only">{m.to_check_close()}</span>
         </DrawerClose>
       </DrawerHeader>

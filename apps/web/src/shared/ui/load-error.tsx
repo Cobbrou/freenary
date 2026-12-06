@@ -6,7 +6,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiErrorWarningLine } from "@remixicon/react";
+import { CircleAlertIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -22,7 +22,7 @@ export const LoadError = ({
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <RiErrorWarningLine />
+        <CircleAlertIcon />
       </EmptyMedia>
       <EmptyTitle>{title}</EmptyTitle>
     </EmptyHeader>

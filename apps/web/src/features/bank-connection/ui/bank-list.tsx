@@ -8,7 +8,7 @@ import {
 import { FluidHoverHighlight } from "@freenary/ui/components/fluid-hover-highlight";
 import { ScrollArea } from "@freenary/ui/components/scroll-area";
 import { useFluidHover } from "@freenary/ui/hooks/use-fluid-hover";
-import { RiBankLine, RiErrorWarningLine } from "@remixicon/react";
+import { CircleAlertIcon, LandmarkIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -70,7 +70,7 @@ export const BankList = ({
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <RiErrorWarningLine />
+            <CircleAlertIcon />
           </EmptyMedia>
           <EmptyTitle>{m.bank_list_error_title()}</EmptyTitle>
           <EmptyDescription>
@@ -87,7 +87,7 @@ export const BankList = ({
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <RiBankLine />
+              <LandmarkIcon />
             </EmptyMedia>
             <EmptyTitle>
               {hasSearch

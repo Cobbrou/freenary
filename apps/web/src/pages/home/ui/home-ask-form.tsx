@@ -1,5 +1,5 @@
 import { Button } from "@freenary/ui/components/button";
-import { RiArrowUpLine } from "@remixicon/react";
+import { ArrowUpIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -43,7 +43,7 @@ export const HomeAskForm = ({ isStarting, onAsk }: HomeAskFormProps) => {
         size="icon"
         type="submit"
       >
-        <RiArrowUpLine />
+        <ArrowUpIcon />
       </Button>
     </form>
   );

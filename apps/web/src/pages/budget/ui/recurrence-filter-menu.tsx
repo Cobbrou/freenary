@@ -8,10 +8,9 @@ import {
   DropdownTrigger,
 } from "@freenary/ui/components/dropdown";
 import { MenuItem } from "@freenary/ui/components/menu-item";
-import { RiRepeatLine } from "@remixicon/react";
+import { RepeatIcon } from "kubai-icons-react/line";
 
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { confidenceLabel, frequencyLabel } from "../model/recurrence-labels";
 import {
@@ -53,9 +52,7 @@ export const RecurrenceFilterMenu = ({
   return (
     <DropdownMenu>
       <DropdownTrigger
-        render={
-          <Button leadingIcon={remixIcon(RiRepeatLine)} variant="tertiary" />
-        }
+        render={<Button leadingIcon={RepeatIcon} variant="tertiary" />}
       >
         {m.budget_filter_recurrence()}
         {activeCount > 0 && <Badge className="ml-1.5">{activeCount}</Badge>}

@@ -14,7 +14,7 @@ import {
 } from "@freenary/ui/components/item";
 import { MenuItem } from "@freenary/ui/components/menu-item";
 import { Switch } from "@freenary/ui/components/switch";
-import { RiMore2Fill } from "@remixicon/react";
+import { MoreVerticalIcon } from "kubai-icons-react/line";
 
 import { isExcluded } from "@/entities/budget";
 import type { Transaction } from "@/entities/budget";
@@ -45,7 +45,7 @@ export const TransactionActionsMenu = ({
           <Button className={className} size="icon-compact" variant="ghost" />
         }
       >
-        <RiMore2Fill />
+        <MoreVerticalIcon />
         <span className="sr-only">{m.budget_detail_actions()}</span>
       </DropdownTrigger>
       <DropdownContent align="end" className="min-w-52">

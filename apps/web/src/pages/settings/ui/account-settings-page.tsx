@@ -7,9 +7,9 @@ import {
 } from "@freenary/ui/components/item";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Switch } from "@freenary/ui/components/switch";
-import { RiArrowLeftSLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
+import { ChevronLeftIcon } from "kubai-icons-react/line";
 import { useId } from "react";
 
 import { ACCOUNT_TYPE_LABELS, accountName } from "@/entities/account";
@@ -209,7 +209,7 @@ export const AccountSettingsPage = () => {
           search={{ section: "bank-accounts" }}
           to="/settings"
         >
-          <RiArrowLeftSLine aria-hidden="true" className="size-4" />
+          <ChevronLeftIcon aria-hidden="true" className="size-4" />
           {m.settings_tab_bank_accounts()}
         </Link>
         {renderContent()}

@@ -1,11 +1,10 @@
 import type { BudgetMonthSetting } from "@freenary/api/lib/budget-month";
 import { Button } from "@freenary/ui/components/button";
 import { useIcon } from "@freenary/ui/lib/icon-context";
-import { RiArrowRightLine } from "@remixicon/react";
+import { ArrowRightIcon } from "kubai-icons-react/line";
 
 import { BudgetMonthField } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 import { WizardStepHeader } from "@/shared/ui/wizard";
 
 interface BudgetMonthStepProps {
@@ -41,7 +40,7 @@ export const BudgetMonthStep = ({
         </Button>
         <Button
           onClick={onContinue}
-          trailingIcon={remixIcon(RiArrowRightLine)}
+          trailingIcon={ArrowRightIcon}
           type="button"
         >
           {m.onboarding_continue()}

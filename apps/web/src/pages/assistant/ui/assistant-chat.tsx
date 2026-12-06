@@ -1,8 +1,8 @@
 import { isFailedAnswer } from "@freenary/api/assistant/turn";
 import { Button } from "@freenary/ui/components/button";
 import type { BrandAvatarState } from "@freenary/ui/lib/brand-avatar/states";
-import { RiRefreshLine } from "@remixicon/react";
 import type { UIMessage } from "ai";
+import { RotateCwIcon } from "kubai-icons-react/line";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -11,7 +11,6 @@ import {
   useAssistantChat,
 } from "@/features/assistant-chat";
 import { m } from "@/paraglide/messages.js";
-import { remixIcon } from "@/shared/lib/remix-icon";
 
 import { assistantAvatarState } from "../model/avatar-state";
 import { isToolPart } from "../model/execution";
@@ -66,7 +65,7 @@ const TranscriptTail = ({
       >
         <span>{assistantErrorMessage(error.message)}</span>
         <Button
-          leadingIcon={remixIcon(RiRefreshLine)}
+          leadingIcon={RotateCwIcon}
           onClick={onRetry}
           size="compact"
           variant="ghost"

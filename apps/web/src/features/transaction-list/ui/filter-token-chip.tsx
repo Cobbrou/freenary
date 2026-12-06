@@ -1,5 +1,5 @@
 import { cn } from "@freenary/ui/lib/utils";
-import { RiCloseLine } from "@remixicon/react";
+import { XIcon } from "kubai-icons-react/line";
 
 interface FilterTokenChipProps {
   field: string;
@@ -44,7 +44,7 @@ export const FilterTokenChip = ({
         onClick={onRemove}
         type="button"
       >
-        <RiCloseLine aria-hidden="true" className="size-3.5" />
+        <XIcon aria-hidden="true" className="size-3.5" />
       </button>
     )}
   </span>

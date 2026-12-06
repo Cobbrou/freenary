@@ -2,11 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
 import type * as DropdownModule from "@freenary/ui/components/dropdown";
 import type * as MenuItemModule from "@freenary/ui/components/menu-item";
-import type * as RemixIcons from "@remixicon/react";
 import type * as TestingLibrary from "@testing-library/react/pure";
 import { JSDOM } from "jsdom";
-
-import type * as RemixIconModule from "@/shared/lib/remix-icon";
+import type * as LineIcons from "kubai-icons-react/line";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   pretendToBeVisual: true,
@@ -50,8 +48,7 @@ const originals = new Map(
 let testingLibrary: typeof TestingLibrary;
 let dropdownModule: typeof DropdownModule;
 let menuItemModule: typeof MenuItemModule;
-let remixIconsModule: typeof RemixIcons;
-let remixIconModule: typeof RemixIconModule;
+let lineIconsModule: typeof LineIcons;
 
 beforeAll(async () => {
   for (const [name, value] of Object.entries(BROWSER_GLOBALS)) {
@@ -61,8 +58,7 @@ beforeAll(async () => {
   testingLibrary = await import("@testing-library/react/pure");
   dropdownModule = await import("@freenary/ui/components/dropdown");
   menuItemModule = await import("@freenary/ui/components/menu-item");
-  remixIconsModule = await import("@remixicon/react");
-  remixIconModule = await import("@/shared/lib/remix-icon");
+  lineIconsModule = await import("kubai-icons-react/line");
 });
 
 afterAll(() => {
@@ -87,9 +83,7 @@ describe("update rows in the account menu", () => {
     } = dropdownModule;
 
     const { MenuItem } = menuItemModule;
-    const { RiExternalLinkLine } = remixIconsModule;
-    const { remixIcon } = remixIconModule;
-    const External = remixIcon(RiExternalLinkLine);
+    const { ExternalLinkIcon: External } = lineIconsModule;
 
     const view = render(
       <DropdownMenu defaultOpen>

@@ -1,10 +1,8 @@
-import { RiArrowRightUpLine } from "@remixicon/react";
+import { ArrowUpRightIcon } from "kubai-icons-react/line";
 import type { ReactNode } from "react";
 
-import { remixIcon } from "@/shared/lib/remix-icon";
-
 const EXTERNAL_ICON_SIZE = 14;
-const ExternalIcon = remixIcon(RiArrowRightUpLine);
+const ExternalIcon = ArrowUpRightIcon;
 
 interface GuideLinkProps {
   children: ReactNode;
