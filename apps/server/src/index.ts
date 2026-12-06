@@ -11,6 +11,7 @@ import {
 } from "@freenary/api/providers/mock/consent";
 import { appRouter } from "@freenary/api/routers/index";
 import { auth, requestSession } from "@freenary/auth";
+import { replaceForwardedForWithCaller } from "@freenary/env/caller-address";
 import { env } from "@freenary/env/server";
 import { readSetupState } from "@freenary/instance-config";
 import { onError } from "@orpc/server";
@@ -23,7 +24,6 @@ import { createAuthMiddleware } from "evlog/better-auth";
 import { evlog } from "evlog/elysia";
 import { createFsDrain } from "evlog/fs";
 
-import { replaceForwardedForWithCaller } from "./caller-address";
 import {
   copyResponseStatusOntoWideEvent,
   createCorsAndApiKeyPlugin,
@@ -86,11 +86,11 @@ const identifyUser = createAuthMiddleware(sessionResolvedOncePerRequest, {
 
 new Elysia()
   .onRequest(({ request, server }) => {
-    replaceForwardedForWithCaller(
-      request,
-      server?.requestIP(request)?.address,
-      env.TRUSTED_PROXIES ?? []
-    );
+    replaceForwardedForWithCaller(request.headers, {
+      peer: server?.requestIP(request)?.address,
+      trustInternalHops: true,
+      trustedProxies: env.TRUSTED_PROXIES ?? [],
+    });
   })
   .use(
     evlog({

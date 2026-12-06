@@ -40,9 +40,33 @@ export default defineConfig(
         ".windsurf/**",
         "packages/ui/**",
         "apps/web/src/paraglide/**",
+        "lint/plugins/**",
       ],
-      jsPlugins: ["@shadcn/lint", ...landmines.jsPlugins],
+      jsPlugins: [
+        "@shadcn/lint",
+        ...landmines.jsPlugins,
+        {
+          name: "caller-address",
+          specifier: "./lint/plugins/caller-address.mjs",
+        },
+      ],
       overrides: [
+        {
+          files: [
+            "packages/env/src/caller-address.ts",
+            "**/*.test.ts",
+            "**/*.test.tsx",
+          ],
+          rules: {
+            "caller-address/no-hand-read-forwarded-header": "off",
+          },
+        },
+        {
+          files: ["apps/fumadocs/src/app/api/chat-guard.ts"],
+          rules: {
+            "caller-address/no-hand-read-forwarded-header": "off",
+          },
+        },
         {
           files: ["apps/web/**"],
           rules: {
@@ -100,7 +124,10 @@ export default defineConfig(
         "react-perf",
         "jsx-a11y",
       ],
-      rules: landmines.rules,
+      rules: {
+        ...landmines.rules,
+        "caller-address/no-hand-read-forwarded-header": "error",
+      },
       settings: {
         "design-system": {
           primitives: "src/components",
