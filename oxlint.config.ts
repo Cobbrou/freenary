@@ -7,6 +7,7 @@ import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
 import tanstack from "ultracite/oxlint/tanstack";
 
+import calendarDayBaseline from "./lint/calendar-day-baseline.json" with { type: "json" };
 import designSystemBaseline from "./lint/design-system-baseline.json" with { type: "json" };
 
 export default defineConfig(
@@ -44,6 +45,7 @@ export default defineConfig(
       ],
       jsPlugins: [
         "@shadcn/lint",
+        "./lint/plugins/freenary.mjs",
         ...landmines.jsPlugins,
         {
           name: "caller-address",
@@ -51,6 +53,26 @@ export default defineConfig(
         },
       ],
       overrides: [
+        {
+          files: ["apps/web/src/**", "packages/api/src/**"],
+          rules: {
+            "freenary/no-local-calendar-math": [
+              "error",
+              { baseline: calendarDayBaseline },
+            ],
+          },
+        },
+        {
+          files: [
+            "**/*.test.ts",
+            "**/*.test.tsx",
+            "apps/web/src/shared/lib/calendar-day/**",
+            "packages/api/src/lib/budget-month.ts",
+          ],
+          rules: {
+            "freenary/no-local-calendar-math": "off",
+          },
+        },
         {
           files: [
             "packages/env/src/caller-address.ts",

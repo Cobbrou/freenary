@@ -39,6 +39,7 @@
     "docs:check": "bun scripts/docs-check.ts",
     "docs:generate": "bun scripts/docs-reference.ts",
     "env:sync": "bun scripts/env-sync.ts",
+    "lint:baseline:calendar-day": "bun scripts/calendar-day-baseline.ts",
     "env:check": "bun scripts/env-sync.ts --check",
     "fixtures:create": "bun packages/api/scripts/create-fixture.ts",
     "check:fsd": "turbo run lint:fsd",

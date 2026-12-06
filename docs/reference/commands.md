@@ -16,6 +16,7 @@ Run each from the repository root.
 | `bun run docs:check` | `bun scripts/docs-check.ts` |
 | `bun run docs:generate` | `bun scripts/docs-reference.ts` |
 | `bun run env:sync` | `bun scripts/env-sync.ts` |
+| `bun run lint:baseline:calendar-day` | `bun scripts/calendar-day-baseline.ts` |
 | `bun run env:check` | `bun scripts/env-sync.ts --check` |
 | `bun run fixtures:create` | `bun packages/api/scripts/create-fixture.ts` |
 | `bun run check:fsd` | `turbo run lint:fsd` |
