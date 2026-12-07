@@ -9,9 +9,9 @@ describe("rateLimitCutoff", () => {
   test("sits one retention period before now", () => {
     const now = new Date("2026-12-07T08:00:00.000Z");
 
-    expect(rateLimitCutoff(now)).toBe(
-      BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS)
-    );
+    expect(
+      rateLimitCutoff(now)
+    ).toBe(BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS));
   });
 });
 
