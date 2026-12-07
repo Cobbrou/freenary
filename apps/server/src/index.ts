@@ -1,3 +1,4 @@
+import { expiredAuthRowsPrune } from "@freenary/api/auth/expired-rows-prune";
 import { createDictionaryUpdates } from "@freenary/api/categorisation/dictionary-update";
 import { createContext } from "@freenary/api/context";
 import { exchangeRateRefresh } from "@freenary/api/fx/rates";
@@ -216,6 +217,7 @@ updateCheck.start();
 exchangeRateRefresh.start();
 
 createDictionaryUpdates(env.DICTIONARY_UPDATES).start();
+expiredAuthRowsPrune.start();
 
 if (
   process.env.NODE_ENV === "production" &&
