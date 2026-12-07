@@ -16,6 +16,5 @@ model Dashboard {
 
   @@index([userId, updatedAt])
 @@index([conversationId])
-
   @@map("dashboard")
 }
