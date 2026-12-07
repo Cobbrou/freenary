@@ -24,11 +24,6 @@ import {
 } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@freenary/ui/components/input-addons";
-import {
   Select,
   SelectContent,
   SelectGroup,
@@ -46,7 +41,7 @@ import { categoryLabel } from "@/entities/category";
 import type { SavingsGoal } from "@/entities/savings-goal";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
-import { currencyAffix } from "@/shared/lib/format-currency";
+import { AmountInput } from "@/shared/ui/amount-input";
 
 import { useGoalForm } from "../model/use-goal-form";
 
@@ -66,7 +61,6 @@ const GoalForm = ({ currency, edited, onOpenChange }: GoalFormProps) => {
     GOAL_ACCOUNT_TYPE_SET.has(account.type)
   );
 
-  const { align, symbol } = currencyAffix(currency);
   const { form, isBusy, remove } = useGoalForm({
     currency,
     edited,
@@ -115,18 +109,15 @@ const GoalForm = ({ currency, edited, onOpenChange }: GoalFormProps) => {
                 <FieldLabel htmlFor="goal-target">
                   {m.goals_field_target()}
                 </FieldLabel>
-                <InputGroup>
-                  <InputGroupAddon align={align}>{symbol}</InputGroupAddon>
-                  <InputGroupInput
-                    aria-invalid={field.state.meta.errors.length > 0}
-                    id="goal-target"
-                    inputMode="decimal"
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder="0"
-                    value={field.state.value}
-                  />
-                </InputGroup>
+                <AmountInput
+                  aria-invalid={field.state.meta.errors.length > 0}
+                  currency={currency}
+                  id="goal-target"
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder="0"
+                  value={field.state.value}
+                />
                 <FieldError errors={field.state.meta.errors} />
               </Field>
             )}

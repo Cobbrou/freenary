@@ -7,8 +7,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@freenary/ui/components/empty";
-import { RiAddLine, RiPencilLine, RiSafe2Line } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
+import { PencilIcon, PlusIcon, SafeIcon } from "kubai-icons-react/line";
 import { useState } from "react";
 
 import {
@@ -55,8 +55,7 @@ export const GoalsPage = () => {
           {m.nav_goals()}
         </h1>
         {goals.data.goals.length > 0 ? (
-          <Button onClick={openNew} size="compact">
-            <RiAddLine aria-hidden="true" />
+          <Button leadingIcon={PlusIcon} onClick={openNew} size="compact">
             {m.goals_new()}
           </Button>
         ) : null}
@@ -66,7 +65,7 @@ export const GoalsPage = () => {
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <RiSafe2Line />
+              <SafeIcon />
             </EmptyMedia>
             <EmptyTitle>{m.goals_empty_title()}</EmptyTitle>
             <EmptyDescription>{m.goals_empty_description()}</EmptyDescription>
@@ -85,7 +84,7 @@ export const GoalsPage = () => {
                   size="icon-compact"
                   variant="ghost"
                 >
-                  <RiPencilLine />
+                  <PencilIcon />
                   <span className="sr-only">
                     {m.goals_edit({ name: goal.name })}
                   </span>
