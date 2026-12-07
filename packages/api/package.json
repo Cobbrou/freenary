@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./assistant/handler": "./src/assistant/handler.ts",
+    "./auth/expired-rows-prune": "./src/auth/expired-rows-prune.ts",
     "./assistant/prompt": "./src/assistant/prompt.ts",
     "./assistant/subscription/providers": "./src/assistant/subscription/providers.ts",
     "./assistant/tools": "./src/assistant/tools.ts",

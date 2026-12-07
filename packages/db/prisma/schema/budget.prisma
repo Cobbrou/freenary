@@ -29,7 +29,6 @@ model BankConnection {
   accounts          BankAccount[]
 
   @@unique([userId, provider, providerSessionId])
-  @@index([userId])
   @@map("bank_connection")
 }
 
@@ -99,7 +98,6 @@ model BankAccount {
   savingsGoals       SavingsGoalAccount[]
 
   @@unique([connectionId, providerAccountId])
-  @@index([connectionId])
   @@map("bank_account")
 }
 
@@ -184,7 +182,6 @@ model Holding {
   updatedAt           DateTime    @updatedAt
 
   @@unique([accountId, providerHoldingId])
-  @@index([accountId])
   @@map("holding")
 }
 
@@ -304,7 +301,6 @@ model MerchantOverride {
   updatedAt   DateTime @updatedAt
 
   @@unique([userId, merchantKey])
-  @@index([userId])
   @@map("merchant_override")
 }
 
@@ -335,7 +331,6 @@ model ExcludedMerchant {
   createdAt    DateTime @default(now())
 
   @@unique([userId, merchantKey])
-  @@index([userId])
   @@map("excluded_merchant")
 }
 
@@ -358,7 +353,6 @@ model OwnCounterparty {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, kind, key])
-  @@index([userId])
   @@map("own_counterparty")
 }
 
