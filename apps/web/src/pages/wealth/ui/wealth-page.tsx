@@ -9,9 +9,9 @@ import {
 } from "@freenary/ui/components/empty";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import type { InferRouterOutputs } from "@orpc/server";
-import { RiStockLine } from "@remixicon/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { ChartCandlestickIcon } from "kubai-icons-react/line";
 
 import { accountName } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
@@ -97,7 +97,7 @@ const NoHoldings = () => (
   <Empty>
     <EmptyHeader>
       <EmptyMedia variant="icon">
-        <RiStockLine />
+        <ChartCandlestickIcon />
       </EmptyMedia>
       <EmptyTitle>{m.wealth_holdings_empty_title()}</EmptyTitle>
       <EmptyDescription>{m.wealth_holdings_empty_body()}</EmptyDescription>

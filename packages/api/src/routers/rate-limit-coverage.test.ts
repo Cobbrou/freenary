@@ -127,6 +127,7 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
   "portfolio.getBalanceHistory":
     "reads the caller's accounts and transactions, bounded by the input month count",
   "portfolio.getOverview": "reads the caller's own accounts and holdings",
+  "portfolio.listHoldings": "reads the caller's own holdings",
   "portfolio.renameAccount": "renames one account the caller owns",
   "settings.createCustomCategory":
     "inserts one custom category the caller owns",
