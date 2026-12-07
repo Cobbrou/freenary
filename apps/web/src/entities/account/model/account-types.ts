@@ -30,6 +30,9 @@ export const ACCOUNT_TYPE_LABELS = {
   UNKNOWN: m.home_account_type_unknown,
 } satisfies Record<AccountType, () => string>;
 
+export const institutionLabel = (account: PortfolioAccount): string =>
+  account.isManual ? m.manual_account_institution() : account.institutionName;
+
 export const accountName = (account: PortfolioAccount): string =>
   account.name ?? ACCOUNT_TYPE_LABELS[account.type]();
 

@@ -46,6 +46,7 @@ const OVERVIEW = {
       exclusionReason: null,
       id: "acc_1",
       institutionName: "Mock Bank",
+      isManual: false,
       name: "Current account",
       type: "CHECKING" as const,
     },
