@@ -217,6 +217,7 @@ updateCheck.start();
 exchangeRateRefresh.start();
 
 createDictionaryUpdates(env.DICTIONARY_UPDATES).start();
+
 expiredAuthRowsPrune.start();
 
 if (
