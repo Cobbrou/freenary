@@ -19,7 +19,10 @@ export const authClient = createAuthClient({
     passkeyClient(),
     apiKeyClient(),
     inferAdditionalFields({
-      user: { lastName: { required: false, type: "string" } },
+      user: {
+        lastName: { required: false, type: "string" },
+        taxCountries: { input: false, required: false, type: "string[]" },
+      },
     }),
   ],
 });

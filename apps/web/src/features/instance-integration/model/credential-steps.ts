@@ -32,6 +32,7 @@ const SEQUENCES: Readonly<Record<string, readonly CredentialStep[]>> = {
     REDIRECT_STEP,
     fieldStep("POWENS_CLIENT_ID"),
     fieldStep("POWENS_CLIENT_SECRET"),
+    fieldStep("POWENS_CONFIG_TOKEN"),
   ],
 };
 

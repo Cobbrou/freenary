@@ -12,7 +12,8 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { SearchInput } from "@/shared/ui/search-input";
 
-import { buildBankRows } from "../model/bank-rows";
+import { bankSectionsOf, buildBankRows } from "../model/bank-rows";
+import type { BankRow } from "../model/bank-rows";
 import { useBankConnections } from "../model/use-bank-connections";
 import type {
   BankConnectionReturnTo,
@@ -25,6 +26,7 @@ interface BankConnectionPanelProps {
   isBanksError: boolean;
   isBanksPending: boolean;
   returnTo: BankConnectionReturnTo;
+  taxCountries: readonly string[];
 }
 
 export const BankConnectionPanel = ({
@@ -32,6 +34,7 @@ export const BankConnectionPanel = ({
   isBanksError,
   isBanksPending,
   returnTo,
+  taxCountries,
 }: BankConnectionPanelProps) => {
   const [search, setSearch] = useState("");
   const locale = getLocale();
@@ -44,8 +47,6 @@ export const BankConnectionPanel = ({
     isConnectionsMissing,
     isConnectionsPending,
     reconnect,
-    resync,
-    resyncingId,
   } = useBankConnections({ returnTo });
 
   const rows = useMemo(
@@ -53,19 +54,30 @@ export const BankConnectionPanel = ({
     [banks, connections, locale]
   );
 
-  const matchingRows = useMemo(() => {
-    if (!search.trim()) {
-      return rows;
+  const sections = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const matching = query
+      ? rows.filter(
+          (row) =>
+            row.name.toLowerCase().includes(query) ||
+            row.institution?.bic?.toLowerCase().includes(query)
+        )
+      : rows;
+
+    return bankSectionsOf(matching, taxCountries, locale);
+  }, [locale, rows, search, taxCountries]);
+
+  const connectRow = (row: BankRow) => {
+    if (row.connection) {
+      void reconnect(row.connection);
+
+      return;
     }
 
-    const query = search.toLowerCase();
-
-    return rows.filter(
-      (row) =>
-        row.name.toLowerCase().includes(query) ||
-        row.institution?.bic?.toLowerCase().includes(query)
-    );
-  }, [rows, search]);
+    if (row.institution) {
+      void connect(row.institution);
+    }
+  };
 
   if (isConnectionsMissing) {
     return (
@@ -83,8 +95,6 @@ export const BankConnectionPanel = ({
     );
   }
 
-  const hasNoInstitutionsAtAll = banks.length === 0;
-
   return (
     <div className="flex flex-col gap-2.5">
       <SearchInput
@@ -96,20 +106,11 @@ export const BankConnectionPanel = ({
         connecting={connecting}
         disconnectingId={disconnectingId}
         hasSearch={search.length > 0}
-        isError={isBanksError && hasNoInstitutionsAtAll}
+        isError={isBanksError && banks.length === 0}
         isPending={isBanksPending || isConnectionsPending}
-        onConnect={(row) => {
-          if (row.institution) {
-            void connect(row.institution);
-          }
-        }}
+        onConnect={connectRow}
         onDisconnect={disconnect}
-        onReconnect={(connection) => {
-          void reconnect(connection);
-        }}
-        onSync={resync}
-        rows={matchingRows}
-        syncingId={resyncingId}
+        sections={sections}
       />
     </div>
   );

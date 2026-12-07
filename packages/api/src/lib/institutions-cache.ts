@@ -17,9 +17,10 @@ interface InstitutionsLoaderOptions {
 
 type InstitutionsSource = Pick<BankingProvider, "id" | "listInstitutions">;
 
-export type InstitutionsLoader = (
-  provider: InstitutionsSource
-) => Promise<ProviderInstitution[]>;
+export interface InstitutionsLoader {
+  forget: (providerId: string) => void;
+  load: (provider: InstitutionsSource) => Promise<ProviderInstitution[]>;
+}
 
 export const institutionsLoaderWith = ({
   now = Date.now,
@@ -27,7 +28,7 @@ export const institutionsLoaderWith = ({
 }: InstitutionsLoaderOptions = {}): InstitutionsLoader => {
   const cache = new Map<string, CachedInstitutions>();
 
-  return async (provider) => {
+  const load = async (provider: InstitutionsSource) => {
     const cached = cache.get(provider.id);
 
     if (cached && cached.expiresAt > now()) {
@@ -56,4 +57,13 @@ export const institutionsLoaderWith = ({
 
     return institutions;
   };
+
+  return {
+    forget: (providerId) => {
+      cache.delete(providerId);
+    },
+    load,
+  };
 };
+
+export const institutions = institutionsLoaderWith();

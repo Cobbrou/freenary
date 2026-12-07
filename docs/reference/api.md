@@ -78,6 +78,13 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `bankConnection.reconnect` | `POST /api-reference/bankConnection/reconnect` | Signed in | `connectionId` string, required; `locale` string; `returnTo` `"onboarding"` or `"settings"`, required |
 | `bankConnection.startConnection` | `POST /api-reference/bankConnection/startConnection` | Signed in | `bankCountry` string, required; `institutionId` string, required; `locale` string; `returnTo` `"onboarding"` or `"settings"`, required; `state` string |
 
+## bankInstitutions
+
+| Procedure | HTTP route | Access | Input fields |
+| --- | --- | --- | --- |
+| `bankInstitutions.list` | `POST /api-reference/bankInstitutions/list` | Operator | none |
+| `bankInstitutions.setActive` | `POST /api-reference/bankInstitutions/setActive` | Operator | `active` boolean, required; `institutionId` string, required |
+
 ## budget
 
 | Procedure | HTTP route | Access | Input fields |

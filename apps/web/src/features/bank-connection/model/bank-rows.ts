@@ -143,3 +143,89 @@ export const buildBankRows = (
 
   return [...connectedRows, ...unconnectedRows];
 };
+
+export const SECTION_ROWS_LIMIT = 100;
+
+export type BankSectionKind = "all" | "connected" | "other" | "residency";
+
+export interface BankPickerItem {
+  description: string | null;
+  row: BankRow;
+}
+
+export interface BankSection {
+  items: BankPickerItem[];
+  kind: BankSectionKind;
+  total: number;
+}
+
+const pickerDescriptionOf = (
+  row: BankRow,
+  showsCountry: boolean,
+  locale: Locale
+): string | null => {
+  if (row.connection) {
+    return row.connection.status === "ACTIVE"
+      ? m.bank_row_connected({}, { locale })
+      : m.bank_row_paused({}, { locale });
+  }
+
+  return showsCountry && row.institution
+    ? countryName(row.institution.country, locale)
+    : null;
+};
+
+const sectionOf = (
+  kind: BankSectionKind,
+  rows: BankRow[],
+  showsCountry: boolean,
+  locale: Locale
+): BankSection => ({
+  items: rows.slice(0, SECTION_ROWS_LIMIT).map((row) => ({
+    description: pickerDescriptionOf(row, showsCountry, locale),
+    row,
+  })),
+  kind,
+  total: rows.length,
+});
+
+export const bankSectionsOf = (
+  rows: BankRow[],
+  taxCountries: readonly string[],
+  locale: Locale
+): BankSection[] => {
+  const connected = rows.filter((row) => row.connection !== null);
+  const available = rows.filter((row) => row.connection === null);
+  const spansCountries =
+    new Set(
+      available.flatMap((row) =>
+        row.institution ? [row.institution.country] : []
+      )
+    ).size > 1;
+
+  const residency = new Set(taxCountries);
+  const isResidencyRow = (row: BankRow): boolean =>
+    row.institution !== null && residency.has(row.institution.country);
+
+  const sections =
+    taxCountries.length === 0
+      ? [sectionOf("all", available, spansCountries, locale)]
+      : [
+          sectionOf(
+            "residency",
+            available.filter(isResidencyRow),
+            taxCountries.length > 1,
+            locale
+          ),
+          sectionOf(
+            "other",
+            available.filter((row) => !isResidencyRow(row)),
+            true,
+            locale
+          ),
+        ];
+
+  return [sectionOf("connected", connected, false, locale), ...sections].filter(
+    (section) => section.total > 0
+  );
+};

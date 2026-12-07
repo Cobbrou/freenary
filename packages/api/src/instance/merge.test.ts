@@ -228,10 +228,22 @@ describe("environment ownership", () => {
       "BANKING_PROVIDER",
       "POWENS_DOMAIN",
       "POWENS_CLIENT_ID",
-      "POWENS_CLIENT_SECRET"
+      "POWENS_CLIENT_SECRET",
+      "POWENS_CONFIG_TOKEN"
     );
 
     expect(isWhollyOwnedByEnvironment(banking, powens, owned)).toBe(true);
+  });
+
+  test("leaves an optional field the environment does not set to the screen", () => {
+    const owned = ownedKeys(
+      "BANKING_PROVIDER",
+      "POWENS_DOMAIN",
+      "POWENS_CLIENT_ID",
+      "POWENS_CLIENT_SECRET"
+    );
+
+    expect(isWhollyOwnedByEnvironment(banking, powens, owned)).toBe(false);
   });
 
   test("sees a variant with one field left to the screen", () => {

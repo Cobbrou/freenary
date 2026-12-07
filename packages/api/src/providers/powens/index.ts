@@ -1,3 +1,4 @@
+import { settings } from "@freenary/instance-config";
 import { Data, Effect, Match, Result } from "effect";
 
 import { BankInstitutionsUnavailable } from "../types";
@@ -10,7 +11,7 @@ import type {
   ProviderUserSession,
   StartConnectionRequest,
 } from "../types";
-import type { PowensConnector } from "./client";
+import { catalogueEntriesOf, powensCatalogue } from "./catalogue";
 import {
   PowensAccountOwnershipsSchema,
   PowensAccountsSchema,
@@ -73,11 +74,6 @@ const STATES_ONLY_THE_ACCOUNT_HOLDER_CAN_CLEAR = {
   wrongpass: true,
 } satisfies Record<string, true>;
 
-const BANK_DATA_PRODUCTS = { bank: true, wealth: true } satisfies Record<
-  string,
-  true
->;
-
 const requireUser = (
   user: ProviderUserSession | null
 ): Effect.Effect<ProviderUserSession, PowensConnectionUnusable> =>
@@ -113,12 +109,6 @@ const getEveryAccount = (
     PowensAccountsSchema,
     `${connectionPath(providerSessionId)}/accounts?all`,
     { token: user.accessToken }
-  );
-
-const offersBankData = (connector: PowensConnector): boolean =>
-  !(connector.hidden || connector.restricted) &&
-  (connector.products ?? []).some((product) =>
-    Object.hasOwn(BANK_DATA_PRODUCTS, product)
   );
 
 const closeConnection = Effect.fn("powens.closeConnection")(
@@ -270,24 +260,22 @@ const fetchTransactions = Effect.fn("powens.fetchTransactions")(
 
 const listInstitutions = Effect.fn("powens.listInstitutions")(
   function* listInstitutions() {
+    const token = settings.POWENS_CONFIG_TOKEN;
     const listed = yield* Effect.mapError(
       powensJson(
         "connectors",
         PowensConnectorsSchema,
-        "/connectors?expand=countries"
+        "/connectors?expand=countries",
+        { token }
       ),
       (cause) => new BankInstitutionsUnavailable({ cause })
     );
 
-    return (listed.connectors ?? []).flatMap((connector) =>
-      offersBankData(connector)
-        ? (connector.countries ?? []).slice(0, 1).map(({ id }) => ({
-            country: id.toUpperCase(),
-            id: connector.uuid,
-            name: connector.name ?? connector.uuid,
-          }))
-        : []
-    );
+    return (listed.connectors ?? [])
+      .flatMap(catalogueEntriesOf)
+      .filter(
+        (entry) => entry.country !== "" && (entry.active || token !== undefined)
+      );
   }
 );
 
@@ -324,6 +312,7 @@ const startConnection = Effect.fn("powens.startConnection")(
 
 export const powensProvider: BankingProvider = {
   callbackPath: "/callback/powens",
+  catalogue: powensCatalogue,
   closeConnection: (request) => Effect.runPromise(closeConnection(request)),
   completeConnection: (request) =>
     Effect.runPromise(completeConnection(request)),

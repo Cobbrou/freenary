@@ -1,6 +1,7 @@
 import { env } from "@freenary/env/server";
 import { Data, Effect, Option } from "effect";
 
+import type { InstitutionCatalogue } from "../institution-catalogue";
 import type {
   BankingProvider,
   CompleteConnectionRequest,
@@ -110,8 +111,39 @@ const startConnection = (request: StartConnectionRequest) => {
   return Promise.resolve({ url: consent.toString() });
 };
 
+const everyInstitution = () => [
+  ...MOCK_INSTITUTIONS.map((institution) => ({
+    ...institution,
+    country: MOCK_INSTITUTION_COUNTRY,
+  })),
+  ...fixtureInstitutions(),
+];
+
+const deactivatedInstitutionIds = new Set<string>();
+
+const catalogue: InstitutionCatalogue = {
+  list: () =>
+    Effect.sync(() =>
+      everyInstitution().map(({ country, id, name }) => ({
+        active: !deactivatedInstitutionIds.has(id),
+        country,
+        id,
+        name,
+      }))
+    ),
+  setActive: (institutionId, active) =>
+    Effect.sync(() => {
+      if (active) {
+        deactivatedInstitutionIds.delete(institutionId);
+      } else {
+        deactivatedInstitutionIds.add(institutionId);
+      }
+    }),
+};
+
 export const mockProvider: BankingProvider = {
   callbackPath: MOCK_CALLBACK_PATH,
+  catalogue,
   closeConnection: () => Promise.resolve(),
   completeConnection: (request) =>
     Effect.runPromise(completeConnection(request)),
@@ -169,13 +201,12 @@ export const mockProvider: BankingProvider = {
   id: "mock",
   isConfigured: () => true,
   listInstitutions: () =>
-    Effect.sync(() => [
-      ...MOCK_INSTITUTIONS.map((institution) => ({
+    Effect.sync(() =>
+      everyInstitution().map((institution) => ({
         ...institution,
-        country: MOCK_INSTITUTION_COUNTRY,
-      })),
-      ...fixtureInstitutions(),
-    ]),
+        active: !deactivatedInstitutionIds.has(institution.id),
+      }))
+    ),
   needsReconnect: () => false,
   startConnection,
 };

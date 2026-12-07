@@ -12,8 +12,12 @@ import { useQuery } from "@tanstack/react-query";
 import { BankConnectionPanel } from "@/features/bank-connection";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
+import { authClient } from "@/shared/auth";
+
+const NO_COUNTRIES: readonly string[] = [];
 
 export const ConnectBankDialog = () => {
+  const { data: session } = authClient.useSession();
   const banksQuery = useQuery(
     orpc.bankConnection.listInstitutions.queryOptions()
   );
@@ -39,6 +43,7 @@ export const ConnectBankDialog = () => {
           isBanksError={banksQuery.isError}
           isBanksPending={banksQuery.isPending}
           returnTo="settings"
+          taxCountries={session?.user.taxCountries ?? NO_COUNTRIES}
         />
       </DialogContent>
     </Dialog>

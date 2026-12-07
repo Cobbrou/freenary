@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { LOCALE } from "../assistant/turn";
 import { protectedProcedure } from "../index";
+import { activateInstitutionWith } from "../lib/activate-institution";
 import type {
   BankConnectionReturnTarget,
   BankConnectionState,
@@ -28,7 +29,7 @@ import {
 import { startAccountSync } from "../lib/bank-sync";
 import { isoAlpha2CountryCode } from "../lib/country-code";
 import { exchangeOnceWith } from "../lib/exchange-once";
-import { institutionsLoaderWith } from "../lib/institutions-cache";
+import { institutions } from "../lib/institutions-cache";
 import {
   rematchReleasedTransfers,
   releasePairedTransfers,
@@ -187,7 +188,7 @@ const startFirstSync = (
     )
   );
 
-const loadInstitutions = institutionsLoaderWith();
+const activateInstitution = activateInstitutionWith(institutions.forget);
 
 interface ConsentRequest {
   readonly connection?: { readonly id: string; readonly sessionId: string };
@@ -288,7 +289,7 @@ const opening = async (
   userId: string
 ): Promise<ConsentOutcome> => {
   const institution = findInstitution(
-    await loadInstitutions(provider),
+    await institutions.load(provider),
     chosen.id,
     chosen.country
   );
@@ -572,7 +573,7 @@ export const bankConnectionRouter = {
   }),
 
   listInstitutions: protectedProcedure.handler(async () => {
-    const institutions = await loadInstitutions(getDefaultProvider());
+    const listed = await institutions.load(getDefaultProvider());
     const seen = new Set<string>();
     const banks: {
       bic: string | null;
@@ -582,7 +583,7 @@ export const bankConnectionRouter = {
       name: string;
     }[] = [];
 
-    for (const inst of institutions) {
+    for (const inst of listed) {
       const key = `${inst.country}:${inst.id}`;
 
       if (!seen.has(key)) {
@@ -648,10 +649,10 @@ export const bankConnectionRouter = {
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
       const provider = getDefaultProvider();
-      const institutions = await loadInstitutions(provider);
+      const listed = await institutions.load(provider);
 
       const institution = findInstitution(
-        institutions,
+        listed,
         input.institutionId,
         input.bankCountry
       );
@@ -661,6 +662,8 @@ export const bankConnectionRouter = {
           message: "Unknown bank institution",
         });
       }
+
+      await activateInstitution(provider, institution);
 
       return await startConsent({
         institution,

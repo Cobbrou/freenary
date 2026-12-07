@@ -51,6 +51,10 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
     "TODO(rate-limit): starts a consent session against the external bank provider with no per-user limit",
   "bankConnection.startConnection":
     "TODO(rate-limit): starts a consent session against the external bank provider with no per-user limit",
+  "bankInstitutions.list":
+    "TODO(rate-limit): operator only; reads the bank catalogue from the external bank provider with no limit",
+  "bankInstitutions.setActive":
+    "TODO(rate-limit): operator only; activates or deactivates one bank at the external bank provider with no limit",
   "budget.deleteSavedFilter": "deletes one saved filter the caller owns",
   "budget.excludeAccount":
     "toggles one owned account's exclusion; the follow-on transfer rematch is coalesced by a per-user sync claim",

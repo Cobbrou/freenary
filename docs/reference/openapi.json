@@ -808,6 +808,70 @@
         }
       }
     },
+    "/bankInstitutions/list": {
+      "post": {
+        "operationId": "bankInstitutions.list",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bankInstitutions/setActive": {
+      "post": {
+        "operationId": "bankInstitutions.setActive",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "institutionId": {
+                    "type": "string",
+                    "maxLength": 128
+                  }
+                },
+                "required": ["active", "institutionId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/budget/getCategorySuggestionStatus": {
       "post": {
         "operationId": "budget.getCategorySuggestionStatus",

@@ -4,6 +4,7 @@ import { publicProcedure } from "../index";
 import { assistantRouter } from "./assistant";
 import { authRouter } from "./auth";
 import { bankConnectionRouter } from "./bank-connection";
+import { bankInstitutionsRouter } from "./bank-institutions";
 import { budgetRouter } from "./budget";
 import { dashboardsRouter } from "./dashboards";
 import { dataExportRouter } from "./data-export";
@@ -18,6 +19,7 @@ export const appRouter = {
   assistant: assistantRouter,
   auth: authRouter,
   bankConnection: bankConnectionRouter,
+  bankInstitutions: bankInstitutionsRouter,
   budget: budgetRouter,
   dashboards: dashboardsRouter,
   dataExport: dataExportRouter,
