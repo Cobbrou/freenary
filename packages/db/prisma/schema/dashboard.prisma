@@ -15,5 +15,7 @@ model Dashboard {
   updatedAt      DateTime      @updatedAt
 
   @@index([userId, updatedAt])
+@@index([conversationId])
+
   @@map("dashboard")
 }
