@@ -17,7 +17,7 @@ class PruneAuthRowsFailed extends Data.TaggedError("PruneAuthRowsFailed")<{
   readonly cause: unknown;
 }> {}
 
-export const pruneExpiredAuthRows = Effect.gen(function* pruneExpiredAuthRows() {
+export const pruneExpiredAuthRows = Effect.gen(function* pruneAuthRows() {
   const now = new Date();
   const cutoff = rateLimitCutoff(now);
 
