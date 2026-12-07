@@ -69,6 +69,7 @@ model Session {
 
   @@unique([token])
   @@index([userId])
+@@index([expiresAt])
   @@map("session")
 }
 
@@ -102,6 +103,7 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+@@index([expiresAt])
   @@map("verification")
 }
 
@@ -131,6 +133,7 @@ model RateLimit {
   lastRequest BigInt
 
   @@unique([key])
+@@index([lastRequest])
   @@map("rate_limit")
 }
 
