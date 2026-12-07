@@ -8,10 +8,8 @@ export const PRUNE_INTERVAL = "24 hours";
 export const rateLimitCutoff = (now: Date): bigint =>
   BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS);
 
-export const isStaleRateLimitRow = (
-  lastRequest: bigint,
-  now: Date
-): boolean => lastRequest < rateLimitCutoff(now);
+export const isStaleRateLimitRow = (lastRequest: bigint, now: Date): boolean =>
+  lastRequest < rateLimitCutoff(now);
 
 class PruneAuthRowsFailed extends Data.TaggedError("PruneAuthRowsFailed")<{
   readonly cause: unknown;
