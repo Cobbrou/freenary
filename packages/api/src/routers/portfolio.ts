@@ -138,6 +138,45 @@ export const portfolioRouter = {
     };
   }),
 
+  listHoldings: protectedProcedure.handler(async ({ context }) => {
+    const userId = context.session.user.id;
+    const now = new Date();
+    const [holdings, converter] = await Promise.all([
+      prisma.holding.findMany({
+        orderBy: [{ valuationMinor: "desc" }, { id: "asc" }],
+        select: {
+          accountId: true,
+          code: true,
+          currency: true,
+          id: true,
+          label: true,
+          quantity: true,
+          unitCost: true,
+          unrealisedGainMinor: true,
+          valuationMinor: true,
+          valuedAt: true,
+        },
+        where: { account: countedAccountsOf(userId) },
+      }),
+      userConverter(userId, now, now),
+    ]);
+
+    return {
+      currency: converter.currency,
+      holdings: holdings.map((holding) => ({
+        ...holding,
+        convertedValuationMinor: converter.convert(
+          holding.valuationMinor,
+          holding.currency,
+          now
+        ),
+        quantity: holding.quantity.toString(),
+        unitCost: holding.unitCost?.toString() ?? null,
+      })),
+      ratesAsOf: converter.ratesAsOf?.toISOString() ?? null,
+    };
+  }),
+
   renameAccount: protectedProcedure
     .input(
       z.object({

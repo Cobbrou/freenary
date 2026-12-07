@@ -1,6 +1,7 @@
 import { linkOptions } from "@tanstack/react-router";
 import type { LinkOptions } from "@tanstack/react-router";
 import {
+  ChartPie,
   Home,
   MessagesSparkle,
   Receipt,
@@ -52,6 +53,13 @@ export const MAIN_NAV_ITEMS = [
     label: m.nav_budget_recurring,
     routeId: "/_auth/budget/recurring",
     to: "/budget/recurring",
+  },
+  {
+    color: CHART_COLOR_VARS.purple,
+    icon: ChartPie,
+    label: m.nav_wealth,
+    routeId: "/_auth/wealth",
+    to: "/wealth",
   },
 ] as const satisfies readonly NavItem[];
 
