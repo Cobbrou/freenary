@@ -1,8 +1,13 @@
 import type { AppRouter } from "@freenary/api/routers/index";
 import type { InferRouterOutputs } from "@orpc/server";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { m } from "@/paraglide/messages.js";
 import { client, orpc } from "@/shared/api";
@@ -15,19 +20,25 @@ interface SetActiveInput {
   bank: CatalogueBank;
 }
 
-const listOptions = (enabled: boolean) =>
-  orpc.bankInstitutions.list.queryOptions({ enabled });
+const LIST_OPTIONS = orpc.bankInstitutions.list.queryOptions();
 
-export const useBankCatalogue = (enabled: boolean) => {
+const SET_ACTIVE_KEY = orpc.bankInstitutions.setActive.mutationKey();
+
+const pendingBankSchema = z.object({ bank: z.object({ id: z.string() }) });
+
+export const useBankCatalogue = () => {
   const queryClient = useQueryClient();
-  const list = useQuery(listOptions(enabled));
-  const [pendingIds, setPendingIds] = useState<ReadonlySet<string>>(
-    () => new Set()
-  );
+  const list = useQuery(LIST_OPTIONS);
+  const pendingIds = useMutationState({
+    filters: { mutationKey: SET_ACTIVE_KEY, status: "pending" },
+    select: ({ state: { variables } }) =>
+      pendingBankSchema.safeParse(variables).data?.bank.id,
+  });
 
   const setActive = useMutation({
     mutationFn: ({ active, bank }: SetActiveInput) =>
       client.bankInstitutions.setActive({ active, institutionId: bank.id }),
+    mutationKey: SET_ACTIVE_KEY,
     onError: (_error, { active, bank }) => {
       toast.error(
         active
@@ -35,16 +46,8 @@ export const useBankCatalogue = (enabled: boolean) => {
           : m.bank_catalogue_deactivate_error({ bank: bank.name })
       );
     },
-    onMutate: ({ bank }) => {
-      setPendingIds((held) => new Set([...held, bank.id]));
-    },
-    onSettled: (_answer, _error, { bank }) => {
-      setPendingIds(
-        (held) => new Set([...held].filter((id) => id !== bank.id))
-      );
-    },
     onSuccess: async ({ active, institutionId }) => {
-      queryClient.setQueryData(listOptions(enabled).queryKey, (held) =>
+      queryClient.setQueryData(LIST_OPTIONS.queryKey, (held) =>
         held === undefined
           ? held
           : {
@@ -63,7 +66,7 @@ export const useBankCatalogue = (enabled: boolean) => {
 
   return {
     list,
-    pendingIds,
+    pendingIds: new Set(pendingIds),
     setActive: (bank: CatalogueBank, active: boolean) =>
       setActive.mutate({ active, bank }),
   };

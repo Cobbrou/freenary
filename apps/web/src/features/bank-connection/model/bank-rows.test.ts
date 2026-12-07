@@ -99,7 +99,7 @@ describe("buildBankRows", () => {
     expect(rows.map((row) => row.name)).toEqual(["Legacy", "alpha"]);
   });
 
-  test("the description is the BIC until the bank is connected", () => {
+  test("the description sums up a connected bank's accounts", () => {
     const rows = buildBankRows(
       [institution("alpha"), institution("beta")],
       [
@@ -111,7 +111,6 @@ describe("buildBankRows", () => {
     );
 
     expect(rows[0]?.description).toBe("2 accounts · Not synced yet");
-    expect(rows[1]?.description).toBe("ALPHAXXX");
   });
 
   test("the description counts the accounts the bank no longer shares apart", () => {
@@ -225,17 +224,6 @@ describe("buildBankRows", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]?.connection?.id).toBe("n26");
     expect(rows[1]?.institution?.country).toBe("DE");
-  });
-
-  test("a list spanning countries names the one each bank links", () => {
-    const rows = buildBankRows(
-      [institution("alpha"), institution("beta", { bic: null, country: "DE" })],
-      [],
-      "en"
-    );
-
-    expect(rows[0]?.description).toBe("France · ALPHAXXX");
-    expect(rows[1]?.description).toBe("Germany");
   });
 });
 

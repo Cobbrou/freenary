@@ -111,21 +111,25 @@ const startConnection = (request: StartConnectionRequest) => {
   return Promise.resolve({ url: consent.toString() });
 };
 
-const everyInstitution = () => [
-  ...MOCK_INSTITUTIONS.map((institution) => ({
-    ...institution,
-    country: MOCK_INSTITUTION_COUNTRY,
-  })),
-  ...fixtureInstitutions(),
-];
-
 const deactivatedInstitutionIds = new Set<string>();
+
+const everyInstitution = () =>
+  [
+    ...MOCK_INSTITUTIONS.map((institution) => ({
+      ...institution,
+      country: MOCK_INSTITUTION_COUNTRY,
+    })),
+    ...fixtureInstitutions(),
+  ].map((institution) => ({
+    ...institution,
+    active: !deactivatedInstitutionIds.has(institution.id),
+  }));
 
 const catalogue: InstitutionCatalogue = {
   list: () =>
     Effect.sync(() =>
-      everyInstitution().map(({ country, id, name }) => ({
-        active: !deactivatedInstitutionIds.has(id),
+      everyInstitution().map(({ active, country, id, name }) => ({
+        active,
         country,
         id,
         name,
@@ -200,13 +204,7 @@ export const mockProvider: BankingProvider = {
   },
   id: "mock",
   isConfigured: () => true,
-  listInstitutions: () =>
-    Effect.sync(() =>
-      everyInstitution().map((institution) => ({
-        ...institution,
-        active: !deactivatedInstitutionIds.has(institution.id),
-      }))
-    ),
+  listInstitutions: () => Effect.sync(everyInstitution),
   needsReconnect: () => false,
   startConnection,
 };

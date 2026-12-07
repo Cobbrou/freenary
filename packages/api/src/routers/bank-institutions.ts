@@ -6,7 +6,6 @@ import { isOperator, operatorProcedureWith } from "../index";
 import { institutions } from "../lib/institutions-cache";
 import type {
   CatalogueInstitution,
-  InstitutionCatalogue,
   InstitutionCatalogueFailed,
 } from "../providers/institution-catalogue";
 import { getDefaultProvider } from "../providers/registry";
@@ -50,18 +49,9 @@ export const bankInstitutionsRouterWith = ({
 }: BankInstitutionsSource) => {
   const operatorProcedure = operatorProcedureWith(isOperatorAccount);
 
-  const catalogueOf = (): {
-    catalogue: InstitutionCatalogue | undefined;
-    providerId: string;
-  } => {
-    const current = provider();
-
-    return { catalogue: current.catalogue, providerId: current.id };
-  };
-
   return {
     list: operatorProcedure.handler(async () => {
-      const { catalogue } = catalogueOf();
+      const { catalogue } = provider();
 
       if (!catalogue) {
         return { banks: NO_BANKS, status: "unsupported" as const };
@@ -94,7 +84,7 @@ export const bankInstitutionsRouterWith = ({
         z.object({ active: z.boolean(), institutionId: z.string().max(128) })
       )
       .handler(async ({ input }) => {
-        const { catalogue, providerId } = catalogueOf();
+        const { catalogue, id: providerId } = provider();
 
         if (!catalogue) {
           throw new ORPCError("NOT_IMPLEMENTED", {

@@ -38,7 +38,8 @@ export const BankCard = ({
   const rowRef = useRef<HTMLLIElement>(null);
   useRegisterFluidHoverItem(registerHoverItem, hoverIndex, rowRef);
 
-  const isConnected = row.connection?.status === "ACTIVE";
+  const activeConnection =
+    row.connection?.status === "ACTIVE" ? row.connection : null;
 
   return (
     <Item
@@ -62,7 +63,14 @@ export const BankCard = ({
         ) : null}
       </ItemContent>
       <ItemActions>
-        {isConnected ? null : (
+        {activeConnection ? (
+          <DisconnectBankDialog
+            accountCount={activeConnection.accounts.length}
+            institutionName={row.name}
+            isDisconnecting={disconnecting}
+            onConfirm={onDisconnect}
+          />
+        ) : (
           <Button
             aria-label={m.bank_connect_aria_label({ institution: row.name })}
             loading={connecting}
@@ -73,14 +81,6 @@ export const BankCard = ({
             {m.bank_connect()}
           </Button>
         )}
-        {row.connection && isConnected ? (
-          <DisconnectBankDialog
-            accountCount={row.connection.accounts.length}
-            institutionName={row.name}
-            isDisconnecting={disconnecting}
-            onConfirm={onDisconnect}
-          />
-        ) : null}
       </ItemActions>
     </Item>
   );

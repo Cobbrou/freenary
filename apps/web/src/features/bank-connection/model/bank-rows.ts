@@ -99,8 +99,6 @@ export const buildBankRows = (
     )
   );
 
-  const spansCountries = new Set(banks.map((bank) => bank.country)).size > 1;
-
   const connectedRows = connections.map((connection) => {
     const institution = connection.institutionId
       ? (institutionsByKey.get(
@@ -121,25 +119,20 @@ export const buildBankRows = (
     };
   });
 
-  const unconnectedRows = banks.flatMap((bank) => {
-    if (connectedKeys.has(institutionKey(bank))) {
-      return [];
-    }
-
-    const origin = spansCountries ? countryName(bank.country, locale) : null;
-
-    return [
-      {
-        connection: null,
-        description:
-          origin && bank.bic ? `${origin} · ${bank.bic}` : (origin ?? bank.bic),
-        id: institutionKey(bank),
-        institution: bank,
-        logo: bank.logo,
-        name: bank.name,
-      },
-    ];
-  });
+  const unconnectedRows = banks.flatMap((bank) =>
+    connectedKeys.has(institutionKey(bank))
+      ? []
+      : [
+          {
+            connection: null,
+            description: null,
+            id: institutionKey(bank),
+            institution: bank,
+            logo: bank.logo,
+            name: bank.name,
+          },
+        ]
+  );
 
   return [...connectedRows, ...unconnectedRows];
 };

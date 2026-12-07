@@ -138,11 +138,7 @@ export const BankList = ({
                   return (
                     <BankCard
                       key={row.id}
-                      connecting={
-                        connecting === row.id ||
-                        (row.connection !== null &&
-                          connecting === row.connection.id)
-                      }
+                      connecting={connecting === row.id}
                       disconnecting={disconnectingId === row.connection?.id}
                       hoverIndex={index}
                       item={item}

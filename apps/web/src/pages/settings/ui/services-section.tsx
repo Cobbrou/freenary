@@ -19,7 +19,6 @@ import {
 import type { SetupIntegrationDescriptor } from "@/features/instance-integration";
 import { m } from "@/paraglide/messages.js";
 
-import { offersBankCatalogue } from "../model/bank-catalogue-variants";
 import {
   integrationRowAction,
   integrationRowStatus,
@@ -35,13 +34,15 @@ import { SettingsList, SettingsPane } from "./settings-section";
 
 const BANKING_ROW = "banking";
 
+const VARIANTS_WITH_CATALOGUE = new Set(["mock", "powens"]);
+
 const offersCatalogue = (
   rowId: string,
   status: IntegrationRowStatus | null
 ): boolean =>
   rowId === BANKING_ROW &&
   (status?.kind === "configured" || status?.kind === "environment") &&
-  offersBankCatalogue(status.variantId);
+  VARIANTS_WITH_CATALOGUE.has(status.variantId);
 
 const ACTION_LABELS = {
   change: m.settings_services_change,
@@ -101,6 +102,8 @@ export const ServicesSection = ({
               : integrationRowStatus(integration);
 
           const action = status === null ? null : integrationRowAction(status);
+          const managesBanks =
+            integration !== undefined && offersCatalogue(row.id, status);
 
           return (
             <li key={row.id}>
@@ -125,13 +128,12 @@ export const ServicesSection = ({
                 </ItemContent>
                 <ItemActions
                   className={
-                    integration !== undefined && offersCatalogue(row.id, status)
+                    managesBanks
                       ? "max-sm:basis-full max-sm:justify-end"
                       : undefined
                   }
                 >
-                  {integration !== undefined &&
-                  offersCatalogue(row.id, status) ? (
+                  {managesBanks ? (
                     <ManageBanksDialog
                       onAddToken={() => onConfigure(integration.id)}
                     />

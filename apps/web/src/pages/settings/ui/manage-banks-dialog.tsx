@@ -81,7 +81,7 @@ const BankRow = ({
 
 const CatalogueBody = ({ onAddToken }: ManageBanksDialogProps) => {
   const [search, setSearch] = useState("");
-  const { list, pendingIds, setActive } = useBankCatalogue(true);
+  const { list, pendingIds, setActive } = useBankCatalogue();
 
   if (list.isPending) {
     return (
