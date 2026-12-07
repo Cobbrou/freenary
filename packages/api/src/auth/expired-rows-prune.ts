@@ -10,26 +10,29 @@ export const rateLimitCutoff = (now: Date): bigint =>
 
 export const isStaleRateLimitRow = (
   lastRequest: bigint,
-  now: Date,
+  now: Date
 ): boolean => lastRequest < rateLimitCutoff(now);
 
 class PruneAuthRowsFailed extends Data.TaggedError("PruneAuthRowsFailed")<{
   readonly cause: unknown;
 }> {}
 
-export const pruneExpiredAuthRows = Effect.gen(function* () {
+export const pruneExpiredAuthRows = Effect.gen(function* pruneExpiredAuthRows() {
   const now = new Date();
   const cutoff = rateLimitCutoff(now);
+
   yield* Effect.tryPromise({
     catch: (cause) => new PruneAuthRowsFailed({ cause }),
     try: () =>
       prisma.session.deleteMany({ where: { expiresAt: { lte: now } } }),
   });
+
   yield* Effect.tryPromise({
     catch: (cause) => new PruneAuthRowsFailed({ cause }),
     try: () =>
       prisma.verification.deleteMany({ where: { expiresAt: { lte: now } } }),
   });
+
   yield* Effect.tryPromise({
     catch: (cause) => new PruneAuthRowsFailed({ cause }),
     try: () =>
@@ -37,16 +40,14 @@ export const pruneExpiredAuthRows = Effect.gen(function* () {
   });
 }).pipe(
   Effect.catchTag("PruneAuthRowsFailed", (failure) =>
-    Effect.logWarning(failure.message),
-  ),
+    Effect.logWarning(failure.message)
+  )
 );
 
 export const expiredAuthRowsPrune = {
   start: (): void => {
     Effect.runFork(
-      pruneExpiredAuthRows.pipe(
-        Effect.repeat(Schedule.spaced(PRUNE_INTERVAL)),
-      ),
+      pruneExpiredAuthRows.pipe(Effect.repeat(Schedule.spaced(PRUNE_INTERVAL)))
     );
   },
 };
