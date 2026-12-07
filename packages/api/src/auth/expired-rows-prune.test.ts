@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 
 
 import {
@@ -9,7 +9,7 @@ import {
 
 
 describe("rateLimitCutoff", () => {
-  test("sits one retention period before now", () => {
+  it("sits one retention period before now", () => {
     const now = new Date("2026-12-07T08:00:00.000Z");
     const expected = BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS);
 
@@ -19,7 +19,7 @@ describe("rateLimitCutoff", () => {
 
 
 describe("isStaleRateLimitRow", () => {
-  test("marks a row last seen more than 24 hours ago as stale", () => {
+  it("marks a row last seen more than 24 hours ago as stale", () => {
     const now = new Date("2026-12-07T08:00:00.000Z");
     const lastRequest = BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS - 1);
 
@@ -27,7 +27,7 @@ describe("isStaleRateLimitRow", () => {
   });
 
 
-  test("keeps a row last seen within the last 24 hours", () => {
+  it("keeps a row last seen within the last 24 hours", () => {
     const now = new Date("2026-12-07T08:00:00.000Z");
     const lastRequest = BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS + 1);
 
@@ -35,7 +35,7 @@ describe("isStaleRateLimitRow", () => {
   });
 
 
-  test("keeps a row last seen exactly at the cutoff", () => {
+  it("keeps a row last seen exactly at the cutoff", () => {
     const now = new Date("2026-12-07T08:00:00.000Z");
     const lastRequest = BigInt(now.getTime() - RATE_LIMIT_RETENTION_MS);
 
