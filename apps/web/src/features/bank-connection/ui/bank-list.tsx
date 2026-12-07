@@ -114,7 +114,7 @@ export const BankList = ({
         <FluidHoverHighlight className="rounded-md" hover={hover} />
         {sections.map((section, sectionIndex) => {
           const titleId = `bank-section-${section.kind}`;
-          const isTitled = sections.length > 1;
+          const isTitled = section.kind !== "all" || sections.length > 1;
 
           return (
             <section
