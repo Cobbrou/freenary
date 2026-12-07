@@ -1,6 +1,8 @@
 import { Data } from "effect";
 import type { Effect } from "effect";
 
+import type { InstitutionCatalogue } from "./institution-catalogue";
+
 export interface ProviderInstitution {
   id: string;
   name: string;
@@ -8,6 +10,7 @@ export interface ProviderInstitution {
   logoUrl?: string;
   bic?: string;
   group?: string;
+  active?: boolean;
 }
 
 export interface ProviderCreditorIdentification {
@@ -157,6 +160,7 @@ export interface BankingProvider {
   needsReconnect: (cause: unknown) => boolean;
   fetchAccounts?: (request: ConnectionRequest) => Promise<ProviderAccount[]>;
   fetchHoldings?: (request: FetchHoldingsRequest) => Promise<ProviderHolding[]>;
+  catalogue?: InstitutionCatalogue;
 }
 
 export const PROVIDER_ACCOUNT_TYPES = [

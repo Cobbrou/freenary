@@ -28,14 +28,14 @@ Freenary does not talk to banks itself. It uses a **bank provider**, a service t
 
 2. Select **Continue**.
 
-The page now shows **Connect Powens** and **Step 1 of 4**.
+The page now shows **Connect Powens** and **Step 1 of 5**.
 
 ## 3. Enter the Powens details
 
-1. **Step 1 of 4, Powens domain.** Enter the domain name from part 1, for example `acme-sandbox`. Type the name only, without `https://`. Select **Next**.
-2. **Step 2 of 4, Redirect URL.** The page shows your instance's address followed by `/callback/powens`, for example `http://localhost:3001/callback/powens`. Select **Copy**.
+1. **Step 1 of 5, Powens domain.** Enter the domain name from part 1, for example `acme-sandbox`. Type the name only, without `https://`. Select **Next**.
+2. **Step 2 of 5, Redirect URL.** The page shows your instance's address followed by `/callback/powens`, for example `http://localhost:3001/callback/powens`. Select **Copy**.
 
-   ![Connect Powens, Step 2 of 4: the Redirect URL http://localhost:3001/callback/powens with a Copy button](../images/04-powens-redirect-url.png)
+   ![Connect Powens, Step 2 of 5: the Redirect URL http://localhost:3001/callback/powens with a Copy button](../images/04-powens-redirect-url.png)
 
    Powens sends you back to this URL after you connect a bank. Register it in the Powens console:
 
@@ -54,9 +54,10 @@ The page now shows **Connect Powens** and **Step 1 of 4**.
 
    Then select **Next** in Freenary.
 
-3. **Step 3 of 4, Client ID.** Copy the **Client ID** of the application you just added, and paste it. Select **Next**.
-4. **Step 4 of 4, Client secret.** Select **Show** next to **Client secret** in the console, copy it, and paste it.
-5. Select **Save and continue**.
+3. **Step 3 of 5, Client ID.** Copy the **Client ID** of the application you just added, and paste it. Select **Next**.
+4. **Step 4 of 5, Client secret.** Select **Show** next to **Client secret** in the console, copy it, and paste it. Select **Next**.
+5. **Step 5 of 5, Configuration token (optional).** Leave it empty for this tutorial.
+6. Select **Save and continue**.
 
 Freenary tests the details with Powens before it saves them. If the test passes, the setup screen moves to **Categories**. If you see **Powens refused these credentials. Check them and try again.**, check that the client ID and the client secret come from the same client. [Configure Powens](../how-to/configure-powens.md#if-something-goes-wrong) lists the other messages.
 

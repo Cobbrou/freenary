@@ -49,6 +49,15 @@ describe("credentialStepsOf", () => {
     ]);
   });
 
+  it("asks Powens for the optional configuration token last", () => {
+    expect(
+      credentialStepsOf("powens", [
+        ...powensFields,
+        field("POWENS_CONFIG_TOKEN", { kind: "secret", required: false }),
+      ])?.at(-1)
+    ).toEqual({ key: "POWENS_CONFIG_TOKEN", kind: "field" });
+  });
+
   it("asks Enable Banking for the application ID, the redirect URL, then the private key", () => {
     expect(credentialStepsOf("enable-banking", enableBankingFields)).toEqual([
       { key: "ENABLE_BANKING_APP_ID", kind: "field" },

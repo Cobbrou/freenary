@@ -43,7 +43,7 @@ const controlledClock = () => {
 describe("institutionsLoaderWith", () => {
   test("reaches the provider once for two calls within the hour", async () => {
     const { clock, now } = controlledClock();
-    const load = institutionsLoaderWith({ now });
+    const { load } = institutionsLoaderWith({ now });
     const { calls, provider } = fakeProvider("enable-banking", []);
 
     expect(await load(provider)).toEqual(BANKS);
@@ -56,7 +56,7 @@ describe("institutionsLoaderWith", () => {
 
   test("reloads the list once the hour has passed", async () => {
     const { clock, now } = controlledClock();
-    const load = institutionsLoaderWith({ now });
+    const { load } = institutionsLoaderWith({ now });
     const { calls, provider } = fakeProvider("enable-banking", []);
 
     await load(provider);
@@ -70,7 +70,7 @@ describe("institutionsLoaderWith", () => {
 
   test("does not keep a failed load, and still answers SERVICE_UNAVAILABLE", async () => {
     const { now } = controlledClock();
-    const load = institutionsLoaderWith({ now });
+    const { load } = institutionsLoaderWith({ now });
     const { calls, provider } = fakeProvider("enable-banking", [
       "unavailable",
       "banks",
@@ -86,7 +86,7 @@ describe("institutionsLoaderWith", () => {
 
   test("keeps each provider's list apart", async () => {
     const { now } = controlledClock();
-    const load = institutionsLoaderWith({ now });
+    const { load } = institutionsLoaderWith({ now });
     const first = fakeProvider("enable-banking", []);
     const second = fakeProvider("powens", []);
 
@@ -95,6 +95,22 @@ describe("institutionsLoaderWith", () => {
     await load(first.provider);
 
     expect(first.calls.count).toBe(1);
+    expect(second.calls.count).toBe(1);
+  });
+
+  test("reaches the provider again after forgetting its list", async () => {
+    const { now } = controlledClock();
+    const { forget, load } = institutionsLoaderWith({ now });
+    const first = fakeProvider("powens", []);
+    const second = fakeProvider("enable-banking", []);
+
+    await load(first.provider);
+    await load(second.provider);
+    forget("powens");
+    await load(first.provider);
+    await load(second.provider);
+
+    expect(first.calls.count).toBe(2);
     expect(second.calls.count).toBe(1);
   });
 });

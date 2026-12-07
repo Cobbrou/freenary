@@ -492,13 +492,29 @@
       }
     }
   ],
+  "bank_catalogue_activate_error": "Couldn’t activate {bank}. Try again.",
+  "bank_catalogue_add_token": "Add the token",
+  "bank_catalogue_count": "{activated} of {total} banks activated",
+  "bank_catalogue_deactivate_error": "Couldn’t deactivate {bank}. Try again.",
+  "bank_catalogue_description": "Members can connect only the banks you activate. A change shows in their bank list at once.",
+  "bank_catalogue_error_description": "Your bank provider did not answer, or refused the configuration token. Check the token, then try again.",
+  "bank_catalogue_error_title": "Couldn’t load the banks",
+  "bank_catalogue_loading": "Loading banks…",
+  "bank_catalogue_more": "Showing {shown} of {matched}. Search to find another bank.",
+  "bank_catalogue_needs_token_description": "To activate banks here instead of in the Powens console, add the configuration token of your Powens domain to the bank provider.",
+  "bank_catalogue_needs_token_title": "Add a configuration token",
+  "bank_catalogue_open": "Manage banks",
+  "bank_catalogue_switch_label": "Activate {bank}",
+  "bank_catalogue_title": "Manage banks",
+  "bank_catalogue_unsupported": "Apply your bank provider change first: restart the server from the notice above, then manage its banks here.",
   "bank_connect": "Connect",
+  "bank_connect_aria_label": "Connect {institution}",
   "bank_connect_error": "Could not connect to {institution}. Try again later.",
   "bank_connections_error_title": "Could not load your banks",
-  "bank_disconnect": "Remove",
-  "bank_disconnect_aria_label": "Remove {institution}",
+  "bank_disconnect": "Disconnect",
+  "bank_disconnect_aria_label": "Disconnect {institution}",
   "bank_disconnect_cancel": "Cancel",
-  "bank_disconnect_confirm": "Remove bank",
+  "bank_disconnect_confirm": "Disconnect",
   "bank_disconnect_confirm_description": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -510,10 +526,10 @@
     }
   ],
   "bank_disconnect_confirm_description_none": "This asks your bank to revoke freenary’s access. No account is linked, so no transaction is removed.",
-  "bank_disconnect_confirm_title": "Remove {institution}?",
-  "bank_disconnect_error": "Couldn’t remove the bank. Try again.",
-  "bank_disconnect_revoke_warning": "{institution} removed, but freenary could not ask your bank to revoke access. Revoke it from your bank to be sure.",
-  "bank_disconnect_success": "{institution} removed",
+  "bank_disconnect_confirm_title": "Disconnect {institution}?",
+  "bank_disconnect_error": "Couldn’t disconnect the bank. Try again.",
+  "bank_disconnect_revoke_warning": "{institution} disconnected, but freenary could not ask your bank to revoke access. Revoke it from your bank to be sure.",
+  "bank_disconnect_success": "{institution} disconnected",
   "bank_disconnect_success_accounts": [
     {
       "declarations": [
@@ -523,8 +539,8 @@
       ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{institution} removed, with {count} account",
-        "countPlural=other": "{institution} removed, with {count} accounts"
+        "countPlural=one": "{institution} disconnected, with {count} account",
+        "countPlural=other": "{institution} disconnected, with {count} accounts"
       }
     }
   ],
@@ -590,6 +606,7 @@
       }
     }
   ],
+  "bank_row_connected": "Connected",
   "bank_row_never_synced": "{accounts} · Not synced yet",
   "bank_row_no_account_shared": [
     {
@@ -601,10 +618,15 @@
       }
     }
   ],
-  "bank_row_reconnect": "{accounts} · Reconnect to resume importing",
-  "bank_row_sync": "Re-sync {institution}",
+  "bank_row_paused": "Paused until you confirm access at your bank",
+  "bank_row_reconnect": "{accounts} · Paused until you confirm access at your bank",
   "bank_row_synced": "{accounts} · Synced {date}",
   "bank_search_placeholder": "Search banks…",
+  "bank_section_all": "All banks",
+  "bank_section_connected": "Your banks",
+  "bank_section_more": "Showing {shown} of {matched}. Search to find your bank.",
+  "bank_section_other": "Banks in other countries",
+  "bank_section_residency": "Banks in your tax residency",
   "bank_sync_already_running": "A sync is already in progress",
   "bank_sync_success": "{institution} re-synced",
   "budget_account_search_empty": "No account matches.",
@@ -1845,6 +1867,8 @@
   "setup_field_powens_client_id": "Client ID",
   "setup_field_powens_client_secret": "Client secret",
   "setup_field_powens_client_secret_help": "Copy the client secret of the same client.",
+  "setup_field_powens_config_token": "Configuration token (optional)",
+  "setup_field_powens_config_token_help": "Lets you activate banks from freenary. Copy the config token of your domain from the Powens console.",
   "setup_field_powens_domain": "Powens domain",
   "setup_field_powens_domain_has_scheme": "Enter the domain name alone, without http:// or https://.",
   "setup_field_powens_domain_help": "Create a free account in the {console}, then a domain. Enter its name, like {example}.",

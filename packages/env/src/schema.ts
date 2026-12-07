@@ -393,6 +393,19 @@ export const serverEnvSchema = {
       secret: true,
       section: "bank",
     }),
+  POWENS_CONFIG_TOKEN: z
+    .string()
+    .optional()
+    .describe(
+      "The configuration token of the Powens domain, which lets the operator activate and deactivate banks from **Settings** › **Services** instead of the Powens console."
+    )
+    .meta({
+      example: "xxxxxxxxxxxxxxxxxxxxxxxx",
+      onError:
+        "Without it, banks are activated in the Powens console only. A wrong value makes **Manage banks** show that Powens refused the request.",
+      secret: true,
+      section: "bank",
+    }),
   POWENS_DOMAIN: z
     .string()
     .optional()

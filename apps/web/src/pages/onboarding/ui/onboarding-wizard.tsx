@@ -91,6 +91,7 @@ export const OnboardingWizard = ({
         isCompleting={isCompleting}
         onBack={onBack}
         onFinish={onFinish}
+        taxCountries={taxCountries}
       />
     );
   };

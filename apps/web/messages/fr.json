@@ -501,13 +501,29 @@
       }
     }
   ],
+  "bank_catalogue_activate_error": "Impossible d’activer {bank}. Réessayez.",
+  "bank_catalogue_add_token": "Ajouter le jeton",
+  "bank_catalogue_count": "{activated} banques activées sur {total}",
+  "bank_catalogue_deactivate_error": "Impossible de désactiver {bank}. Réessayez.",
+  "bank_catalogue_description": "Les membres ne peuvent connecter que les banques que vous activez. Un changement apparaît aussitôt dans leur liste de banques.",
+  "bank_catalogue_error_description": "Votre fournisseur bancaire n’a pas répondu, ou a refusé le jeton de configuration. Vérifiez le jeton, puis réessayez.",
+  "bank_catalogue_error_title": "Impossible de charger les banques",
+  "bank_catalogue_loading": "Chargement des banques…",
+  "bank_catalogue_more": "{shown} affichées sur {matched}. Recherchez pour trouver une autre banque.",
+  "bank_catalogue_needs_token_description": "Pour activer les banques ici plutôt que dans la console Powens, ajoutez le jeton de configuration de votre domaine Powens au fournisseur bancaire.",
+  "bank_catalogue_needs_token_title": "Ajoutez un jeton de configuration",
+  "bank_catalogue_open": "Gérer les banques",
+  "bank_catalogue_switch_label": "Activer {bank}",
+  "bank_catalogue_title": "Gérer les banques",
+  "bank_catalogue_unsupported": "Appliquez d’abord le changement de fournisseur bancaire : redémarrez le serveur depuis l’avis ci-dessus, puis gérez ses banques ici.",
   "bank_connect": "Connecter",
+  "bank_connect_aria_label": "Connecter {institution}",
   "bank_connect_error": "Impossible de se connecter à {institution}. Réessayez plus tard.",
   "bank_connections_error_title": "Impossible de charger vos banques",
-  "bank_disconnect": "Supprimer",
-  "bank_disconnect_aria_label": "Supprimer {institution}",
+  "bank_disconnect": "Déconnecter",
+  "bank_disconnect_aria_label": "Déconnecter {institution}",
   "bank_disconnect_cancel": "Annuler",
-  "bank_disconnect_confirm": "Supprimer la banque",
+  "bank_disconnect_confirm": "Déconnecter",
   "bank_disconnect_confirm_description": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],
@@ -519,10 +535,10 @@
     }
   ],
   "bank_disconnect_confirm_description_none": "Cela demande à votre banque de révoquer l’accès de freenary. Aucun compte n’est lié, donc aucune transaction n’est supprimée.",
-  "bank_disconnect_confirm_title": "Supprimer {institution} ?",
-  "bank_disconnect_error": "Impossible de supprimer la banque. Réessayez.",
-  "bank_disconnect_revoke_warning": "{institution} supprimée, mais freenary n’a pas pu demander à votre banque de révoquer l’accès. Révoquez-le depuis votre banque pour en être certain.",
-  "bank_disconnect_success": "{institution} supprimée",
+  "bank_disconnect_confirm_title": "Déconnecter {institution} ?",
+  "bank_disconnect_error": "Impossible de déconnecter la banque. Réessayez.",
+  "bank_disconnect_revoke_warning": "{institution} déconnectée, mais freenary n’a pas pu demander à votre banque de révoquer l’accès. Révoquez-le depuis votre banque pour en être sûr.",
+  "bank_disconnect_success": "{institution} déconnectée",
   "bank_disconnect_success_accounts": [
     {
       "declarations": [
@@ -532,8 +548,8 @@
       ],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{institution} supprimée, avec {count} compte",
-        "countPlural=other": "{institution} supprimée, avec {count} comptes"
+        "countPlural=one": "{institution} déconnectée, avec {count} compte",
+        "countPlural=other": "{institution} déconnectée, avec {count} comptes"
       }
     }
   ],
@@ -599,6 +615,7 @@
       }
     }
   ],
+  "bank_row_connected": "Connectée",
   "bank_row_never_synced": "{accounts} · Jamais synchronisé",
   "bank_row_no_account_shared": [
     {
@@ -610,10 +627,15 @@
       }
     }
   ],
-  "bank_row_reconnect": "{accounts} · Reconnectez pour reprendre l’import",
-  "bank_row_sync": "Resynchroniser {institution}",
+  "bank_row_paused": "En pause jusqu’à ce que vous confirmiez l’accès auprès de votre banque",
+  "bank_row_reconnect": "{accounts} · En pause jusqu’à ce que vous confirmiez l’accès auprès de votre banque",
   "bank_row_synced": "{accounts} · Synchronisé le {date}",
   "bank_search_placeholder": "Rechercher une banque…",
+  "bank_section_all": "Toutes les banques",
+  "bank_section_connected": "Vos banques",
+  "bank_section_more": "{shown} affichées sur {matched}. Recherchez votre banque.",
+  "bank_section_other": "Banques d’autres pays",
+  "bank_section_residency": "Banques de votre résidence fiscale",
   "bank_sync_already_running": "Une synchronisation est déjà en cours",
   "bank_sync_success": "{institution} resynchronisé",
   "budget_account_search_empty": "Aucun compte ne correspond.",
@@ -1854,6 +1876,8 @@
   "setup_field_powens_client_id": "Identifiant client",
   "setup_field_powens_client_secret": "Secret client",
   "setup_field_powens_client_secret_help": "Copiez le secret de ce même client.",
+  "setup_field_powens_config_token": "Jeton de configuration (facultatif)",
+  "setup_field_powens_config_token_help": "Permet d’activer les banques depuis freenary. Copiez le jeton config de votre domaine depuis la console Powens.",
   "setup_field_powens_domain": "Domaine Powens",
   "setup_field_powens_domain_has_scheme": "Saisissez seulement le nom du domaine, sans http:// ni https://.",
   "setup_field_powens_domain_help": "Créez un compte gratuit dans la {console}, puis un domaine. Saisissez son nom, par exemple {example}.",

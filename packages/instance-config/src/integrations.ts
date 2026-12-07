@@ -61,6 +61,7 @@ const bankingIntegration: Integration = {
         { key: "POWENS_DOMAIN", kind: "text", required: true },
         { key: "POWENS_CLIENT_ID", kind: "text", required: true },
         { key: "POWENS_CLIENT_SECRET", kind: "secret", required: true },
+        { key: "POWENS_CONFIG_TOKEN", kind: "secret", required: false },
       ],
       id: "powens",
       recommended: true,

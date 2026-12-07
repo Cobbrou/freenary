@@ -12,39 +12,34 @@ import { LandmarkIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { SyncButton } from "@/shared/ui/sync-button";
 
-import type { BankRow } from "../model/bank-rows";
+import type { BankPickerItem } from "../model/bank-rows";
 import { DisconnectBankDialog } from "./disconnect-bank-dialog";
-import { ReconnectBankButton } from "./reconnect-bank-button";
 
 interface BankCardProps {
   connecting: boolean;
   disconnecting: boolean;
   hoverIndex: number;
+  item: BankPickerItem;
   onConnect: () => void;
   onDisconnect: () => void;
-  onReconnect: () => void;
-  onSync: () => void;
   registerHoverItem: (index: number, element: HTMLElement | null) => void;
-  row: BankRow;
-  syncing: boolean;
 }
 
 export const BankCard = ({
   connecting,
   disconnecting,
   hoverIndex,
+  item: { description, row },
   onConnect,
   onDisconnect,
-  onReconnect,
-  onSync,
   registerHoverItem,
-  row,
-  syncing,
 }: BankCardProps) => {
   const rowRef = useRef<HTMLLIElement>(null);
   useRegisterFluidHoverItem(registerHoverItem, hoverIndex, rowRef);
+
+  const activeConnection =
+    row.connection?.status === "ACTIVE" ? row.connection : null;
 
   return (
     <Item
@@ -60,37 +55,24 @@ export const BankCard = ({
         {row.logo ? <img alt="" src={row.logo} /> : <LandmarkIcon />}
       </ItemMedia>
       <ItemContent className="min-w-0">
-        <ItemTitle className="block w-full truncate">{row.name}</ItemTitle>
-        {row.description ? (
-          <ItemDescription>{row.description}</ItemDescription>
+        <ItemTitle className="block w-full break-words">{row.name}</ItemTitle>
+        {description ? (
+          <ItemDescription className="line-clamp-none">
+            {description}
+          </ItemDescription>
         ) : null}
       </ItemContent>
       <ItemActions>
-        {row.connection ? (
-          <>
-            {row.connection.status === "ACTIVE" ? (
-              <SyncButton
-                isSyncing={syncing}
-                label={m.bank_row_sync({ institution: row.name })}
-                onSync={onSync}
-                size="icon-compact"
-              />
-            ) : (
-              <ReconnectBankButton
-                institutionName={row.name}
-                isReconnecting={connecting}
-                onReconnect={onReconnect}
-              />
-            )}
-            <DisconnectBankDialog
-              accountCount={row.connection.accounts.length}
-              institutionName={row.name}
-              isDisconnecting={disconnecting}
-              onConfirm={onDisconnect}
-            />
-          </>
+        {activeConnection ? (
+          <DisconnectBankDialog
+            accountCount={activeConnection.accounts.length}
+            institutionName={row.name}
+            isDisconnecting={disconnecting}
+            onConfirm={onDisconnect}
+          />
         ) : (
           <Button
+            aria-label={m.bank_connect_aria_label({ institution: row.name })}
             loading={connecting}
             onClick={onConnect}
             type="button"

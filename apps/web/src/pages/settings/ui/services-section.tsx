@@ -27,8 +27,22 @@ import {
 import type {
   IntegrationRowAction,
   IntegrationRowEntry,
+  IntegrationRowStatus,
 } from "../model/integration-rows";
+import { ManageBanksDialog } from "./manage-banks-dialog";
 import { SettingsList, SettingsPane } from "./settings-section";
+
+const BANKING_ROW = "banking";
+
+const VARIANTS_WITH_CATALOGUE = new Set(["mock", "powens"]);
+
+const offersCatalogue = (
+  rowId: string,
+  status: IntegrationRowStatus | null
+): boolean =>
+  rowId === BANKING_ROW &&
+  (status?.kind === "configured" || status?.kind === "environment") &&
+  VARIANTS_WITH_CATALOGUE.has(status.variantId);
 
 const ACTION_LABELS = {
   change: m.settings_services_change,
@@ -88,6 +102,8 @@ export const ServicesSection = ({
               : integrationRowStatus(integration);
 
           const action = status === null ? null : integrationRowAction(status);
+          const managesBanks =
+            integration !== undefined && offersCatalogue(row.id, status);
 
           return (
             <li key={row.id}>
@@ -110,7 +126,18 @@ export const ServicesSection = ({
                     </ItemDescription>
                   )}
                 </ItemContent>
-                <ItemActions>
+                <ItemActions
+                  className={
+                    managesBanks
+                      ? "max-sm:basis-full max-sm:justify-end"
+                      : undefined
+                  }
+                >
+                  {managesBanks ? (
+                    <ManageBanksDialog
+                      onAddToken={() => onConfigure(integration.id)}
+                    />
+                  ) : null}
                   {integration === undefined || action === null ? (
                     <Skeleton
                       aria-hidden="true"

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { accountsOf, buildBankRows, connectedAccountLabel } from "./bank-rows";
+import {
+  accountsOf,
+  bankSectionsOf,
+  buildBankRows,
+  connectedAccountLabel,
+  SECTION_ROWS_LIMIT,
+} from "./bank-rows";
 import type { BankConnection, BankInstitution } from "./use-bank-connections";
 
 const institution = (
@@ -93,7 +99,7 @@ describe("buildBankRows", () => {
     expect(rows.map((row) => row.name)).toEqual(["Legacy", "alpha"]);
   });
 
-  test("the description is the BIC until the bank is connected", () => {
+  test("the description sums up a connected bank's accounts", () => {
     const rows = buildBankRows(
       [institution("alpha"), institution("beta")],
       [
@@ -105,7 +111,6 @@ describe("buildBankRows", () => {
     );
 
     expect(rows[0]?.description).toBe("2 accounts · Not synced yet");
-    expect(rows[1]?.description).toBe("ALPHAXXX");
   });
 
   test("the description counts the accounts the bank no longer shares apart", () => {
@@ -190,7 +195,7 @@ describe("buildBankRows", () => {
     );
 
     expect(rows[0]?.description).toBe(
-      "1 account · Reconnect to resume importing"
+      "1 account · Paused until you confirm access at your bank"
     );
   });
 
@@ -220,15 +225,76 @@ describe("buildBankRows", () => {
     expect(rows[0]?.connection?.id).toBe("n26");
     expect(rows[1]?.institution?.country).toBe("DE");
   });
+});
 
-  test("a list spanning countries names the one each bank links", () => {
-    const rows = buildBankRows(
-      [institution("alpha"), institution("beta", { bic: null, country: "DE" })],
+describe("bankSectionsOf", () => {
+  const rows = buildBankRows(
+    [
+      institution("revolut", { country: "GB" }),
+      institution("boursorama"),
+      institution("n26", { country: "DE" }),
+    ],
+    [],
+    "en"
+  );
+
+  test("lists the banks of the tax residency first, then the others", () => {
+    const sections = bankSectionsOf(rows, ["FR"], "en");
+
+    expect(
+      sections.map(({ items, kind }) => ({
+        ids: items.map(({ row }) => row.institution?.id),
+        kind,
+      }))
+    ).toEqual([
+      { ids: ["boursorama"], kind: "residency" },
+      { ids: ["revolut", "n26"], kind: "other" },
+    ]);
+  });
+
+  test("names the country of a bank outside the tax residency only", () => {
+    const [residency, other] = bankSectionsOf(rows, ["FR"], "en");
+
+    expect(residency?.items[0]?.description).toBeNull();
+    expect(other?.items[0]?.description).toBe("United Kingdom");
+  });
+
+  test("lists the connected banks apart, first", () => {
+    const withConnection = buildBankRows(
+      [institution("boursorama"), institution("revolut", { country: "GB" })],
+      [connection("revolut", { institutionCountry: "GB" })],
+      "en"
+    );
+
+    expect(
+      bankSectionsOf(withConnection, ["FR"], "en").map(({ items, kind }) => ({
+        description: items[0]?.description,
+        kind,
+      }))
+    ).toEqual([
+      { description: "Connected", kind: "connected" },
+      { description: null, kind: "residency" },
+    ]);
+  });
+
+  test("keeps one list without a tax residency", () => {
+    expect(bankSectionsOf(rows, [], "en").map(({ kind }) => kind)).toEqual([
+      "all",
+    ]);
+  });
+
+  test("caps each list and counts every bank", () => {
+    const many = buildBankRows(
+      Array.from({ length: SECTION_ROWS_LIMIT + 2 }, (_, index) =>
+        institution(`bank-${index}`)
+      ),
       [],
       "en"
     );
 
-    expect(rows[0]?.description).toBe("France · ALPHAXXX");
-    expect(rows[1]?.description).toBe("Germany");
+    const [section] = bankSectionsOf(many, ["FR"], "en");
+
+    expect(section?.items).toHaveLength(SECTION_ROWS_LIMIT);
+    expect(section?.total).toBe(SECTION_ROWS_LIMIT + 2);
   });
 });

@@ -19,6 +19,7 @@ const FIELD_LABELS = {
   ENABLE_BANKING_PRIVATE_KEY: m.setup_field_enable_banking_private_key,
   POWENS_CLIENT_ID: m.setup_field_powens_client_id,
   POWENS_CLIENT_SECRET: m.setup_field_powens_client_secret,
+  POWENS_CONFIG_TOKEN: m.setup_field_powens_config_token,
   POWENS_DOMAIN: m.setup_field_powens_domain,
   RESEND_API_KEY: m.setup_field_resend_api_key,
   SMTP_HOST: m.setup_field_smtp_host,
@@ -47,6 +48,8 @@ const FIELD_HELP: Readonly<Record<string, () => MessagePart[]>> = {
   POWENS_CLIENT_ID: () => messageParts(m.setup_field_powens_client_help, {}),
   POWENS_CLIENT_SECRET: () =>
     messageParts(m.setup_field_powens_client_secret_help, {}),
+  POWENS_CONFIG_TOKEN: () =>
+    messageParts(m.setup_field_powens_config_token_help, {}),
   POWENS_DOMAIN: () =>
     messageParts(m.setup_field_powens_domain_help, {
       console: link(m.setup_powens_guide_console_link(), POWENS_REGISTER_URL),
