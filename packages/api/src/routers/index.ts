@@ -11,6 +11,7 @@ import { instanceRouter } from "./instance";
 import { notificationsRouter } from "./notifications";
 import { onboardingRouter } from "./onboarding";
 import { portfolioRouter } from "./portfolio";
+import { savingsGoalsRouter } from "./savings-goals";
 import { settingsRouter } from "./settings";
 
 export const appRouter = {
@@ -25,6 +26,7 @@ export const appRouter = {
   notifications: notificationsRouter,
   onboarding: onboardingRouter,
   portfolio: portfolioRouter,
+  savingsGoals: savingsGoalsRouter,
   settings: settingsRouter,
 };
 

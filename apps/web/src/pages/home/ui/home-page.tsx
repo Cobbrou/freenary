@@ -15,6 +15,7 @@ import { greetingFor } from "../model/greeting";
 import { HOME_WIDGETS } from "../model/home-widgets";
 import { DashboardsStrip } from "./dashboards-strip";
 import { HomeAskForm } from "./home-ask-form";
+import { HomeGoals } from "./home-goals";
 import { HomeToCheckCta } from "./home-to-check-cta";
 
 const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long" };
@@ -53,6 +54,7 @@ export const HomePage = () => {
       </section>
       <DashboardsStrip dashboards={dashboards.data?.dashboards} today={today} />
       <AccountStrip />
+      <HomeGoals today={today} />
       <section
         aria-labelledby="home-overview-title"
         className="flex flex-col gap-2"

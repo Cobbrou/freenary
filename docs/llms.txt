@@ -57,6 +57,7 @@ Every page is plain Markdown.
 - [How account types change the totals](explanation/account-types.md): which accounts count in balances, net worth and spending
 - [How currencies are converted](explanation/currencies.md): own currency per transaction, reporting currency, Frankfurter exchange rates, exchanges between currencies
 - [How budget months work](explanation/budget-months.md): the start day, which month a payday counts in, which figures follow it
+- [How savings goals work](explanation/savings-goals.md): what a goal follows, its progress, the monthly amount it asks for
 
 ## Optional
 

@@ -4,6 +4,7 @@ import {
   ChartPie,
   Home,
   MessagesSparkle,
+  PiggyBank,
   Receipt,
   Repeat,
   Settings,
@@ -60,6 +61,13 @@ export const MAIN_NAV_ITEMS = [
     label: m.nav_wealth,
     routeId: "/_auth/wealth",
     to: "/wealth",
+  },
+  {
+    color: CHART_COLOR_VARS.red,
+    icon: PiggyBank,
+    label: m.nav_goals,
+    routeId: "/_auth/goals",
+    to: "/goals",
   },
 ] as const satisfies readonly NavItem[];
 

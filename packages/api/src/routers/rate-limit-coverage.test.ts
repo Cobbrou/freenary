@@ -134,6 +134,11 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
   "portfolio.renameAccount": "renames one account the caller owns",
   "portfolio.setManualBalance":
     "sets the value of one manual account the caller owns",
+  "savingsGoals.create":
+    "adds one goal for the caller, capped at MAX_SAVINGS_GOALS",
+  "savingsGoals.delete": "deletes one goal the caller owns",
+  "savingsGoals.list": "reads the caller's own goals and their progress",
+  "savingsGoals.update": "updates one goal the caller owns",
   "settings.createCustomCategory":
     "inserts one custom category the caller owns",
   "settings.deleteCustomCategory":

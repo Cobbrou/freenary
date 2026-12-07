@@ -51,6 +51,7 @@ model User {
   syncRun                   SyncRun?
   savedFilters              SavedFilter[]
   notifications             Notification[]
+  savingsGoals              SavingsGoal[]
 
   @@unique([email])
   @@map("user")
