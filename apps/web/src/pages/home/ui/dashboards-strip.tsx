@@ -1,6 +1,7 @@
-import { BrandAvatar } from "@freenary/ui/components/brand-avatar";
+import { Button } from "@freenary/ui/components/button";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
+import { PlusIcon } from "kubai-icons-react/line";
 import type { Temporal } from "temporal-polyfill";
 
 import type { DashboardSummary } from "@/entities/dashboard";
@@ -15,8 +16,6 @@ interface DashboardsStripProps {
   today: Temporal.PlainDate;
 }
 
-const DASHBOARDS_SHOWN = 3;
-
 const SKELETON_CARDS = 3;
 
 const CARD_CLASS =
@@ -30,27 +29,31 @@ export const DashboardsStrip = ({
     aria-labelledby="home-dashboards-title"
     className="flex flex-col gap-2"
   >
-    <h2 className="text-sm font-medium" id="home-dashboards-title">
-      {m.nav_dashboards()}
-    </h2>
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="text-sm font-medium" id="home-dashboards-title">
+        {m.nav_dashboards()}
+      </h2>
+      <Button asChild leadingIcon={PlusIcon} size="compact" variant="ghost">
+        <Link search={{ draft: m.dashboards_new_prompt() }} to="/ask">
+          {m.home_dashboards_new()}
+        </Link>
+      </Button>
+    </div>
     {dashboards === undefined ? (
-      <div
-        aria-busy="true"
-        className="grid grid-cols-2 gap-3 @2xl/home:grid-cols-4"
-      >
+      <div aria-busy="true" className="flex gap-3 overflow-hidden">
         <output className="sr-only">{m.dashboards_loading()}</output>
         {Array.from({ length: SKELETON_CARDS }, (_, index) => (
           <Skeleton
             aria-hidden="true"
-            className="h-32 rounded-xl"
+            className="h-32 w-44 shrink-0 rounded-xl"
             key={index}
           />
         ))}
       </div>
     ) : (
-      <ul className="grid grid-cols-2 gap-3 @2xl/home:grid-cols-4">
-        {dashboards.slice(0, DASHBOARDS_SHOWN).map((dashboard) => (
-          <li className="flex" key={dashboard.id}>
+      <ul className="-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto overscroll-x-contain mask-r-from-90% px-4 pb-1">
+        {dashboards.map((dashboard) => (
+          <li className="flex w-44 shrink-0 snap-start" key={dashboard.id}>
             <Link
               className={`${CARD_CLASS} flex-1`}
               params={{ dashboardId: dashboard.id }}
@@ -75,20 +78,17 @@ export const DashboardsStrip = ({
             </Link>
           </li>
         ))}
-        <li className="flex">
-          <Link
-            className={`${CARD_CLASS} text-muted-foreground flex-1 items-center justify-center border-dashed p-3 text-center`}
-            search={{ draft: m.dashboards_new_prompt() }}
-            to="/ask"
-          >
-            <BrandAvatar className="size-7" frozen state="logo" />
-            <span className="text-sm">
-              {dashboards.length === 0
-                ? m.home_dashboards_first()
-                : m.home_dashboards_ask()}
-            </span>
-          </Link>
-        </li>
+        {dashboards.length === 0 ? (
+          <li className="flex w-44 shrink-0">
+            <Link
+              className={`${CARD_CLASS} text-muted-foreground flex-1 items-center justify-center border-dashed p-3 text-center`}
+              search={{ draft: m.dashboards_new_prompt() }}
+              to="/ask"
+            >
+              <span className="text-sm">{m.home_dashboards_first()}</span>
+            </Link>
+          </li>
+        ) : null}
       </ul>
     )}
   </section>

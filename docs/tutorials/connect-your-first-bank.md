@@ -115,7 +115,7 @@ Every member, including you, now sets up their own account.
 
 ## 7. Check that it works
 
-1. The home page lists the test bank's accounts under **Accounts**, such as **Compte chèque**, each marked **Connecteur de test**, with their balances.
+1. The home page shows a tab for each of the test bank's accounts at the top, such as **Compte chèque**, next to **All**. Pick a tab to see that account's balance.
 
    ![The Freenary home page with three Connecteur de test accounts and their balances](../images/17-home.png)
 

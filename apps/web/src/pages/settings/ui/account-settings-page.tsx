@@ -19,6 +19,7 @@ import {
 } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
 import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
+import { useAccountExclusion } from "@/features/account-exclusion";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
@@ -29,7 +30,6 @@ import {
   hiddenSectionsOf,
   operatorStandingOf,
 } from "../model/settings-nav-items";
-import { useAccountExclusion } from "../model/use-account-exclusion";
 import { AccountRename } from "./account-rename";
 import { ManualAccountValue } from "./manual-account-value";
 import { SettingsNav } from "./settings-nav";

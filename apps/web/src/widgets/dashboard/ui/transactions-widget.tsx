@@ -21,7 +21,9 @@ import {
 
 interface TransactionsWidgetProps {
   categories?: SpendingCategory[];
+  className?: string;
   count: number;
+  mobileCount?: number;
   months: number;
   search?: string;
   title?: string;
@@ -32,7 +34,9 @@ const SKELETON_ROWS = 4;
 
 export const TransactionsWidget = ({
   categories,
+  className,
   count,
+  mobileCount = count,
   months,
   search,
   title,
@@ -52,6 +56,7 @@ export const TransactionsWidget = ({
 
   return (
     <WidgetCard
+      className={className}
       action={
         <WidgetAction>
           <Link
@@ -91,8 +96,9 @@ export const TransactionsWidget = ({
       ) : null}
       {transactions.length > 0 ? (
         <ul className="flex flex-col">
-          {transactions.map((transaction) => (
+          {transactions.map((transaction, index) => (
             <TransactionItem
+              className={index >= mobileCount ? "hidden md:block" : undefined}
               key={transaction.id}
               onSelect={(picked) => setSelectedId(picked.id)}
               today={today}

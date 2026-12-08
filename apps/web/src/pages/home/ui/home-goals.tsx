@@ -1,4 +1,3 @@
-import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Temporal } from "temporal-polyfill";
@@ -9,49 +8,67 @@ import {
   savingsGoalsQueryOptions,
 } from "@/entities/savings-goal";
 import { m } from "@/paraglide/messages.js";
+import {
+  WidgetAction,
+  WidgetCard,
+  WidgetEmpty,
+  WidgetError,
+  WidgetLoading,
+} from "@/widgets/dashboard";
 
 const GOALS_SHOWN = 4;
 
 export const HomeGoals = ({ today }: { today: Temporal.PlainDate }) => {
   const goals = useQuery(savingsGoalsQueryOptions(today));
 
-  if (goals.isPending) {
-    return (
-      <div aria-hidden="true" className="flex flex-col gap-2">
-        <Skeleton className="h-5 w-16" />
-        <div className="grid gap-3 @lg/home:grid-cols-2">
-          <SavingsGoalCardSkeleton />
-        </div>
-      </div>
-    );
-  }
-
-  if (goals.isError || goals.data.goals.length === 0) {
-    return null;
-  }
-
   return (
-    <section aria-labelledby="home-goals-title" className="flex flex-col gap-2">
-      <div className="flex items-baseline gap-2">
-        <h2 className="flex-1 text-sm font-medium" id="home-goals-title">
-          {m.nav_goals()}
-        </h2>
-        <Link
-          className="text-muted-foreground hover:text-foreground text-xs"
-          to="/goals"
-        >
-          {m.goals_see_all()}
-        </Link>
-      </div>
-      <div className="grid gap-3 @lg/home:grid-cols-2">
-        {goals.data.goals.slice(0, GOALS_SHOWN).map((goal) => (
-          <SavingsGoalCard
-            currency={goals.data.currency}
-            goal={goal}
-            key={goal.id}
-          />
-        ))}
-      </div>
-    </section>
+    <WidgetCard
+      action={
+        <WidgetAction>
+          <Link to="/goals">{m.home_see_all()}</Link>
+        </WidgetAction>
+      }
+      className="h-full"
+      title={m.nav_goals()}
+    >
+      {goals.isPending ? (
+        <WidgetLoading label={m.home_goals_loading()}>
+          <SavingsGoalCardSkeleton />
+        </WidgetLoading>
+      ) : null}
+      {goals.isError ? (
+        <WidgetError
+          isRetrying={goals.isRefetching}
+          message={m.home_goals_error()}
+          onRetry={() => {
+            goals.refetch();
+          }}
+        />
+      ) : null}
+      {goals.data && goals.data.goals.length === 0 ? (
+        <WidgetEmpty>
+          {m.home_goals_empty()}{" "}
+          <Link
+            className="text-foreground font-medium underline underline-offset-4"
+            to="/goals"
+          >
+            {m.home_goals_create()}
+          </Link>
+        </WidgetEmpty>
+      ) : null}
+      {goals.data && goals.data.goals.length > 0 ? (
+        <ul className="flex flex-col gap-5">
+          {goals.data.goals.slice(0, GOALS_SHOWN).map((goal) => (
+            <li key={goal.id}>
+              <SavingsGoalCard
+                className="gap-2 rounded-none border-0 bg-transparent p-0 shadow-none"
+                currency={goals.data.currency}
+                goal={goal}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </WidgetCard>
   );
 };
