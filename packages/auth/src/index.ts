@@ -169,7 +169,7 @@ const enforceAuthPolicy = createAuthMiddleware(async (ctx) => {
 
   if (
     passwordProof === null ||
-    new Date(passwordProof.expiresAt).getTime() <= Date.now()
+    z.coerce.date().parse(passwordProof.expiresAt).getTime() <= Date.now()
   ) {
     throw APIError.from("FORBIDDEN", {
       code: "SESSION_NOT_FRESH",

@@ -247,7 +247,7 @@ describe("REAUTH_PATHS", () => {
 
       const headers = await sessionHeaders();
 
-      setSystemTime(new Date(SIGNED_IN_AT.getTime() + REAUTH_WINDOW_MS));
+      setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS);
 
       expect(
         await answerOf("/reauthenticate", { password: PASSWORD }, headers)
@@ -265,11 +265,11 @@ describe("REAUTH_PATHS", () => {
     setSystemTime(SIGNED_IN_AT);
 
     const headers = await sessionHeaders();
-    const confirmedAt = SIGNED_IN_AT.getTime() + REAUTH_WINDOW_MS;
+    const confirmedAt = SIGNED_IN_AT + REAUTH_WINDOW_MS;
 
-    setSystemTime(new Date(confirmedAt));
+    setSystemTime(confirmedAt);
     await answerOf("/reauthenticate", { password: PASSWORD }, headers);
-    setSystemTime(new Date(confirmedAt + REAUTH_WINDOW_MS));
+    setSystemTime(confirmedAt + REAUTH_WINDOW_MS);
 
     expect(await answerOf("/unlink-account", {}, headers)).toEqual({
       code: "SESSION_NOT_FRESH",
@@ -283,7 +283,7 @@ describe("REAUTH_PATHS", () => {
 
     const headers = await sessionHeaders();
 
-    setSystemTime(new Date(SIGNED_IN_AT.getTime() + REAUTH_WINDOW_MS));
+    setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS);
 
     expect(
       await answerOf(
@@ -319,9 +319,7 @@ describe("REAUTH_PATHS", () => {
 
     const headers = await sessionHeaders();
 
-    setSystemTime(
-      new Date(SIGNED_IN_AT.getTime() + SESSION_EXPIRY_SECONDS * 1000 - 1)
-    );
+    setSystemTime(SIGNED_IN_AT + SESSION_EXPIRY_SECONDS * 1000 - 1);
 
     expect(await answerOf("/list-sessions", {}, headers)).toEqual({
       code: undefined,
