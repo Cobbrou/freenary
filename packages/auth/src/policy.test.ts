@@ -8,9 +8,11 @@ import {
   test,
 } from "bun:test";
 
+import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { env } from "@freenary/env/server";
 import { betterAuth } from "better-auth";
+import { hashPassword } from "better-auth/crypto";
 import {
   getSchema,
   parseAdditionalUserInputFromProviderProfile,
@@ -24,6 +26,7 @@ import { betterAuthUserOf } from "./person-name";
 import {
   OTP_ISSUING_PATH,
   REAUTH_WINDOW_SECONDS,
+  SESSION_EXPIRY_SECONDS,
   USER_ADDITIONAL_FIELDS,
   USER_NAME_FIELDS,
 } from "./policy";
@@ -34,11 +37,14 @@ const SIGNED_IN_AT = Temporal.Instant.from(
 
 const REAUTH_WINDOW_MS = REAUTH_WINDOW_SECONDS * 1000;
 const EMAIL = "policy@example.test";
+const PASSWORD = "a-policy-password-1234";
 
 const AUTH_URL = `${auth.options.baseURL}/api/auth`;
 
 const REAUTHENTICATED_PATHS = [
   "/api-key/create",
+  "/change-email",
+  "/delete-user",
   "/link-social",
   "/passkey/delete-passkey",
   "/passkey/generate-register-options",
@@ -102,6 +108,18 @@ const createVerifiedUser = async (): Promise<string> => {
   );
 
   return user.id;
+};
+
+const givePassword = async (): Promise<void> => {
+  await prisma.account.create({
+    data: {
+      accountId: userId,
+      id: crypto.randomUUID(),
+      password: await hashPassword(PASSWORD),
+      providerId: "credential",
+      userId,
+    },
+  });
 };
 
 const sessionHeaders = async (): Promise<Headers> => {
@@ -219,6 +237,94 @@ describe("REAUTH_PATHS", () => {
 
   test.each(REAUTHENTICATED_PATHS)("refuses a guest on %s", async (path) => {
     expect(await answerOf(path)).toEqual({ code: "UNAUTHORIZED", status: 401 });
+  });
+
+  test.each(REAUTHENTICATED_PATHS)(
+    "lets a stale session through after its password is confirmed on %s",
+    async (path) => {
+      await givePassword();
+      setSystemTime(SIGNED_IN_AT);
+
+      const headers = await sessionHeaders();
+
+      setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS);
+
+      expect(
+        await answerOf("/reauthenticate", { password: PASSWORD }, headers)
+      ).toEqual({ code: undefined, status: 200 });
+
+      const { code, status } = await answerOf(path, {}, headers);
+
+      expect(code).not.toBe("SESSION_NOT_FRESH");
+      expect(status).not.toBe(401);
+    }
+  );
+
+  test("asks again once the confirmed password is as old as the window", async () => {
+    await givePassword();
+    setSystemTime(SIGNED_IN_AT);
+
+    const headers = await sessionHeaders();
+    const confirmedAt = SIGNED_IN_AT + REAUTH_WINDOW_MS;
+
+    setSystemTime(confirmedAt);
+    await answerOf("/reauthenticate", { password: PASSWORD }, headers);
+    setSystemTime(confirmedAt + REAUTH_WINDOW_MS);
+
+    expect(await answerOf("/unlink-account", {}, headers)).toEqual({
+      code: "SESSION_NOT_FRESH",
+      status: 403,
+    });
+  });
+
+  test("keeps a stale session out after a wrong password", async () => {
+    await givePassword();
+    setSystemTime(SIGNED_IN_AT);
+
+    const headers = await sessionHeaders();
+
+    setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS);
+
+    expect(
+      await answerOf(
+        "/reauthenticate",
+        { password: "not-the-password" },
+        headers
+      )
+    ).toEqual({ code: "INVALID_PASSWORD", status: 400 });
+
+    expect(await answerOf("/unlink-account", {}, headers)).toEqual({
+      code: "SESSION_NOT_FRESH",
+      status: 403,
+    });
+  });
+
+  test("refuses to confirm a password on an account without one", async () => {
+    const headers = await sessionHeaders();
+
+    expect(
+      await answerOf("/reauthenticate", { password: PASSWORD }, headers)
+    ).toEqual({ code: "INVALID_PASSWORD", status: 400 });
+  });
+
+  test("refuses a guest on /reauthenticate", async () => {
+    expect(await answerOf("/reauthenticate", { password: PASSWORD })).toEqual({
+      code: "UNAUTHORIZED",
+      status: 401,
+    });
+  });
+
+  test("keeps the active sessions list open for a session's whole life", async () => {
+    setSystemTime(SIGNED_IN_AT);
+
+    const headers = await sessionHeaders();
+
+    setSystemTime(SIGNED_IN_AT + SESSION_EXPIRY_SECONDS * 1000 - 1);
+
+    expect(await answerOf("/list-sessions", {}, headers)).toEqual({
+      code: undefined,
+      status: 200,
+    });
   });
 });
 

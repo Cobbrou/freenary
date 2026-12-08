@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { authClient } from "@/shared/auth";
 
+import { withReauth } from "./reauth-prompt";
 import type { SecurityRequestError } from "./security-error-messages";
 import { passkeyErrorMessage } from "./security-error-messages";
 
@@ -20,7 +21,9 @@ const DISMISSED_CEREMONY_CODES = {
 export const usePasskeyActions = () => {
   const addMutation = useMutation({
     mutationFn: async (name: string): Promise<boolean> => {
-      const { error } = await authClient.passkey.addPasskey({ name });
+      const { error } = await withReauth(() =>
+        authClient.passkey.addPasskey({ name })
+      );
 
       if (!error) {
         return true;
@@ -66,7 +69,9 @@ export const usePasskeyActions = () => {
 
   const removeMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await authClient.passkey.deletePasskey({ id });
+      const { error } = await withReauth(() =>
+        authClient.passkey.deletePasskey({ id })
+      );
 
       if (error) {
         throw new Error(passkeyErrorMessage(error));

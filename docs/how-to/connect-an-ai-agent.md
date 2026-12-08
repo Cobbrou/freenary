@@ -8,7 +8,7 @@ This page connects an AI agent to your Freenary account. The agent talks to Free
 ## Before you start
 
 - A running Freenary instance that the agent's computer can reach, such as `https://freenary.example.com`.
-- An account on it that you signed in to less than 15 minutes ago. Creating a key needs a recent sign-in.
+- An account on it. Creating a key needs a sign-in less than 15 minutes old: past that, Freenary asks for your password again. An account without a password signs out and in again.
 - An agent that supports remote MCP servers over Streamable HTTP with a custom header, such as Claude Code.
 
 ## Steps
@@ -79,7 +79,7 @@ The answer's `result.content[0].text` holds `{"logs":[],"result":true}` once a b
 - A `run_script` result with `isError: true` that says the rate limit is reached → the tool calls inside the script used up the key's limit. Wait a minute, or ask for a script that makes fewer calls.
 - A `run_script` result with `isError: true` that says the script ran longer than 10 seconds → ask for a shorter period or fewer calls per script.
 - `403` with the body `forbidden_origin` → the request came from a web page on another site. Call the server from the agent, not from a browser page.
-- **Create key** fails with "Sign in again before changing how your account is accessed: this needs a session less than 15 minutes old." → your sign-in is older than that. Sign out, sign in, and create the key again.
+- **Create key** fails with "Sign in again before changing how your account is accessed: this needs a session less than 15 minutes old." → your sign-in is older than that, and no password was confirmed. Confirm it when Freenary asks. On an account without a password, sign out, sign in, and create the key again.
 - `502 Bad Gateway` → the tool took longer than the web app waits for the API server. See [One address for the browser](../explanation/architecture.md#one-address-for-the-browser). Ask for a shorter period.
 
 ## Related

@@ -698,7 +698,7 @@ const CREDENTIALS = [
     `- A key may make at most ${API_KEY_RATE_LIMIT.maxRequests} requests per ${API_KEY_RATE_LIMIT.timeWindowMs / MILLISECONDS_PER_SECOND} seconds. Past that, a call gets ${code("429 rate_limited")}.`,
     `- An unknown, revoked or expired key gets ${code("401 invalid_api_key")}.`,
     `- A key cannot call an ${code("Operator")} procedure.`,
-    `- A key cannot call ${code("/api/auth/*")}, except ${code(`/api/auth${API_KEY_SESSION_PATH}`)}: Better Auth answers ${code("403")} with the code ${code("API_KEY_NOT_ALLOWED")}. Creating a key needs a session cookie from a sign-in less than ${REAUTH_WINDOW_SECONDS / SECONDS_PER_MINUTE} minutes old.`,
+    `- A key cannot call ${code("/api/auth/*")}, except ${code(`/api/auth${API_KEY_SESSION_PATH}`)}: Better Auth answers ${code("403")} with the code ${code("API_KEY_NOT_ALLOWED")}. Creating a key needs a session cookie from a sign-in, or a password confirmed through ${code("/api/auth/reauthenticate")}, less than ${REAUTH_WINDOW_SECONDS / SECONDS_PER_MINUTE} minutes old.`,
   ].join("\n"),
 ].join("\n\n");
 

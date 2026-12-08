@@ -31,6 +31,8 @@ export const REAUTH_WINDOW_SECONDS = 900;
 
 export const REAUTH_PATHS = {
   "/api-key/create": true,
+  "/change-email": true,
+  "/delete-user": true,
   "/link-social": true,
   "/passkey/delete-passkey": true,
   "/passkey/generate-register-options": true,
@@ -41,6 +43,7 @@ export const REAUTH_PATHS = {
 export const RATE_LIMIT_RULES = {
   "/passkey/generate-authenticate-options": { max: 20, window: 60 },
   "/passkey/verify-authentication": { max: 20, window: 60 },
+  "/reauthenticate": { max: 5, window: 300 },
   "/sign-in/email": { max: 10, window: 60 },
   "/sign-in/social": { max: 10, window: 60 },
   "/sign-up/email": { max: 5, window: 300 },
