@@ -386,6 +386,29 @@ export const getAccount = (
     { token }
   );
 
+export const samePowensOrigin = Effect.fnUntraced(function* samePowensOrigin(
+  firstPage: string,
+  href: string | null | undefined
+) {
+  if (!href) {
+    return;
+  }
+
+  const next = URL.parse(href, firstPage);
+
+  if (next?.origin !== new URL(firstPage).origin) {
+    return yield* new PowensRequestFailed({
+      operation: "transactions",
+      reason: {
+        detail: `next page ${href} is not on the Powens host`,
+        kind: "undecodable",
+      },
+    });
+  }
+
+  return next.href;
+});
+
 export const collectTransactionPages = Effect.fnUntraced(
   function* collectTransactionPages(
     firstPage: string,
@@ -416,7 +439,7 @@ export const collectTransactionPages = Effect.fnUntraced(
       const page: PowensTransactionPage = yield* readPage(nextPage);
 
       collected.push(...(page.transactions ?? []));
-      nextPage = page._links?.next?.href ?? undefined;
+      nextPage = yield* samePowensOrigin(firstPage, page._links?.next?.href);
     }
 
     return collected;
