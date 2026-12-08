@@ -15,10 +15,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from "@freenary/ui/components/sidebar";
-import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import {
   AppearanceIcon,
   BookOpenIcon,
@@ -43,6 +40,7 @@ import {
 } from "@/shared/ui/theme-menu-items";
 
 import { useAvailableUpdate } from "./use-available-update";
+import { openInNewTab, useSignOut } from "./use-sign-out";
 import { UserIdentity } from "./user-identity";
 
 const UPDATE_NOTES_ROW = 0;
@@ -52,31 +50,14 @@ const THEME_ROW = 3;
 const DOCS_ROW = 4;
 const SIGN_OUT_ROW = 5;
 
-const openInNewTab = (url: string) => {
-  window.open(url, "_blank", "noopener,noreferrer");
-};
-
 const SUBMENU_CLASS = "w-48 min-w-0";
 
 export const SidebarUserMenu = () => {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { isMobile } = useSidebar();
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { data: session, isPending } = authClient.useSession();
   const themeCheckedIndex = useThemeCheckedIndex();
   const update = useAvailableUpdate();
 
-  const refetchSessionThenLeaveAndDropCache = async () => {
-    await refetch();
-    await navigate({ to: "/login" });
-    queryClient.clear();
-  };
-
-  const handleSignOut = () => {
-    authClient.signOut({
-      fetchOptions: { onSuccess: refetchSessionThenLeaveAndDropCache },
-    });
-  };
+  const handleSignOut = useSignOut();
 
   return (
     <SidebarMenu>
@@ -103,7 +84,7 @@ export const SidebarUserMenu = () => {
           <DropdownContent
             align="end"
             className="min-w-56"
-            side={isMobile ? "bottom" : "right"}
+            side="right"
             sideOffset={4}
           >
             <DropdownLabel>

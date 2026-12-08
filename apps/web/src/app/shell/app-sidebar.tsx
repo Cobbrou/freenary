@@ -12,10 +12,10 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
   SidebarSeparator,
+  useSidebar,
 } from "@freenary/ui/components/sidebar";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "@tanstack/react-router";
-import { LayoutDashboard, LayoutDashboardPlus } from "kubai-icons-react";
 import { SearchIcon } from "kubai-icons-react/line";
 import { useRef } from "react";
 
@@ -24,24 +24,25 @@ import {
   useDashboardUpdates,
 } from "@/entities/dashboard";
 import { m } from "@/paraglide/messages.js";
-import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
 import { kubaiIcon } from "@/shared/lib/kubai-icon";
 import { AiUpdateScope } from "@/shared/ui/ai-update-scope";
 import type { AiUpdateScopeHandle } from "@/shared/ui/ai-update-scope";
 
 import { setCommandMenuOpen } from "./command-menu-state";
-import { isCurrentNav, MAIN_NAV_ITEMS, SETTINGS_NAV_ITEM } from "./nav-items";
+import {
+  DASHBOARD_ICON,
+  isCurrentNav,
+  MAIN_NAV_ITEMS,
+  NEW_DASHBOARD_ICON,
+  SETTINGS_NAV_ITEM,
+} from "./nav-items";
 import type { NavEntry } from "./nav-items";
+import { SidebarNotifications } from "./shell-notifications";
 import { SidebarBrand } from "./sidebar-brand";
 import { SidebarFirstSteps } from "./sidebar-first-steps";
-import { SidebarNotifications } from "./sidebar-notifications";
 import { SidebarUserMenu } from "./sidebar-user-menu";
 
 const DASHBOARD_SKELETON_ROWS = 3;
-
-const DashboardIcon = kubaiIcon(LayoutDashboard, CHART_COLOR_VARS.grey);
-
-const NewDashboardIcon = kubaiIcon(LayoutDashboardPlus, CHART_COLOR_VARS.pink);
 
 const NavRow = ({ item, pathname }: { item: NavEntry; pathname: string }) => (
   <SidebarMenuItem>
@@ -94,7 +95,7 @@ const DashboardsGroup = ({ pathname }: { pathname: string }) => {
             {dashboards.data?.dashboards.map((dashboard) => (
               <SidebarMenuItem key={dashboard.id}>
                 <SidebarMenuButton
-                  icon={DashboardIcon}
+                  icon={DASHBOARD_ICON}
                   isActive={pathname === `/dashboards/${dashboard.id}`}
                   render={
                     <Link
@@ -110,7 +111,7 @@ const DashboardsGroup = ({ pathname }: { pathname: string }) => {
             ))}
             <SidebarMenuItem>
               <SidebarMenuButton
-                icon={NewDashboardIcon}
+                icon={NEW_DASHBOARD_ICON}
                 render={
                   <Link
                     search={{ draft: m.dashboards_new_prompt() }}
@@ -131,7 +132,7 @@ const DashboardsGroup = ({ pathname }: { pathname: string }) => {
 const RAIL_BELOW_THE_BANNER =
   "top-[var(--update-banner-height,0px)] h-[calc(100svh-var(--update-banner-height,0px))]";
 
-export const AppSidebar = () => {
+const DesktopSidebar = () => {
   const pathname = useLocation({ select: (location) => location.pathname });
 
   return (
@@ -169,4 +170,10 @@ export const AppSidebar = () => {
       </SidebarFooter>
     </Sidebar>
   );
+};
+
+export const AppSidebar = () => {
+  const { isMobile } = useSidebar();
+
+  return isMobile ? null : <DesktopSidebar />;
 };

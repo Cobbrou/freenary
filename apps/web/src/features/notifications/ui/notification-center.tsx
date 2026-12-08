@@ -12,20 +12,20 @@ import {
 } from "@freenary/ui/components/sidebar";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { BellIcon, BellOffIcon } from "kubai-icons-react/line";
-import { useId, useRef, useState } from "react";
-import type { Ref } from "react";
+import { useId } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { useNow } from "@/shared/lib/calendar-day";
 
-import { useBrowserNotifications } from "../model/browser-notifications";
 import { groupsOf } from "../model/notification-groups";
 import type {
   NotificationEntry,
   NotificationGroup,
 } from "../model/notification-groups";
-import { useNotifications } from "../model/use-notifications";
+import type { NotificationCenterState } from "../model/use-notification-center";
+import type { useNotifications } from "../model/use-notifications";
 import { NotificationBundle, NotificationItem } from "./notification-item";
 
 const SKELETON_ROWS = ["first", "second", "third"] as const;
@@ -170,80 +170,59 @@ const PanelBody = ({
   );
 };
 
-const nextFocusTarget = (
-  list: HTMLDivElement | null,
-  dismissedId: string
-): HTMLElement | null => {
-  const openers = [
-    ...(list?.querySelectorAll<HTMLElement>(
-      "[data-notification-id] > [data-notification-open]"
-    ) ?? []),
-  ];
+export const badgeCount = (count: number) =>
+  count > MAX_BADGE ? `${MAX_BADGE}+` : String(count);
 
-  const index = openers.findIndex(
-    (opener) => opener.parentElement?.dataset.notificationId === dismissedId
-  );
+export const notificationsLabel = (unreadCount: number) =>
+  unreadCount > 0
+    ? m.nav_notifications_unread({ count: unreadCount })
+    : m.nav_notifications();
 
-  return openers[index + 1] ?? openers[index - 1] ?? null;
-};
+export const NotificationPanel = ({
+  state,
+  title,
+}: {
+  state: NotificationCenterState;
+  title: ReactNode;
+}) => (
+  <>
+    <div className="border-border flex h-10 shrink-0 items-center gap-1 border-b ps-3.5 pe-1.5">
+      {title}
+      {state.center.notifications.length > 0 ? (
+        <Button onClick={state.handleDismissAll} size="compact" variant="ghost">
+          {m.notifications_dismiss_all()}
+        </Button>
+      ) : null}
+    </div>
+    <PanelBody
+      center={state.center}
+      listRef={state.listRef}
+      onDismiss={state.handleDismiss}
+      onOpen={state.handleOpen}
+    />
+  </>
+);
 
 export const NotificationCenter = ({
-  onOpen,
+  state,
   triggerRef,
 }: {
-  onOpen: (notification: NotificationEntry) => void;
+  state: NotificationCenterState;
   triggerRef?: Ref<HTMLButtonElement>;
 }) => {
-  const center = useNotifications();
-  const [isOpen, setIsOpen] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
-  const hasUnread = center.unreadCount > 0;
-  const hasAny = center.notifications.length > 0;
-
-  const handleOpenChange = (open: boolean) => {
-    setIsOpen(open);
-
-    if (open && hasUnread) {
-      center.markAllRead();
-    }
-
-    if (!open) {
-      void center.refresh();
-    }
-  };
-
-  const handleOpen = (notification: NotificationEntry) => {
-    if (!notification.isRead) {
-      center.markRead(notification);
-    }
-
-    handleOpenChange(false);
-    onOpen(notification);
-  };
-
-  useBrowserNotifications(center.notifications, handleOpen);
-
-  const handleDismiss = (notification: NotificationEntry) => {
-    const target = nextFocusTarget(listRef.current, notification.id);
-
-    center.dismiss(notification);
-    (target ?? popupRef.current)?.focus();
-  };
+  const { unreadCount } = state.center;
 
   return (
     <SidebarMenuItem>
-      <Popover onOpenChange={handleOpenChange} open={isOpen}>
+      <Popover onOpenChange={state.handleOpenChange} open={state.isOpen}>
         <PopoverTrigger
           render={
             <SidebarMenuButton
               aria-label={
-                hasUnread
-                  ? m.nav_notifications_unread({ count: center.unreadCount })
-                  : undefined
+                unreadCount > 0 ? notificationsLabel(unreadCount) : undefined
               }
               icon={BellIcon}
-              isActive={isOpen}
+              isActive={state.isOpen}
               ref={triggerRef}
             />
           }
@@ -253,44 +232,27 @@ export const NotificationCenter = ({
         <PopoverContent
           align="end"
           className="w-90 max-w-[calc(100vw-1rem)] gap-0 overflow-hidden p-0"
-          ref={popupRef}
+          ref={state.panelRef}
           side="right"
           sideOffset={24}
           tabIndex={-1}
         >
-          <div className="border-border flex h-10 shrink-0 items-center gap-1 border-b ps-3.5 pe-1.5">
-            <PopoverTitle className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-              {m.notifications_title()}
-            </PopoverTitle>
-            {hasAny ? (
-              <Button
-                onClick={() => {
-                  center.dismissAll();
-                  popupRef.current?.focus();
-                }}
-                size="compact"
-                variant="ghost"
-              >
-                {m.notifications_dismiss_all()}
-              </Button>
-            ) : null}
-          </div>
-          <PanelBody
-            center={center}
-            listRef={listRef}
-            onDismiss={handleDismiss}
-            onOpen={handleOpen}
+          <NotificationPanel
+            state={state}
+            title={
+              <PopoverTitle className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
+                {m.notifications_title()}
+              </PopoverTitle>
+            }
           />
         </PopoverContent>
       </Popover>
-      {hasUnread ? (
+      {unreadCount > 0 ? (
         <SidebarMenuBadge
           aria-hidden="true"
           className="bg-primary text-primary-foreground top-1/2 -translate-y-1/2 rounded-full"
         >
-          {center.unreadCount > MAX_BADGE
-            ? `${MAX_BADGE}+`
-            : center.unreadCount}
+          {badgeCount(unreadCount)}
         </SidebarMenuBadge>
       ) : null}
     </SidebarMenuItem>
