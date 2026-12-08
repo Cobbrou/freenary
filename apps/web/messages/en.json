@@ -1325,7 +1325,7 @@
   "onboarding_bank_description": "Connect at least one bank account to import your transactions and balances.",
   "onboarding_bank_title": "Connect your bank",
   "onboarding_bank_unavailable_ask_operator": "Ask your instance’s operator to set up a banking provider, then reload this page.",
-  "onboarding_budget_description": "Add a monthly amount for each category you want to plan, and Freenary compares your spending with it. You can change it later in Settings, under Budget.",
+  "onboarding_budget_description": "Set a monthly amount per category to track your spending.",
   "onboarding_budget_month_description": "Choose when your salary usually arrives, so it counts in the month it pays for.",
   "onboarding_budget_month_title": "When does your month start?",
   "onboarding_budget_save_and_finish": "Save and finish",
