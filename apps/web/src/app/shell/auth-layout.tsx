@@ -21,6 +21,7 @@ import { AppSidebar } from "./app-sidebar";
 import { BOTTOM_TAB_BAR_CLEARANCE, BottomTabBar } from "./bottom-tab-bar";
 import { AppCommandMenu } from "./command-menu";
 import { isFullWidthRoute } from "./nav-items";
+import { ShellNotificationsProvider } from "./shell-notifications";
 import { SyncProgressToast } from "./sync-progress-toast";
 import { UpdateBanner } from "./update-banner";
 import { useAvailableUpdate } from "./use-available-update";
@@ -38,45 +39,47 @@ export const AuthLayout = () => {
       <div className="flex min-h-svh flex-col">
         <UpdateBanner latest={latestRelease} />
         <SidebarProvider className={SHELL_BELOW_THE_BANNER}>
-          <AppSidebar />
-          <SidebarInset className={BOTTOM_TAB_BAR_CLEARANCE}>
-            <header className="flex h-16 shrink-0 items-center gap-2 px-4">
-              <SidebarTrigger className="-ms-1" size="icon" />
-              <Separator
-                orientation="vertical"
-                className="me-2 h-4 !self-auto"
-              />
-              <Breadcrumb>
-                <BreadcrumbList>
-                  {trail.map(({ label, link }, depth) => (
-                    <BreadcrumbItem key={`${depth}-${label}`}>
-                      {link === undefined ? (
-                        <BreadcrumbPage className="max-w-64">
-                          {label}
-                        </BreadcrumbPage>
-                      ) : (
-                        <BreadcrumbLink render={<Link {...link} />}>
-                          {label}
-                        </BreadcrumbLink>
-                      )}
-                    </BreadcrumbItem>
-                  ))}
-                </BreadcrumbList>
-              </Breadcrumb>
-            </header>
-            <SyncProgressToast />
-            <div
-              className={cn(
-                "mx-auto flex w-full flex-1 flex-col",
-                !isFullWidthRoute(routeId) && "max-w-5xl"
-              )}
-            >
-              <AuthGate audience="member">
-                <Outlet />
-              </AuthGate>
-            </div>
-          </SidebarInset>
-          <BottomTabBar />
+          <ShellNotificationsProvider>
+            <AppSidebar />
+            <SidebarInset className={BOTTOM_TAB_BAR_CLEARANCE}>
+              <header className="flex h-16 shrink-0 items-center gap-2 px-4">
+                <SidebarTrigger className="-ms-1 max-md:hidden" size="icon" />
+                <Separator
+                  orientation="vertical"
+                  className="me-2 h-4 !self-auto max-md:hidden"
+                />
+                <Breadcrumb>
+                  <BreadcrumbList>
+                    {trail.map(({ label, link }, depth) => (
+                      <BreadcrumbItem key={`${depth}-${label}`}>
+                        {link === undefined ? (
+                          <BreadcrumbPage className="max-w-64">
+                            {label}
+                          </BreadcrumbPage>
+                        ) : (
+                          <BreadcrumbLink render={<Link {...link} />}>
+                            {label}
+                          </BreadcrumbLink>
+                        )}
+                      </BreadcrumbItem>
+                    ))}
+                  </BreadcrumbList>
+                </Breadcrumb>
+              </header>
+              <SyncProgressToast />
+              <div
+                className={cn(
+                  "mx-auto flex w-full flex-1 flex-col",
+                  !isFullWidthRoute(routeId) && "max-w-5xl"
+                )}
+              >
+                <AuthGate audience="member">
+                  <Outlet />
+                </AuthGate>
+              </div>
+            </SidebarInset>
+            <BottomTabBar />
+          </ShellNotificationsProvider>
         </SidebarProvider>
         <AppCommandMenu />
       </div>

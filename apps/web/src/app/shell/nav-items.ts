@@ -3,6 +3,8 @@ import type { LinkOptions } from "@tanstack/react-router";
 import {
   ChartPie,
   Home,
+  LayoutDashboard,
+  LayoutDashboardPlus,
   MessagesSparkle,
   PiggyBank,
   Receipt,
@@ -15,10 +17,12 @@ import { m } from "@/paraglide/messages.js";
 import { DEFAULT_SETTINGS_SECTION } from "@/shared/config";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
 import type { ChartColorVar } from "@/shared/lib/chart-colors";
+import { kubaiIcon } from "@/shared/lib/kubai-icon";
 
 interface NavItem {
   color: ChartColorVar;
   icon: KubaiIconComponent;
+  inTabBar: boolean;
   label: () => string;
   routeId: string;
   to: string;
@@ -30,6 +34,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.blue,
     icon: Home,
+    inTabBar: true,
     label: m.nav_home,
     routeId: "/_auth/",
     to: "/",
@@ -37,6 +42,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.pink,
     icon: MessagesSparkle,
+    inTabBar: true,
     label: m.nav_ask,
     routeId: "/_auth/ask",
     to: "/ask",
@@ -44,6 +50,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.green,
     icon: Receipt,
+    inTabBar: true,
     label: m.nav_budget_transactions,
     routeId: "/_auth/budget/transactions",
     to: "/budget/transactions",
@@ -51,6 +58,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.orange,
     icon: Repeat,
+    inTabBar: false,
     label: m.nav_budget_recurring,
     routeId: "/_auth/budget/recurring",
     to: "/budget/recurring",
@@ -58,6 +66,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.purple,
     icon: ChartPie,
+    inTabBar: true,
     label: m.nav_wealth,
     routeId: "/_auth/wealth",
     to: "/wealth",
@@ -65,6 +74,7 @@ export const MAIN_NAV_ITEMS = [
   {
     color: CHART_COLOR_VARS.red,
     icon: PiggyBank,
+    inTabBar: false,
     label: m.nav_goals,
     routeId: "/_auth/goals",
     to: "/goals",
@@ -74,6 +84,7 @@ export const MAIN_NAV_ITEMS = [
 export const SETTINGS_NAV_ITEM = {
   color: CHART_COLOR_VARS.grey,
   icon: Settings,
+  inTabBar: false,
   label: m.nav_settings,
   routeId: "/_auth/settings",
   to: "/settings",
@@ -83,6 +94,15 @@ export const NAV_ITEMS = [
   ...MAIN_NAV_ITEMS,
   SETTINGS_NAV_ITEM,
 ] as const satisfies readonly NavItem[];
+
+export const DASHBOARD_ICON = kubaiIcon(LayoutDashboard, CHART_COLOR_VARS.grey);
+
+export const NEW_DASHBOARD_ICON = kubaiIcon(
+  LayoutDashboardPlus,
+  CHART_COLOR_VARS.pink
+);
+
+export const TAB_BAR_ITEMS = NAV_ITEMS.filter((item) => item.inTabBar);
 
 const ACCOUNT_ROUTE_ID = "/_auth/accounts/$accountId";
 
@@ -106,6 +126,10 @@ export const isCurrentNav = (pathname: string, to: string): boolean =>
   to === "/"
     ? pathname === to
     : pathname === to || pathname.startsWith(`${to}/`);
+
+export const isMenuSheetRoute = (pathname: string): boolean =>
+  pathname.startsWith("/dashboards/") ||
+  NAV_ITEMS.some((item) => !item.inTabBar && isCurrentNav(pathname, item.to));
 
 const HOME_LINK = linkOptions({ to: "/" });
 
