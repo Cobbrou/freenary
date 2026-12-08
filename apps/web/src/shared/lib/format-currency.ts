@@ -65,3 +65,34 @@ export const formatSignedCurrency = (
     signDisplay: "exceptZero",
     style: "currency",
   }).format(fromMinor(amountMinorUnits, currency));
+
+export interface CurrencyParts {
+  minor: string;
+  whole: string;
+  trail: string;
+}
+
+const joinParts = (slice: Intl.NumberFormatPart[]) =>
+  slice.map((part) => part.value).join("");
+
+export const formatCurrencyParts = (
+  amountMinorUnits: number,
+  currency: string
+): CurrencyParts => {
+  const parts = currencyFormat(currency).formatToParts(
+    fromMinor(amountMinorUnits, currency)
+  );
+
+  const decimalAt = parts.findIndex((part) => part.type === "decimal");
+  const fractionAt = parts.findIndex((part) => part.type === "fraction");
+
+  if (decimalAt === -1 || fractionAt === -1) {
+    return { minor: "", trail: "", whole: joinParts(parts) };
+  }
+
+  return {
+    minor: joinParts(parts.slice(decimalAt, fractionAt + 1)),
+    trail: joinParts(parts.slice(fractionAt + 1)),
+    whole: joinParts(parts.slice(0, decimalAt)),
+  };
+};

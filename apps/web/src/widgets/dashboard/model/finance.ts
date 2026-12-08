@@ -28,8 +28,10 @@ export interface PacePoint {
 
 export interface SpendingPace {
   currentToDateMinor: number;
+  monthDays: number;
   monthTotalMinor: number;
   points: PacePoint[];
+  previousByDay: number[];
   previousMonthTotalMinor: number;
   previousToDateMinor: number;
 }
@@ -135,8 +137,12 @@ export const spendingPace = (
 
   return {
     currentToDateMinor: currentTotals[dayOfMonth - 1] ?? 0,
+    monthDays: daysIn(months.current),
     monthTotalMinor: currentTotals.at(-1) ?? 0,
     points,
+    previousByDay: Array.from({ length: daysIn(months.current) }, (_, index) =>
+      previousAt(index + 1)
+    ),
     previousMonthTotalMinor: previousTotals.at(-1) ?? 0,
     previousToDateMinor: previousAt(dayOfMonth),
   };

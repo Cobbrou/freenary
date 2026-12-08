@@ -181,3 +181,19 @@ export const useWidgetTransactions = (
     })
   );
 };
+
+export const useMonthSankey = (today: Temporal.PlainDate) => {
+  const { isKnown, rule } = useBudgetMonth();
+
+  return widgetQuery(
+    useQuery(
+      orpc.budget.getSankeyData.queryOptions({
+        enabled: isKnown,
+        input: {
+          ...utcDayRangeOf(dashboardMonths(today, rule).current),
+          aggregation: "total",
+        },
+      })
+    )
+  );
+};

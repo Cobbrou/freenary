@@ -11,6 +11,7 @@ import { goalShare, goalStatusText } from "../model/goal-status";
 
 interface SavingsGoalCardProps {
   action?: ReactNode;
+  className?: string;
   currency: string;
   goal: SavingsGoal;
 }
@@ -22,6 +23,7 @@ const PERCENT_FORMAT: Intl.NumberFormatOptions = {
 
 export const SavingsGoalCard = ({
   action,
+  className,
   currency,
   goal,
 }: SavingsGoalCardProps) => {
@@ -29,7 +31,12 @@ export const SavingsGoalCard = ({
   const shareId = `savings-goal-${goal.id}`;
 
   return (
-    <article className="bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs">
+    <article
+      className={cn(
+        "bg-card flex flex-col gap-3 rounded-xl border p-4 shadow-xs",
+        className
+      )}
+    >
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="truncate text-sm font-medium" id={shareId}>
