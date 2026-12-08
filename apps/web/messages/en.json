@@ -1107,6 +1107,8 @@
   "dashboard_delete_description": "The dashboard goes away for good. The chat it came from stays in Ask.",
   "dashboard_delete_title": "Delete “{title}”?",
   "dashboard_from_chat": "From",
+  "dashboard_load_error_description": "Something went wrong while loading this dashboard. Try again.",
+  "dashboard_load_error_title": "This dashboard could not be loaded",
   "dashboard_loading": "Loading the dashboard",
   "dashboard_missing_description": "It may have been deleted. Ask for it again in Ask.",
   "dashboard_missing_home": "Back to Home",

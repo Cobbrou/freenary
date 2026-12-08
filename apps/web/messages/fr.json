@@ -1116,6 +1116,8 @@
   "dashboard_delete_description": "Le tableau de bord disparaît définitivement. La discussion dont il vient reste dans Demander.",
   "dashboard_delete_title": "Supprimer « {title} » ?",
   "dashboard_from_chat": "Depuis",
+  "dashboard_load_error_description": "Une erreur est survenue lors du chargement de ce tableau de bord. Réessayez.",
+  "dashboard_load_error_title": "Impossible de charger ce tableau de bord",
   "dashboard_loading": "Chargement du tableau de bord",
   "dashboard_missing_description": "Il a peut-être été supprimé. Redemandez-le dans Demander.",
   "dashboard_missing_home": "Retour à l’accueil",

@@ -33,6 +33,7 @@ import { MissingItem } from "@/shared/ui/missing-item";
 import { SyncButton } from "@/shared/ui/sync-button";
 import { DashboardGrid } from "@/widgets/dashboard";
 
+import { isDashboardNotFoundError } from "../model/is-dashboard-not-found-error";
 import { ChangeDashboardBar } from "./change-dashboard-bar";
 import { DeleteDashboardDialog } from "./delete-dashboard-dialog";
 import { RenameDashboardDialog } from "./rename-dashboard-dialog";
@@ -129,7 +130,7 @@ export const DashboardPage = () => {
     })
   );
 
-  if (dashboard.isError) {
+  if (dashboard.isError && isDashboardNotFoundError(dashboard.error)) {
     return (
       <MissingItem
         action={
@@ -140,6 +141,32 @@ export const DashboardPage = () => {
         description={m.dashboard_missing_description()}
         title={m.dashboard_missing_title()}
       />
+    );
+  }
+
+  if (dashboard.isError) {
+    return (
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          {m.dashboard_load_error_title()}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          {m.dashboard_load_error_description()}
+        </p>
+        <div>
+          <Button
+            loading={dashboard.isFetching}
+            onClick={() => {
+              void dashboard.refetch();
+            }}
+            size="compact"
+            type="button"
+            variant="tertiary"
+          >
+            {m.home_retry()}
+          </Button>
+        </div>
+      </div>
     );
   }
 
