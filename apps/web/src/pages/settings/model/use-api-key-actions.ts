@@ -7,6 +7,7 @@ import { authClient } from "@/shared/auth";
 import { AUTH_API_KEYS_QUERY_KEY } from "../api/auth-queries";
 import { expiresInSecondsOf } from "./api-key-expiry";
 import type { ApiKeyExpiryChoice } from "./api-key-expiry";
+import { withReauth } from "./reauth-prompt";
 import { apiKeyErrorMessage } from "./security-error-messages";
 
 export interface ApiKeyCreateInput {
@@ -26,8 +27,10 @@ export const useApiKeyActions = () => {
       name,
     }: ApiKeyCreateInput): Promise<string> => {
       const expiresIn = expiresInSecondsOf(expiry);
-      const { data: created, error } = await authClient.apiKey.create(
-        expiresIn === undefined ? { name } : { expiresIn, name }
+      const { data: created, error } = await withReauth(() =>
+        authClient.apiKey.create(
+          expiresIn === undefined ? { name } : { expiresIn, name }
+        )
       );
 
       if (error) {

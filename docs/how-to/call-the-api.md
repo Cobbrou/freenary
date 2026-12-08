@@ -8,7 +8,7 @@ This page gets a script talking to your Freenary account. You create an API key,
 ## Before you start
 
 - A running Freenary instance, such as `https://freenary.example.com`.
-- An account on it that you signed in to less than 15 minutes ago. Creating a key needs a recent sign-in.
+- An account on it. Creating a key needs a sign-in less than 15 minutes old: past that, Freenary asks for your password again. An account without a password signs out and in again.
 - `curl`, or any HTTP client.
 
 ## Steps

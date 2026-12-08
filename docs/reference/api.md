@@ -31,7 +31,7 @@ An API key acts as its account on `/rpc/*`, `/api-reference/*`, `/ai/chat` and `
 - A key may make at most 120 requests per 60 seconds. Past that, a call gets `429 rate_limited`.
 - An unknown, revoked or expired key gets `401 invalid_api_key`.
 - A key cannot call an `Operator` procedure.
-- A key cannot call `/api/auth/*`, except `/api/auth/get-session`: Better Auth answers `403` with the code `API_KEY_NOT_ALLOWED`. Creating a key needs a session cookie from a sign-in less than 15 minutes old.
+- A key cannot call `/api/auth/*`, except `/api/auth/get-session`: Better Auth answers `403` with the code `API_KEY_NOT_ALLOWED`. Creating a key needs a session cookie from a sign-in, or a password confirmed through `/api/auth/reauthenticate`, less than 15 minutes old.
 
 ## Procedures
 

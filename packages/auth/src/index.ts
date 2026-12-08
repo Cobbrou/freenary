@@ -46,7 +46,6 @@ import {
   RATE_LIMIT_DEFAULT,
   RATE_LIMIT_RULES,
   REAUTH_PATHS,
-  REAUTH_WINDOW_SECONDS,
   SESSION_EXPIRY_SECONDS,
   TRUSTED_DEVICE_SECONDS,
   USER_ADDITIONAL_FIELDS,
@@ -58,9 +57,9 @@ import {
   genericOAuthProviders,
   socialProviders,
 } from "./providers";
+import { REAUTH_WINDOW_MS, reauth, reauthIdentifierOf } from "./reauth";
 
 const APP_NAME = "Freenary";
-const MILLISECONDS_PER_SECOND = 1000;
 
 const webAppOrigin = new URL(env.CORS_ORIGIN);
 const passkeyRelyingPartyId = webAppOrigin.hostname;
@@ -90,6 +89,7 @@ const buildPlugins = (): BetterAuthPlugin[] => {
       },
       requireName: true,
     }),
+    reauth(),
   ];
 
   if (isEmailEnabled) {
@@ -159,7 +159,18 @@ const enforceAuthPolicy = createAuthMiddleware(async (ctx) => {
   const sessionAge =
     Temporal.Now.instant().epochMilliseconds - createdAt.getTime();
 
-  if (sessionAge >= REAUTH_WINDOW_SECONDS * MILLISECONDS_PER_SECOND) {
+  if (sessionAge < REAUTH_WINDOW_MS) {
+    return;
+  }
+
+  const passwordProof = await ctx.context.internalAdapter.findVerificationValue(
+    reauthIdentifierOf(session.session.id)
+  );
+
+  if (
+    passwordProof === null ||
+    new Date(passwordProof.expiresAt).getTime() <= Date.now()
+  ) {
     throw APIError.from("FORBIDDEN", {
       code: "SESSION_NOT_FRESH",
       message: "Session is not fresh",

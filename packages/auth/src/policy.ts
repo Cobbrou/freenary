@@ -43,6 +43,7 @@ export const REAUTH_PATHS = {
 export const RATE_LIMIT_RULES = {
   "/passkey/generate-authenticate-options": { max: 20, window: 60 },
   "/passkey/verify-authentication": { max: 20, window: 60 },
+  "/reauthenticate": { max: 5, window: 300 },
   "/sign-in/email": { max: 10, window: 60 },
   "/sign-in/social": { max: 10, window: 60 },
   "/sign-up/email": { max: 5, window: 300 },

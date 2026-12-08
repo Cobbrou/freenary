@@ -49,6 +49,7 @@ import { SecurityAccountsSection } from "./security-accounts-section";
 import type { OAuthProviderOption } from "./security-accounts-section";
 import { SecurityApiKeysSection } from "./security-api-keys-section";
 import { SecurityPasskeysSection } from "./security-passkeys-section";
+import { SecurityReauthDialog } from "./security-reauth-dialog";
 import { SecuritySessionsSection } from "./security-sessions-section";
 import { SecurityTwoFactorSection } from "./security-two-factor-section";
 import { ServicesPane } from "./services-pane";
@@ -240,6 +241,14 @@ const SettingsContent = ({
               }
         }
         onSave={() => editor.save()}
+      />
+
+      <SecurityReauthDialog
+        hasPassword={
+          accounts?.some(
+            (account) => account.providerId === CREDENTIAL_PROVIDER_ID
+          ) === true
+        }
       />
     </div>
   );
