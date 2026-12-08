@@ -40,6 +40,7 @@ import {
   dateFromInstant,
   dateFromIsoString,
   instantFromDate,
+  instantFromIsoString,
   instantOfPlainDate,
   plainDateOfInstant,
   utcDateFromPlainDate,
@@ -419,6 +420,23 @@ export const replaceBalances = async (
         where: {
           accountId_currency: { accountId, currency: balance.currency },
         },
+      });
+    }),
+    ...balances.map((balance) => {
+      const snapshot = {
+        accountId,
+        currency: balance.currency,
+        day: utcDateFromPlainDate(
+          balance.balanceAt
+            ? plainDateOfInstant(instantFromIsoString(balance.balanceAt))
+            : Temporal.Now.plainDateISO("UTC")
+        ),
+      };
+
+      return prisma.accountBalanceSnapshot.upsert({
+        create: { ...snapshot, balanceMinor: balance.balanceMinor },
+        update: { balanceMinor: balance.balanceMinor },
+        where: { accountId_currency_day: snapshot },
       });
     }),
   ]);

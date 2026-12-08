@@ -75,7 +75,7 @@ export const accountsSavedMinor = (
   converter: Converter,
   today: Temporal.PlainDate
 ): number =>
-  balanceHistory(accounts, [], converter, today, 0)?.[0]?.balanceMinor ?? 0;
+  balanceHistory(accounts, [], [], converter, today, 0)?.[0]?.balanceMinor ?? 0;
 
 export const contributedMinor = (
   rows: readonly Convertible[],

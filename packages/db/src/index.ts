@@ -43,6 +43,7 @@ const createPrismaClient = () => {
   return new PrismaClient({ adapter }).$extends({
     result: {
       accountBalance: { balanceMinor: asNumber("balanceMinor") },
+      accountBalanceSnapshot: { balanceMinor: asNumber("balanceMinor") },
       bankAccount: { balanceMinor: asOptionalNumber("balanceMinor") },
       budgetLine: { amount: asNumber("amount") },
       holding: {
