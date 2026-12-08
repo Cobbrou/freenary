@@ -6,11 +6,13 @@ import {
 import { XAxis } from "@freenary/ui/components/charts/x-axis";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useState } from "react";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
+import { localDateOf } from "@/shared/lib/date-boundary";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { UnconvertedNote } from "@/shared/ui/unconverted-note";
 
@@ -28,7 +30,7 @@ import {
 interface NetWorthWidgetProps {
   months: number;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 interface BalancePoint {
@@ -39,6 +41,7 @@ interface BalancePoint {
 interface BalanceRow extends Record<string, unknown> {
   balanceMinor: number;
   balanceText: string;
+  // oxlint-disable-next-line systomic/prefer-temporal
   date: Date;
   label: string;
 }
@@ -79,13 +82,13 @@ const BalanceTooltip = ({ point }: { point: unknown }) => {
 
 const toRows = (points: BalancePoint[], currency: string): BalanceRow[] =>
   points.map((point, index) => {
-    const date = new Date(`${point.date}T00:00:00`);
+    const day = Temporal.PlainDate.from(point.date);
 
     return {
       balanceMinor: point.balanceMinor,
       balanceText: formatCurrency(point.balanceMinor, currency),
-      date,
-      label: date.toLocaleDateString(
+      date: localDateOf(day),
+      label: day.toLocaleString(
         getLocale(),
         index === points.length - 1 ? DAY_LABEL : MONTH_LABEL
       ),

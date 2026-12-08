@@ -188,6 +188,10 @@ const activeBgVariants: Record<string, string> = {
     "[--btn-bg:light-dark(color-mix(in_oklab,var(--btn-red)_25%,transparent),color-mix(in_oklab,var(--btn-red)_30%,transparent))] bg-[var(--btn-bg)] shadow-[0_0_0_1px_var(--btn-bg)] group-active/button:shadow-[0_0_0_0px_var(--btn-bg)]",
 };
 
+/**
+ * @systomic-allow className layout justify-* cursor-* touch-*
+ * @systomic-allow style none
+ */
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {

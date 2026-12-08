@@ -12,6 +12,7 @@ import {
   SPENDING_CATEGORIES,
 } from "@freenary/api/lib/taxonomy";
 import type { ToolUIPart } from "ai";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { categoryGroupLabel, categoryLabel } from "@/entities/category";
@@ -125,17 +126,18 @@ export const assistantToolPurpose = (partType: string): string | undefined => {
 };
 
 const formatDay = (value: string): string => {
-  const shapedAsIsoDay = ISO_DAY.test(value)
-    ? new Date(`${value}T00:00:00`)
-    : null;
-
-  if (shapedAsIsoDay === null || Number.isNaN(shapedAsIsoDay.getTime())) {
+  if (!ISO_DAY.test(value)) {
     return value;
   }
 
-  return new Intl.DateTimeFormat(getLocale(), { dateStyle: "medium" }).format(
-    shapedAsIsoDay
-  );
+  const [year = 0, month = 0, day = 0] = value.split("-").map(Number);
+  const shapedAsIsoDay = Temporal.PlainDate.from({ day, month, year });
+
+  if (shapedAsIsoDay.month !== month || shapedAsIsoDay.day !== day) {
+    return value;
+  }
+
+  return shapedAsIsoDay.toLocaleString(getLocale(), { dateStyle: "medium" });
 };
 
 const listOf = (labels: string[]): string =>

@@ -1,8 +1,10 @@
 import prisma from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
+import { dateFromInstant } from "../lib/temporal";
 import {
   effectiveCategory,
   pipelineCategory,
@@ -147,12 +149,22 @@ const ownedNotification = async (userId: string, id: string) => {
   return notification;
 };
 
-const forgetExpired = (userId: string, now: Date) =>
+const forgetExpired = (userId: string, now: Temporal.Instant) =>
   prisma.notification.deleteMany({
     where: {
       OR: [
-        { readAt: { lt: new Date(now.getTime() - READ_RETENTION_MS) } },
-        { dismissedAt: { lt: new Date(now.getTime() - UNDO_WINDOW_MS) } },
+        {
+          readAt: {
+            lt: dateFromInstant(
+              now.subtract({ milliseconds: READ_RETENTION_MS })
+            ),
+          },
+        },
+        {
+          dismissedAt: {
+            lt: dateFromInstant(now.subtract({ milliseconds: UNDO_WINDOW_MS })),
+          },
+        },
       ],
       userId,
     },
@@ -229,7 +241,7 @@ export const notificationsRouter = {
 
       await ownedNotification(userId, input.id);
       await prisma.notification.updateMany({
-        data: { dismissedAt: new Date() },
+        data: { dismissedAt: dateFromInstant(Temporal.Now.instant()) },
         where: { id: input.id, userId },
       });
 
@@ -238,7 +250,7 @@ export const notificationsRouter = {
 
   dismissAll: protectedProcedure.handler(async ({ context }) => {
     const { count } = await prisma.notification.updateMany({
-      data: { dismissedAt: new Date() },
+      data: { dismissedAt: dateFromInstant(Temporal.Now.instant()) },
       where: { dismissedAt: null, userId: context.session.user.id },
     });
 
@@ -248,7 +260,7 @@ export const notificationsRouter = {
   list: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;
 
-    await forgetExpired(userId, new Date());
+    await forgetExpired(userId, Temporal.Now.instant());
 
     const notifications = await listed(userId);
     const unreadCount = await prisma.notification.count({
@@ -260,7 +272,7 @@ export const notificationsRouter = {
 
   markAllRead: protectedProcedure.handler(async ({ context }) => {
     const { count } = await prisma.notification.updateMany({
-      data: { readAt: new Date() },
+      data: { readAt: dateFromInstant(Temporal.Now.instant()) },
       where: {
         dismissedAt: null,
         readAt: null,
@@ -278,7 +290,7 @@ export const notificationsRouter = {
 
       await ownedNotification(userId, input.id);
       await prisma.notification.updateMany({
-        data: { readAt: new Date() },
+        data: { readAt: dateFromInstant(Temporal.Now.instant()) },
         where: { id: input.id, readAt: null, userId },
       });
 

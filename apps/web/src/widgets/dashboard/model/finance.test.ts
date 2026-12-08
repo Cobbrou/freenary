@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
 import type { BudgetMonthRule } from "@freenary/api/lib/budget-month";
+import { Temporal } from "temporal-polyfill";
 
 import type { RecurringData, RecurringItem } from "@/entities/recurring";
+import { utcDayRangeOf } from "@/shared/lib/calendar-day";
 
 import {
   availableToSpend,
@@ -14,6 +16,14 @@ import {
   topCategories,
   unsortedSpendMinor,
 } from "./finance";
+
+const day = (value: string) => Temporal.PlainDate.from(value);
+
+const isoRange = (range: Parameters<typeof utcDayRangeOf>[0]) => {
+  const { from, to } = utcDayRangeOf(range);
+
+  return [from.toISOString(), to.toISOString()];
+};
 
 const CALENDAR_MONTH: BudgetMonthRule = { anchor: "DAY_OF_MONTH", startDay: 1 };
 
@@ -55,26 +65,33 @@ const recurringData = (
 describe("dashboardMonths", () => {
   it("spans whole UTC months, the way the budget page asks for them", () => {
     const { current, previous } = dashboardMonths(
-      new Date(2026, 0, 15),
+      day("2026-01-15"),
       CALENDAR_MONTH
     );
 
-    expect(current.from.toISOString()).toBe("2026-01-01T00:00:00.000Z");
-    expect(current.to.toISOString()).toBe("2026-01-31T23:59:59.999Z");
-    expect(previous.from.toISOString()).toBe("2025-12-01T00:00:00.000Z");
-    expect(previous.to.toISOString()).toBe("2025-12-31T23:59:59.999Z");
+    expect(isoRange(current)).toEqual([
+      "2026-01-01T00:00:00.000Z",
+      "2026-01-31T23:59:59.999Z",
+    ]);
+
+    expect(isoRange(previous)).toEqual([
+      "2025-12-01T00:00:00.000Z",
+      "2025-12-31T23:59:59.999Z",
+    ]);
   });
 
   it("starts the current month on the payday once it has passed", () => {
-    const { current, previous } = dashboardMonths(
-      new Date(2026, 0, 29),
-      PAYDAY
-    );
+    const { current, previous } = dashboardMonths(day("2026-01-29"), PAYDAY);
 
-    expect(current.from.toISOString()).toBe("2026-01-28T00:00:00.000Z");
-    expect(current.to.toISOString()).toBe("2026-02-27T23:59:59.999Z");
-    expect(previous.from.toISOString()).toBe("2025-12-28T00:00:00.000Z");
-    expect(previous.to.toISOString()).toBe("2026-01-27T23:59:59.999Z");
+    expect(isoRange(current)).toEqual([
+      "2026-01-28T00:00:00.000Z",
+      "2026-02-27T23:59:59.999Z",
+    ]);
+
+    expect(isoRange(previous)).toEqual([
+      "2025-12-28T00:00:00.000Z",
+      "2026-01-27T23:59:59.999Z",
+    ]);
   });
 });
 
@@ -89,7 +106,7 @@ describe("spendingPace", () => {
         { label: "2026-04-02", outgoing: 2000 },
         { label: "2026-04-28", outgoing: 9000 },
       ],
-      new Date(2026, 4, 3),
+      day("2026-05-03"),
       CALENDAR_MONTH
     );
 
@@ -109,7 +126,7 @@ describe("spendingPace", () => {
     const pace = spendingPace(
       [],
       [{ label: "2026-02-28", outgoing: 700 }],
-      new Date(2026, 2, 31),
+      day("2026-03-31"),
       CALENDAR_MONTH
     );
 
@@ -124,7 +141,7 @@ describe("spendingPace", () => {
         { label: "2026-05-01", outgoing: 500 },
       ],
       [{ label: "2026-03-30", outgoing: 2000 }],
-      new Date(2026, 4, 1),
+      day("2026-05-01"),
       PAYDAY
     );
 
@@ -135,7 +152,7 @@ describe("spendingPace", () => {
 });
 
 describe("availableToSpend", () => {
-  const today = new Date(2026, 4, 12);
+  const today = day("2026-05-12");
 
   it("takes the commitments still due this month off the balance", () => {
     const available = availableToSpend(
@@ -163,7 +180,7 @@ describe("availableToSpend", () => {
       balanceMinor: 200_000,
       billCount: 1,
       billsMinor: 1500,
-      monthEnd: new Date(2026, 4, 31),
+      monthEnd: day("2026-05-31"),
       unconvertedBillCount: 0,
     });
   });
@@ -298,33 +315,37 @@ describe("stackedWeeks", () => {
 
 describe("lastMonths", () => {
   it("spans from the first day of the earliest month to the end of this one", () => {
-    const range = lastMonths(new Date(2026, 10, 18), 3, CALENDAR_MONTH);
+    const range = lastMonths(day("2026-11-18"), 3, CALENDAR_MONTH);
 
-    expect(range.from.toISOString()).toBe("2026-09-01T00:00:00.000Z");
-    expect(range.to.toISOString()).toBe("2026-11-30T23:59:59.999Z");
+    expect(isoRange(range)).toEqual([
+      "2026-09-01T00:00:00.000Z",
+      "2026-11-30T23:59:59.999Z",
+    ]);
   });
 });
 
 describe("daysLeftInMonth", () => {
   it("counts the days after today until the month ends", () => {
-    expect(daysLeftInMonth(new Date(2026, 10, 17), CALENDAR_MONTH)).toBe(13);
-    expect(daysLeftInMonth(new Date(2026, 1, 28), CALENDAR_MONTH)).toBe(0);
+    expect(daysLeftInMonth(day("2026-11-17"), CALENDAR_MONTH)).toBe(13);
+    expect(daysLeftInMonth(day("2026-02-28"), CALENDAR_MONTH)).toBe(0);
   });
 
   it("counts until the day before the next payday", () => {
-    expect(daysLeftInMonth(new Date(2026, 10, 28), PAYDAY)).toBe(29);
-    expect(daysLeftInMonth(new Date(2026, 10, 27), PAYDAY)).toBe(0);
+    expect(daysLeftInMonth(day("2026-11-28"), PAYDAY)).toBe(29);
+    expect(daysLeftInMonth(day("2026-11-27"), PAYDAY)).toBe(0);
   });
 });
 
 describe("dashboardMonths on the last working day", () => {
   it("starts the month on the Friday before a month-end weekend", () => {
-    const { current } = dashboardMonths(new Date(2026, 4, 29), {
+    const { current } = dashboardMonths(day("2026-05-29"), {
       anchor: "LAST_WORKING_DAY",
       country: "FR",
     });
 
-    expect(current.from.toISOString()).toBe("2026-05-29T00:00:00.000Z");
-    expect(current.to.toISOString()).toBe("2026-06-29T23:59:59.999Z");
+    expect(isoRange(current)).toEqual([
+      "2026-05-29T00:00:00.000Z",
+      "2026-06-29T23:59:59.999Z",
+    ]);
   });
 });

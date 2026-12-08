@@ -1,21 +1,47 @@
+import { Temporal } from "temporal-polyfill";
+
 import type { Converter } from "../fx/converter";
 import { accountTypeRule, signedBalanceOf } from "./account-types";
+import { instantFromDate } from "./temporal";
 
 const FALLBACK_CURRENCY = "EUR";
 
 export interface HeldBalance {
-  balanceAt: Date | null;
+  balanceAt: Temporal.Instant | null;
   balanceMinor: number;
   currency: string;
 }
 
 export interface BalancedAccount {
-  balanceAt?: Date | null;
+  balanceAt?: Temporal.Instant | null;
   balanceMinor: number | null;
   balances?: readonly HeldBalance[];
   currency: string | null;
   type: string;
 }
+
+type StoredBalanceAt = Parameters<typeof instantFromDate>[0] | null;
+
+const balanceInstantOf = (balanceAt: StoredBalanceAt | undefined) =>
+  balanceAt ? instantFromDate(balanceAt) : null;
+
+export const withBalanceInstants = <
+  A extends {
+    balanceAt?: StoredBalanceAt;
+    balances?: readonly (Omit<HeldBalance, "balanceAt"> & {
+      balanceAt: StoredBalanceAt;
+    })[];
+  },
+>(
+  account: A
+) => ({
+  ...account,
+  balanceAt: balanceInstantOf(account.balanceAt),
+  balances: account.balances?.map((held) => ({
+    ...held,
+    balanceAt: balanceInstantOf(held.balanceAt),
+  })),
+});
 
 export interface AccountsSummary {
   availableBalanceMinor: number | null;
@@ -95,7 +121,7 @@ export const balancesOf = (
 export const accountsSummary = (
   accounts: readonly BalancedAccount[],
   converter: Converter,
-  asOf: Date = new Date()
+  asOf: Temporal.PlainDate = Temporal.Now.plainDateISO("UTC")
 ): AccountsSummary => {
   let balance = 0;
   let valued = false;

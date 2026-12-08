@@ -39,6 +39,7 @@ import {
   resolveCategoryGroup,
 } from "../lib/taxonomy";
 import type { CategoryIconName } from "../lib/taxonomy";
+import { ratesAsOfIso } from "../lib/temporal";
 import { userBudgetMonthSetting } from "../lib/user-budget-month";
 import { userCurrency, userCurrencySetting } from "../lib/user-currency";
 
@@ -188,7 +189,7 @@ const reportingCurrencyOf = async (
     options: [
       ...new Set([...rated, setting.detected, setting.currency]),
     ].toSorted(),
-    ratesAsOf: ratesAsOf?.toISOString() ?? null,
+    ratesAsOf: ratesAsOfIso(ratesAsOf),
   };
 };
 

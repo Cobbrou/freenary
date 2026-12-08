@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from "bun:test";
 
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { enableBankingProvider } from "../providers/enable-banking";
 import { EnableBankingRequestFailed } from "../providers/enable-banking/client";
@@ -25,6 +26,7 @@ import {
 } from "./bank-sync";
 import type { ConnectionSyncContext } from "./bank-sync";
 import type { SyncReporter } from "./sync-progress";
+import { dateFromInstant, utcDateFromPlainDate } from "./temporal";
 
 const checking = {
   currency: "EUR",
@@ -64,7 +66,7 @@ const contextFailing = (
     institutionCountry: "FR",
     institutionGroup: null,
     institutionName: "Mock Bank",
-    lastSyncedAt: new Date("2026-10-01T08:00:00.000Z"),
+    lastSyncedAt: Temporal.Instant.from("2026-10-01T08:00:00.000Z"),
     provider: mockProvider.id,
     providerSessionId: "session-1",
     status: "ACTIVE",
@@ -266,7 +268,7 @@ describe("concludeSync", () => {
   });
 });
 
-const now = new Date("2026-10-29T12:00:00Z");
+const now = Temporal.Instant.from("2026-10-29T12:00:00Z");
 
 const transaction = (
   providerTransactionId: string,
@@ -283,24 +285,34 @@ const transaction = (
 describe("syncWindow", () => {
   it("starts at the last sync", () => {
     expect(
-      syncWindow(new Date("2026-10-25T08:00:00Z"), now, false, null).dateFrom
+      syncWindow(
+        Temporal.Instant.from("2026-10-25T08:00:00Z"),
+        now,
+        false,
+        null
+      ).dateFrom
     ).toBe("2026-10-25");
   });
 
   it("reaches back to the oldest pending row", () => {
     expect(
       syncWindow(
-        new Date("2026-10-25T08:00:00Z"),
+        Temporal.Instant.from("2026-10-25T08:00:00Z"),
         now,
         false,
-        new Date("2026-10-20T00:00:00Z")
+        Temporal.Instant.from("2026-10-20T00:00:00Z")
       ).dateFrom
     ).toBe("2026-10-20");
   });
 
   it("never reaches past the 90 days the provider serves", () => {
     expect(
-      syncWindow(null, now, false, new Date("2026-01-01T00:00:00Z")).dateFrom
+      syncWindow(
+        null,
+        now,
+        false,
+        Temporal.Instant.from("2026-01-01T00:00:00Z")
+      ).dateFrom
     ).toBe("2026-07-31");
   });
 });
@@ -319,7 +331,9 @@ describe("staleTransactionsWhere", () => {
         { status: "RJCT" },
         { providerTransactionId: { in: ["deleted"] } },
         {
-          date: { gte: new Date("2026-10-20") },
+          date: {
+            gte: utcDateFromPlainDate(Temporal.PlainDate.from("2026-10-20")),
+          },
           providerTransactionId: { notIn: ["booked", "still-pending"] },
           status: "PDNG",
         },
@@ -333,26 +347,26 @@ describe("earliestImportedDay", () => {
   it("reaches back to the oldest pending row, as the sync does", () => {
     expect(
       earliestImportedDay(
-        [{ lastSyncedAt: new Date("2026-10-25T08:00:00Z") }],
+        [{ lastSyncedAt: Temporal.Instant.from("2026-10-25T08:00:00Z") }],
         false,
-        new Date("2026-10-20T00:00:00Z"),
+        Temporal.Instant.from("2026-10-20T00:00:00Z"),
         now
-      )
-    ).toEqual(new Date("2026-10-20"));
+      )?.toString()
+    ).toBe("2026-10-20");
   });
 
   it("starts at the earliest last sync with no pending row", () => {
     expect(
       earliestImportedDay(
         [
-          { lastSyncedAt: new Date("2026-10-25T08:00:00Z") },
-          { lastSyncedAt: new Date("2026-10-27T08:00:00Z") },
+          { lastSyncedAt: Temporal.Instant.from("2026-10-25T08:00:00Z") },
+          { lastSyncedAt: Temporal.Instant.from("2026-10-27T08:00:00Z") },
         ],
         false,
         null,
         now
-      )
-    ).toEqual(new Date("2026-10-25"));
+      )?.toString()
+    ).toBe("2026-10-25");
   });
 });
 
@@ -457,7 +471,7 @@ describe("mainBalanceFields", () => {
         currency: "EUR",
       })
     ).toEqual({
-      balanceAt: new Date("2026-10-28T10:00:00Z"),
+      balanceAt: dateFromInstant(Temporal.Instant.from("2026-10-28T10:00:00Z")),
       balanceMinor: 1000,
       currency: "EUR",
     });

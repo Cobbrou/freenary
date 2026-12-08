@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { mockProvider } from "../providers/mock";
 import { mockSessionCode } from "../providers/mock/session";
 import { exchangeOnceWith } from "./exchange-once";
@@ -47,7 +49,9 @@ const callbackOf = (code: string) => {
 describe("exchangeOnceWith", () => {
   it("returns the first connection when the callback is replayed", async () => {
     const exchangeOnce = exchangeOnceWith<OpenedConnection>();
-    const { callback, opened } = callbackOf(mockSessionCode(new Date()));
+    const { callback, opened } = callbackOf(
+      mockSessionCode(Temporal.Now.plainDateISO("UTC"))
+    );
 
     const first = await exchangeOnce(callback);
     const replayed = await exchangeOnce(callback);
@@ -58,7 +62,9 @@ describe("exchangeOnceWith", () => {
 
   it("joins an exchange that is still running", async () => {
     const exchangeOnce = exchangeOnceWith<OpenedConnection>();
-    const { callback, opened } = callbackOf(mockSessionCode(new Date()));
+    const { callback, opened } = callbackOf(
+      mockSessionCode(Temporal.Now.plainDateISO("UTC"))
+    );
 
     const [first, concurrent] = await Promise.all([
       exchangeOnce(callback),

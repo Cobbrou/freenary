@@ -1,5 +1,6 @@
 import type { Tool } from "ai";
 import { tool } from "ai";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import {
@@ -10,6 +11,13 @@ import type { DashboardWidget } from "../dashboards/widgets";
 import { AGGREGATION_MODES } from "../lib/aggregation";
 import { fromMinor, minorUnitDigits, toMinor } from "../lib/money";
 import { CATEGORY_GROUPS, SPENDING_CATEGORIES } from "../lib/taxonomy";
+import {
+  dateFromInstant,
+  instantFromStoredTimestamp,
+  instantOfPlainDate,
+  isoStringOfInstant,
+  utcDateFromPlainDate,
+} from "../lib/temporal";
 import { MAX_FILTER_AMOUNT_MINOR_UNITS } from "../lib/transaction-filters";
 import type {
   CategoryFilterValue,
@@ -30,12 +38,19 @@ export const aggregation = z
   .describe("total over the period, or the per-month average or median");
 
 export const inclusiveDayRange = (from: string, to: string) => ({
-  from: new Date(`${from}T00:00:00.000Z`),
-  to: new Date(`${to}T23:59:59.999Z`),
+  from: utcDateFromPlainDate(Temporal.PlainDate.from(from)),
+  to: dateFromInstant(
+    instantOfPlainDate(Temporal.PlainDate.from(to).add({ days: 1 })).subtract({
+      milliseconds: 1,
+    })
+  ),
 });
 
-export const isoTimestamp = (date: Date | string | null): string | null =>
-  date === null ? null : new Date(date).toISOString();
+export const isoTimestamp = (
+  // oxlint-disable-next-line systomic/prefer-temporal
+  date: Date | string | null
+): string | null =>
+  date === null ? null : isoStringOfInstant(instantFromStoredTimestamp(date));
 
 export const decimalAmount = (minorUnits: number, currency: string): string =>
   fromMinor(minorUnits, currency).toFixed(minorUnitDigits(currency));

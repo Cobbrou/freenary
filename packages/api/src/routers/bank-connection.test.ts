@@ -12,6 +12,11 @@ import {
   releasePairedTransfers,
   rematchReleasedTransfersWith,
 } from "../lib/remove-bank-accounts";
+import {
+  dateFromInstant,
+  dateFromIsoString,
+  plainDateFromUtcDate,
+} from "../lib/temporal";
 import { NOTIFICATION_TYPES } from "../notifications/types";
 import { mockSessionCode } from "../providers/mock/session";
 import { codeOf, contextOf, storeRatesUpToToday } from "../testing";
@@ -19,9 +24,9 @@ import { appRouter } from "./index";
 
 type Client = RouterClient<typeof appRouter>;
 
-const BOOKED_ON = new Date("2026-10-01T00:00:00.000Z");
-const LATER_ON = new Date("2026-10-15T00:00:00.000Z");
-const RELEASED_SINCE = new Date("2026-09-27T00:00:00.000Z");
+const BOOKED_ON = dateFromIsoString("2026-10-01T00:00:00.000Z");
+const LATER_ON = dateFromIsoString("2026-10-15T00:00:00.000Z");
+const RELEASED_SINCE = dateFromIsoString("2026-09-27T00:00:00.000Z");
 const SYNC_POLL_INTERVAL = "20 millis";
 
 const clientOf = (userId: string): Client =>
@@ -44,7 +49,7 @@ const createConnection = (userId: string) =>
       institutionId: "mock-bank",
       institutionName: "Mock Bank",
       provider: "mock",
-      providerSessionId: mockSessionCode(BOOKED_ON),
+      providerSessionId: mockSessionCode(plainDateFromUtcDate(BOOKED_ON)),
       userId,
     },
     select: { id: true },
@@ -84,7 +89,7 @@ const createAccount = async (
 const createLeg = async (
   accountId: string,
   amount: number,
-  date: Date,
+  date: ReturnType<typeof dateFromIsoString>,
   isInternalTransfer: boolean
 ): Promise<string> => {
   const { id } = await prisma.transaction.create({
@@ -477,7 +482,9 @@ describe("rematchReleasedTransfersWith", () => {
       ].toSorted()
     );
 
-    expect(released.since).toEqual(RELEASED_SINCE);
+    expect(
+      released.since && dateFromInstant(released.since).toISOString()
+    ).toBe(RELEASED_SINCE.toISOString());
   });
 
   it("matches from the tolerance before the earliest deleted leg, then categorises", async () => {
@@ -492,7 +499,9 @@ describe("rematchReleasedTransfersWith", () => {
         return Promise.resolve(null);
       },
       match: (userId, since) => {
-        calls.push(`match:${userId}:${since?.toISOString()}`);
+        calls.push(
+          `match:${userId}:${since && dateFromInstant(since).toISOString()}`
+        );
 
         return Promise.resolve(0);
       },

@@ -96,7 +96,7 @@ export const ChangeDashboardBar = ({
         </label>
         <input
           autoComplete="off"
-          className="placeholder:text-muted-foreground h-8 min-w-0 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed"
+          className="placeholder:text-muted-foreground h-8 min-w-0 flex-1 bg-transparent text-base outline-none disabled:cursor-not-allowed md:text-sm"
           disabled={unavailable}
           id={inputId}
           onChange={(event) => setInstruction(event.target.value)}

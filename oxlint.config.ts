@@ -3,6 +3,8 @@ import { withBaseline } from "outtrue";
 import designSystem from "outtrue/configs/recommended.json" with { type: "json" };
 import { defineConfig } from "oxlint";
 import { oxslop } from "oxslop/config";
+import systomic from "systomic/configs/recommended.json" with { type: "json" };
+import systomicSuggestions from "systomic/configs/suggestions.json" with { type: "json" };
 import core from "ultracite/oxlint/core";
 import react from "ultracite/oxlint/react";
 import tanstack from "ultracite/oxlint/tanstack";
@@ -48,6 +50,7 @@ export default defineConfig(
         "@shadcn/lint",
         "./lint/plugins/freenary.mjs",
         ...landmines.jsPlugins,
+        { name: "systomic", specifier: "systomic" },
         {
           name: "caller-address",
           specifier: "./lint/plugins/caller-address.mjs",
@@ -154,11 +157,18 @@ export default defineConfig(
       ],
       rules: {
         ...landmines.rules,
+        ...systomic.rules,
+        ...systomicSuggestions.rules,
         "caller-address/no-hand-read-forwarded-header": "error",
         "freenary-catch/no-swallowed-rejection": [
           "error",
           { baseline: swallowedRejectionBaseline },
         ],
+        "systomic/letter-spacing": [
+          "warn",
+          { trackings: { tight: "-0.02em" } },
+        ],
+        "systomic/prefer-temporal": ["warn", { source: "temporal-polyfill" }],
       },
       settings: {
         "design-system": {
@@ -166,6 +176,13 @@ export default defineConfig(
         },
         shadcn: {
           componentImports: ["^@/shared/ui(/|$)"],
+        },
+        systomic: {
+          packages: ["@freenary/ui"],
+          stylesheets: [
+            "src/app/styles/*.css",
+            "../../packages/ui/src/styles/globals.css",
+          ],
         },
       },
     },

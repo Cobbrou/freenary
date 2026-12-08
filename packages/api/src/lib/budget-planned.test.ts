@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   categoryOfCategoryRef,
   incomeMonthCount,
@@ -8,6 +10,27 @@ import {
   plannedByCategory,
 } from "./budget-planned";
 import { CATEGORY_GROUP_FALLBACKS } from "./taxonomy";
+
+const local = (
+  year: number,
+  month: number,
+  day: number,
+  hour = 0,
+  minute = 0,
+  second = 0,
+  millisecond = 0
+) =>
+  Temporal.PlainDateTime.from({
+    day,
+    hour,
+    millisecond,
+    minute,
+    month,
+    second,
+    year,
+  })
+    .toZonedDateTime(Temporal.Now.timeZoneId())
+    .toInstant();
 
 const line = (
   amount: number,
@@ -109,27 +132,32 @@ describe("plannedByCategory", () => {
 describe("monthSpan", () => {
   test("counts one month for a single-month range", () => {
     expect(
-      monthSpan(new Date(2026, 8, 1), new Date(2026, 8, 30, 23, 59, 59, 999))
+      monthSpan(local(2026, 9, 1), local(2026, 9, 30, 23, 59, 59, 999))
     ).toBe(1);
 
     expect(
-      monthSpan(new Date(2026, 1, 1), new Date(2026, 1, 28, 23, 59, 59, 999))
+      monthSpan(local(2026, 2, 1), local(2026, 2, 28, 23, 59, 59, 999))
     ).toBe(1);
   });
 
   test("counts the months of a longer range", () => {
     expect(
-      monthSpan(new Date(2026, 6, 1), new Date(2026, 8, 30, 23, 59, 59, 999))
+      monthSpan(local(2026, 7, 1), local(2026, 9, 30, 23, 59, 59, 999))
     ).toBe(3);
 
     expect(
-      monthSpan(new Date(2025, 9, 1), new Date(2026, 8, 30, 23, 59, 59, 999))
+      monthSpan(local(2025, 10, 1), local(2026, 9, 30, 23, 59, 59, 999))
     ).toBe(12);
   });
 
   test("ignores the client's timezone offset on the boundaries", () => {
-    const septemberStartAtUtcPlusTwo = new Date("2026-08-31T22:00:00.000Z");
-    const septemberEndAtUtcPlusTwo = new Date("2026-09-30T21:59:59.999Z");
+    const septemberStartAtUtcPlusTwo = Temporal.Instant.from(
+      "2026-08-31T22:00:00.000Z"
+    );
+
+    const septemberEndAtUtcPlusTwo = Temporal.Instant.from(
+      "2026-09-30T21:59:59.999Z"
+    );
 
     expect(
       monthSpan(septemberStartAtUtcPlusTwo, septemberEndAtUtcPlusTwo)
@@ -138,13 +166,13 @@ describe("monthSpan", () => {
 });
 
 describe("periodMonthCount", () => {
-  const now = new Date(2026, 8, 15, 12, 0, 0);
+  const now = local(2026, 9, 15, 12, 0, 0);
 
   test("leaves a finished month at its own span", () => {
     expect(
       periodMonthCount(
-        new Date(2026, 7, 1),
-        new Date(2026, 7, 31, 23, 59, 59, 999),
+        local(2026, 8, 1),
+        local(2026, 8, 31, 23, 59, 59, 999),
         now
       )
     ).toBe(1);
@@ -153,8 +181,8 @@ describe("periodMonthCount", () => {
   test("leaves a finished three-month range at three", () => {
     expect(
       periodMonthCount(
-        new Date(2026, 4, 1),
-        new Date(2026, 6, 31, 23, 59, 59, 999),
+        local(2026, 5, 1),
+        local(2026, 7, 31, 23, 59, 59, 999),
         now
       )
     ).toBe(3);
@@ -163,8 +191,8 @@ describe("periodMonthCount", () => {
   test("leaves a finished calendar year at twelve", () => {
     expect(
       periodMonthCount(
-        new Date(2025, 0, 1),
-        new Date(2025, 11, 31, 23, 59, 59, 999),
+        local(2025, 1, 1),
+        local(2025, 12, 31, 23, 59, 59, 999),
         now
       )
     ).toBe(12);
@@ -173,8 +201,8 @@ describe("periodMonthCount", () => {
   test("scales the running calendar year to its elapsed months", () => {
     expect(
       periodMonthCount(
-        new Date(2026, 0, 1),
-        new Date(2026, 11, 31, 23, 59, 59, 999),
+        local(2026, 1, 1),
+        local(2026, 12, 31, 23, 59, 59, 999),
         now
       )
     ).toBe(8);
@@ -183,8 +211,8 @@ describe("periodMonthCount", () => {
   test("floors a period that has not started at one month", () => {
     expect(
       periodMonthCount(
-        new Date(2027, 0, 1),
-        new Date(2027, 11, 31, 23, 59, 59, 999),
+        local(2027, 1, 1),
+        local(2027, 12, 31, 23, 59, 59, 999),
         now
       )
     ).toBe(1);
@@ -196,8 +224,8 @@ describe("incomeMonthCount", () => {
 
   test("counts one month for a single late-month salary", () => {
     const months = incomeMonthCount(
-      new Date("2025-12-28T00:00:00.000Z"),
-      new Date("2026-01-01T12:00:00.000Z")
+      Temporal.Instant.from("2025-12-28T00:00:00.000Z"),
+      Temporal.Instant.from("2026-01-01T12:00:00.000Z")
     );
 
     expect(months).toBe(1);
@@ -206,8 +234,8 @@ describe("incomeMonthCount", () => {
 
   test("counts three months for three salaries paid on the 28th by 1 March", () => {
     const months = incomeMonthCount(
-      new Date("2025-12-28T00:00:00.000Z"),
-      new Date("2026-03-01T12:00:00.000Z")
+      Temporal.Instant.from("2025-12-28T00:00:00.000Z"),
+      Temporal.Instant.from("2026-03-01T12:00:00.000Z")
     );
 
     expect(months).toBe(3);
@@ -216,8 +244,8 @@ describe("incomeMonthCount", () => {
 
   test("counts twelve months for twelve monthly salaries starting late in the month", () => {
     const months = incomeMonthCount(
-      new Date("2025-03-28T00:00:00.000Z"),
-      new Date("2026-03-01T12:00:00.000Z")
+      Temporal.Instant.from("2025-03-28T00:00:00.000Z"),
+      Temporal.Instant.from("2026-03-01T12:00:00.000Z")
     );
 
     expect(months).toBe(12);
@@ -227,8 +255,8 @@ describe("incomeMonthCount", () => {
   test("clamps the anchor day to the end of shorter months", () => {
     expect(
       incomeMonthCount(
-        new Date("2026-01-31T00:00:00.000Z"),
-        new Date("2026-02-28T12:00:00.000Z")
+        Temporal.Instant.from("2026-01-31T00:00:00.000Z"),
+        Temporal.Instant.from("2026-02-28T12:00:00.000Z")
       )
     ).toBe(2);
   });

@@ -22,6 +22,7 @@ import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
+import { formatInstant, instantOf } from "@/shared/lib/date-boundary";
 import { ExclusionReasonField } from "@/shared/ui/exclusion-reason-field";
 
 import {
@@ -118,10 +119,13 @@ const AccountSettingsContent = ({ account }: { account: PortfolioAccount }) => {
   )?.iban;
 
   const lastSynced = connection?.lastSyncedAt
-    ? new Intl.DateTimeFormat(getLocale(), {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(connection.lastSyncedAt))
+    ? formatInstant(
+        new Intl.DateTimeFormat(getLocale(), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }),
+        instantOf(connection.lastSyncedAt)
+      )
     : "—";
 
   return (

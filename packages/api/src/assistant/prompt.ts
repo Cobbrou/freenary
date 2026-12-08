@@ -1,9 +1,18 @@
+import { Temporal } from "temporal-polyfill";
+
 import type { DashboardWidget } from "../dashboards/widgets";
+import {
+  instantFromDate,
+  instantFromStoredTimestamp,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import type { AppRouterClient } from "../routers/index";
 import { assistantUiPrompt } from "./ui";
 
 export interface AssistantPromptAccounts {
+  // oxlint-disable-next-line systomic/prefer-temporal
   firstTransactionDate: Date | string | null;
+  // oxlint-disable-next-line systomic/prefer-temporal
   lastTransactionDate: Date | string | null;
   hasAccounts: boolean;
 }
@@ -47,15 +56,19 @@ export const promptDashboards = async (
   };
 };
 
-const isoDay = (date: Date | string | null): string | null =>
-  date === null ? null : new Date(date).toISOString().slice(0, 10);
+const isoDay = (
+  date: AssistantPromptAccounts["firstTransactionDate"]
+): string | null =>
+  date === null
+    ? null
+    : plainDateOfInstant(instantFromStoredTimestamp(date)).toString();
 
+// oxlint-disable-next-line systomic/prefer-temporal
 export const localDay = (date: Date): string =>
-  [
-    String(date.getFullYear()),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
+  instantFromDate(date)
+    .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+    .toPlainDate()
+    .toString();
 
 const dashboardsPrompt = ({
   focused,

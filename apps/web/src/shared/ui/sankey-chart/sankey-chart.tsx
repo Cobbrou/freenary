@@ -56,7 +56,7 @@ const SankeyNodeTargets = ({
 
         return (
           <rect
-            className="cursor-pointer"
+            className="cursor-pointer select-none"
             fill="transparent"
             height={(node.y1 ?? 0) - y0}
             key={`target-${node.index ?? index}`}

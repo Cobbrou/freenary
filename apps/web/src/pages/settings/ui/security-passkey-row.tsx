@@ -129,8 +129,7 @@ export const SecurityPasskeyRow = ({
               <Button
                 loading={isRemoving}
                 onClick={() => onRemove(passkey.id)}
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
+                variant="destructive"
               >
                 {m.settings_passkeys_remove_confirm()}
               </Button>

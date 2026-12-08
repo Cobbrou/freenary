@@ -13,11 +13,12 @@ import { useState } from "react";
 
 import {
   SavingsGoalCard,
+  SavingsGoalCardSkeleton,
   savingsGoalsQueryOptions,
 } from "@/entities/savings-goal";
 import type { SavingsGoal } from "@/entities/savings-goal";
 import { m } from "@/paraglide/messages.js";
-import { startOfDay, useNow } from "@/shared/lib/calendar-day";
+import { useNow } from "@/shared/lib/calendar-day";
 import { LoadError } from "@/shared/ui/load-error";
 
 import { GoalDialog } from "./goal-dialog";
@@ -25,12 +26,22 @@ import { GoalDialog } from "./goal-dialog";
 type DialogState = { edited: SavingsGoal | null } | null;
 
 export const GoalsPage = () => {
-  const today = startOfDay(useNow());
+  const today = useNow().toPlainDate();
   const goals = useQuery(savingsGoalsQueryOptions(today));
   const [dialog, setDialog] = useState<DialogState>(null);
 
   if (goals.isPending) {
-    return null;
+    return (
+      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+        <h1 className="font-heading text-xl font-semibold tracking-tight">
+          {m.nav_goals()}
+        </h1>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SavingsGoalCardSkeleton />
+          <SavingsGoalCardSkeleton />
+        </div>
+      </div>
+    );
   }
 
   if (goals.isError) {

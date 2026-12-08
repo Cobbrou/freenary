@@ -13,7 +13,7 @@ const GETTERS_SETTERS = new Set([
 ]);
 
 const MESSAGE =
-  "Bank dates are UTC calendar days. In apps/web, read them with localDayOfBankDate and do day math with the helpers in @/shared/lib/calendar-day (startOfDay, addDays, dayDelta), or use Date.UTC and the getUTC* getters. In packages/api, use the getUTC* getters or packages/api/src/lib/budget-month.ts.";
+  "Bank dates are UTC calendar days. In apps/web, read them as Temporal.PlainDate with bankDayOf and do day math with the helpers in @/shared/lib/calendar-day (todayLocal, localDayOf, dayDelta) and Temporal.PlainDate methods. In packages/api, use the getUTC* getters or packages/api/src/lib/budget-month.ts.";
 
 const relativeName = (context) =>
   path.relative(context.cwd, context.filename).replaceAll("\\", "/");

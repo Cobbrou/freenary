@@ -1,5 +1,4 @@
 import { useChat } from "@ai-sdk/react";
-import { localDay } from "@freenary/api/assistant/prompt";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
@@ -17,6 +16,7 @@ import {
 import { getLocale } from "@/paraglide/runtime.js";
 import { client, orpc } from "@/shared/api";
 import { getServerUrl } from "@/shared/config";
+import { todayLocal } from "@/shared/lib/calendar-day";
 
 import type { BrowserModelStatus } from "./browser/engine";
 import {
@@ -187,7 +187,7 @@ export const useAssistantChat = ({
               effort: effort ?? undefined,
               locale: getLocale(),
               source: selected ?? SERVER_MODEL,
-              today: localDay(new Date()),
+              today: todayLocal().toString(),
             }),
             credentials: "include",
           }),

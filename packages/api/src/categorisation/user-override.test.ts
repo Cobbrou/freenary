@@ -6,6 +6,7 @@ import type { Prisma } from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { createRouterClient } from "@orpc/server";
 
+import { dateFromIsoString } from "../lib/temporal";
 import { appRouter } from "../routers/index";
 import { contextOf } from "../testing";
 import { deleteUserOverride, userCategoryUpdate } from "./user-override";
@@ -156,7 +157,7 @@ describe("updateTransactionCategory override error handling", () => {
               create: {
                 amount: -2500,
                 currency: "EUR",
-                date: new Date("2026-10-05T10:00:00.000Z"),
+                date: dateFromIsoString("2026-10-05T10:00:00.000Z"),
                 description: "FAILING SHOP",
                 merchantKey: FAILING_MERCHANT_KEY,
               },

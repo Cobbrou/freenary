@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
+import { Temporal } from "temporal-polyfill";
 
 import type { Transaction } from "@/entities/budget";
 import { NotificationCenter } from "@/features/notifications";
@@ -9,10 +10,11 @@ import {
   TransactionsToCheckDrawer,
 } from "@/features/transaction-details";
 import { client } from "@/shared/api";
+import { dateOf } from "@/shared/lib/date-boundary";
 
 const EVERY_DATE = {
-  from: new Date("1970-01-01T00:00:00.000Z"),
-  to: new Date("9999-12-31T23:59:59.999Z"),
+  from: dateOf(Temporal.Instant.from("1970-01-01T00:00:00.000Z")),
+  to: dateOf(Temporal.Instant.from("9999-12-31T23:59:59.999Z")),
 };
 
 export const SidebarNotifications = () => {

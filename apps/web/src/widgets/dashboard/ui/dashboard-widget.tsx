@@ -4,6 +4,7 @@ import type {
 } from "@freenary/api/dashboards/widgets";
 import { cn } from "@freenary/ui/lib/utils";
 import { Match } from "effect";
+import type { Temporal } from "temporal-polyfill";
 
 import { AccountsWidget } from "./accounts-widget";
 import { BudgetsWidget } from "./budgets-widget";
@@ -17,13 +18,13 @@ import { UpcomingBillsWidget } from "./upcoming-bills-widget";
 
 interface DashboardWidgetViewProps {
   onAsk?: (question: string) => void;
-  today: Date;
+  today: Temporal.PlainDate;
   widget: DashboardWidget;
 }
 
 interface DashboardGridProps {
   onAsk?: (question: string) => void;
-  today: Date;
+  today: Temporal.PlainDate;
   widgets: readonly DashboardWidget[];
 }
 

@@ -1,12 +1,14 @@
 import prisma from "@freenary/db";
 import { ORPCError, safe } from "@orpc/client";
+import { Temporal } from "temporal-polyfill";
 
 import { defaultSubscriptionDeps } from "./assistant/subscription/store";
 import type { SubscriptionDeps } from "./assistant/subscription/store";
 import type { Context } from "./context";
+import { dateFromIsoString, utcDateFromPlainDate } from "./lib/temporal";
 
-const SIGNED_IN_AT = new Date("2026-01-01T00:00:00.000Z");
-const FIRST_RATE_DAY = new Date("1999-01-01T00:00:00.000Z");
+const SIGNED_IN_AT = dateFromIsoString("2026-01-01T00:00:00.000Z");
+const FIRST_RATE_DAY = Temporal.PlainDate.from("1999-01-01");
 const TEST_FOREIGN_CURRENCIES = ["GBP", "USD"];
 
 export const guestContext = (): Context => ({
@@ -61,9 +63,9 @@ export const codeOf = async (answer: Promise<unknown>): Promise<string> => {
 export const storeRatesUpToToday = async (): Promise<void> => {
   await prisma.exchangeRate.createMany({
     data: TEST_FOREIGN_CURRENCIES.flatMap((currency) =>
-      [FIRST_RATE_DAY, new Date()].map((date) => ({
+      [FIRST_RATE_DAY, Temporal.Now.plainDateISO("UTC")].map((day) => ({
         currency,
-        date,
+        date: utcDateFromPlainDate(day),
         ratePerEur: 1.1,
       }))
     ),

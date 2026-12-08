@@ -22,7 +22,7 @@ Run these commands in this order. Each one is a step of the `ci` job.
    bun install --frozen-lockfile
    ```
 
-2. **Lint & format**: Oxlint and Oxfmt through Ultracite.
+2. **Lint & format**: Oxlint and Oxfmt through Ultracite, then Stylelint on the stylesheets.
 
    ```bash
    bun run check
@@ -113,6 +113,7 @@ CI runs no other test files, and there is no root `test` script. Run the tests n
 
     - `oxlint`: `bun oxlint --fix` on staged JavaScript and TypeScript files, and stages the fixes.
     - `oxfmt`: `bun oxfmt --write`, and stages the fixes.
+    - `stylelint`: `bun stylelint --fix` on staged CSS files, and stages the fixes.
     - `env-sync`: when the env schema, a compose file, `scripts/env-sync.ts` or `scripts/docs-markdown.ts` is staged, runs `bun run env:sync` and stages `.env.example` and `docs/reference/configuration.md`.
     - `docs-reference`: when `package.json`, a compose file, `apps/server/src/index.ts`, a file under `packages/api/src` or a docs generator is staged, runs `bun run docs:generate` and stages `docs/reference/openapi.json`, `api.md`, `commands.md` and `compose-files.md`.
 

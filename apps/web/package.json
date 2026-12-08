@@ -53,6 +53,7 @@
     "remark-gfm": "^4.0.1",
     "sonner": "catalog:",
     "tailwindcss": "catalog:",
+    "temporal-polyfill": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

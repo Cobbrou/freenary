@@ -1,5 +1,8 @@
+import { types } from "node:util";
+
 import prisma, { Prisma } from "@freenary/db";
 import { Data, Effect, Match } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { deriveMerchantKey } from "../categorisation/merchant-key";
 import {
@@ -33,6 +36,14 @@ import {
   reportPipelineFailure,
 } from "./sync-progress";
 import type { BudgetPipelineReason, SyncReporter } from "./sync-progress";
+import {
+  dateFromInstant,
+  dateFromIsoString,
+  instantFromDate,
+  instantOfPlainDate,
+  plainDateOfInstant,
+  utcDateFromPlainDate,
+} from "./temporal";
 
 interface SyncAccount {
   id: string;
@@ -50,7 +61,7 @@ export interface ConnectionWithAccounts {
   institutionBic: string | null;
   institutionGroup: string | null;
   status: string;
-  lastSyncedAt: Date | null;
+  lastSyncedAt: Temporal.Instant | null;
   userId: string;
   accounts: SyncAccount[];
 }
@@ -98,7 +109,7 @@ class BankSyncFailed extends Data.TaggedError("BankSyncFailed")<{
 
 const PROVIDER_SERVED_HISTORY_DAYS = 90;
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const HOURS_PER_DAY = 24;
 
 const PENDING = "PDNG";
 const REJECTED = "RJCT";
@@ -154,7 +165,7 @@ const mapProviderFields = (tx: ProviderTransaction) => ({
     : Prisma.DbNull,
   creditorTown: tx.creditorTown ?? null,
   currency: tx.currency,
-  date: new Date(tx.bookingDate),
+  date: dateFromIsoString(tx.bookingDate),
   debtorAccountIban: tx.debtorIban ?? null,
   description: tx.remittanceLines.join(" "),
   exchangeRate: tx.exchangeRate ?? null,
@@ -165,8 +176,10 @@ const mapProviderFields = (tx: ProviderTransaction) => ({
   referenceNumberScheme: tx.referenceNumberScheme ?? null,
   remittanceLines: tx.remittanceLines,
   status: tx.status,
-  transactionDate: tx.transactionDate ? new Date(tx.transactionDate) : null,
-  valueDate: tx.valueDate ? new Date(tx.valueDate) : null,
+  transactionDate: tx.transactionDate
+    ? dateFromIsoString(tx.transactionDate)
+    : null,
+  valueDate: tx.valueDate ? dateFromIsoString(tx.valueDate) : null,
 });
 
 const deriveKey = (
@@ -234,7 +247,7 @@ const sqlCell = (
     return Prisma.sql`NULL::${Prisma.raw(type)}`;
   }
 
-  if (value instanceof Date) {
+  if (types.isDate(value)) {
     return Prisma.sql`${value.toISOString()}::${Prisma.raw(type)}`;
   }
 
@@ -357,8 +370,8 @@ export const reportedBalances = (
   return [{ balanceAt, balanceMinor, currency }];
 };
 
-const toBalanceAt = (balanceAt: string | undefined): Date | null =>
-  balanceAt ? new Date(balanceAt) : null;
+const toBalanceAt = (balanceAt: string | undefined) =>
+  balanceAt ? dateFromIsoString(balanceAt) : null;
 
 export const mainBalanceFields = (account: ProviderAccount) => {
   const { balanceAt, balanceMinor, currency } = account;
@@ -523,7 +536,7 @@ const replaceHoldings = async (
         unitValue: holding.unitValue ?? null,
         unrealisedGainMinor: holding.unrealisedGainMinor ?? null,
         valuationMinor: holding.valuationMinor,
-        valuedAt: holding.valuedAt ? new Date(holding.valuedAt) : null,
+        valuedAt: holding.valuedAt ? dateFromIsoString(holding.valuedAt) : null,
       };
 
       return db.holding.upsert({
@@ -545,48 +558,59 @@ const replaceHoldings = async (
 };
 
 export const syncWindow = (
-  lastSyncedAt: Date | null,
-  now: Date,
+  lastSyncedAt: Temporal.Instant | null,
+  now: Temporal.Instant,
   reReadFullWindow: boolean,
-  oldestPending: Date | null
+  oldestPending: Temporal.Instant | null
 ): SyncWindow => {
-  const fullWindowStart = new Date(
-    now.getTime() - PROVIDER_SERVED_HISTORY_DAYS * MS_PER_DAY
-  );
+  const fullWindowStart = now.subtract({
+    hours: PROVIDER_SERVED_HISTORY_DAYS * HOURS_PER_DAY,
+  });
 
   const lastSync = reReadFullWindow
     ? fullWindowStart
     : (lastSyncedAt ?? fullWindowStart);
 
   const earliest =
-    oldestPending && oldestPending < lastSync ? oldestPending : lastSync;
+    oldestPending && Temporal.Instant.compare(oldestPending, lastSync) < 0
+      ? oldestPending
+      : lastSync;
 
-  const start = earliest < fullWindowStart ? fullWindowStart : earliest;
+  const start =
+    Temporal.Instant.compare(earliest, fullWindowStart) < 0
+      ? fullWindowStart
+      : earliest;
 
   return {
-    dateFrom: start.toISOString().split("T")[0] ?? "",
-    dateTo: now.toISOString().split("T")[0] ?? "",
+    dateFrom: plainDateOfInstant(start).toString(),
+    dateTo: plainDateOfInstant(now).toString(),
   };
 };
 
 export const earliestImportedDay = (
-  connections: { lastSyncedAt: Date | null }[],
+  connections: { lastSyncedAt: Temporal.Instant | null }[],
   force: boolean,
-  oldestPending: Date | null,
-  now: Date = new Date()
-): Date | null => {
-  const starts = connections.map((connection) =>
-    new Date(
-      syncWindow(connection.lastSyncedAt, now, force, oldestPending).dateFrom
-    ).getTime()
-  );
+  oldestPending: Temporal.Instant | null,
+  now: Temporal.Instant = Temporal.Now.instant()
+): Temporal.PlainDate | null => {
+  let earliest: Temporal.PlainDate | null = null;
 
-  return starts.length === 0 ? null : new Date(Math.min(...starts));
+  for (const connection of connections) {
+    const day = Temporal.PlainDate.from(
+      syncWindow(connection.lastSyncedAt, now, force, oldestPending).dateFrom
+    );
+
+    if (earliest === null || Temporal.PlainDate.compare(day, earliest) < 0) {
+      earliest = day;
+    }
+  }
+
+  return earliest;
 };
 
 const oldestPendingDate = async (
   connectionIds: readonly string[]
-): Promise<Date | null> => {
+): Promise<Temporal.Instant | null> => {
   const pending = await prisma.transaction.aggregate({
     _min: { date: true },
     where: {
@@ -595,7 +619,7 @@ const oldestPendingDate = async (
     },
   });
 
-  return pending._min.date;
+  return pending._min.date ? instantFromDate(pending._min.date) : null;
 };
 
 export const staleTransactionsWhere = (
@@ -608,7 +632,7 @@ export const staleTransactionsWhere = (
     { status: REJECTED },
     { providerTransactionId: { in: [...deletedTransactionIds] } },
     {
-      date: { gte: new Date(dateFrom) },
+      date: { gte: utcDateFromPlainDate(Temporal.PlainDate.from(dateFrom)) },
       providerTransactionId: {
         notIn: fetched.map((tx) => tx.providerTransactionId),
       },
@@ -692,7 +716,7 @@ const connectionSteps = Effect.fnUntraced(function* connectionSteps(
   reReadFullWindow: boolean
 ) {
   const failed = connectionFailure(connection, null);
-  const now = new Date();
+  const now = Temporal.Now.instant();
   const oldestPending = yield* Effect.tryPromise({
     catch: failed,
     try: () => oldestPendingDate([connection.id]),
@@ -737,7 +761,7 @@ const connectionSteps = Effect.fnUntraced(function* connectionSteps(
     catch: failed,
     try: () =>
       prisma.bankConnection.update({
-        data: { lastSyncedAt: now },
+        data: { lastSyncedAt: dateFromInstant(now) },
         where: { id: connection.id },
       }),
   });
@@ -829,7 +853,7 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
   connectionId: string | undefined,
   force: boolean,
   reporter: SyncReporter,
-  startedAt: Date
+  startedAt: Temporal.Instant
 ) {
   const where: Prisma.BankConnectionWhereInput = { status: "ACTIVE", userId };
 
@@ -837,7 +861,7 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
     where.id = connectionId;
   }
 
-  const connections = yield* Effect.promise(() =>
+  const storedConnections = yield* Effect.promise(() =>
     prisma.bankConnection.findMany({
       include: {
         accounts: {
@@ -854,6 +878,14 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
     })
   );
 
+  const connections = storedConnections.map((connection) => ({
+    ...connection,
+    lastSyncedAt:
+      connection.lastSyncedAt === null
+        ? null
+        : instantFromDate(connection.lastSyncedAt),
+  }));
+
   const oldestPending = yield* Effect.promise(() =>
     oldestPendingDate(connections.map((connection) => connection.id))
   );
@@ -867,10 +899,11 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
 
   yield* Effect.promise(() => refreshExchangeRatesNow());
 
+  const importedSince = earliestImportedDay(connections, force, oldestPending);
   const matching = yield* Effect.promise(() =>
     matchTransfersInRun(
       userId,
-      earliestImportedDay(connections, force, oldestPending)
+      importedSince === null ? null : instantOfPlainDate(importedSince)
     )
   );
 
@@ -893,7 +926,7 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
 export const startAccountSync = async (
   userId: string,
   { connectionId, force }: { connectionId?: string; force: boolean }
-): Promise<Date | null> => {
+): Promise<Temporal.Instant | null> => {
   const claimedAt = await claimSyncRun(userId, "IMPORTING");
 
   if (claimedAt === null) {

@@ -509,6 +509,7 @@ interface AccordionProps extends HTMLAttributes<HTMLDivElement> {
   size?: SizeVariant;
 }
 
+/** @systomic-parts AccordionItem */
 const Accordion = forwardRef<HTMLDivElement, AccordionProps>(
   (
     {
@@ -733,6 +734,7 @@ interface AccordionTriggerProps extends HTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
+/** @systomic-inside AccordionItem */
 const AccordionTrigger = forwardRef<HTMLButtonElement, AccordionTriggerProps>(
   ({ children, className, ...props }, ref) => {
     const icons = useIcons();
@@ -861,6 +863,7 @@ interface AccordionContentProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
+/** @systomic-inside AccordionItem */
 const AccordionContent = forwardRef<HTMLDivElement, AccordionContentProps>(
   ({ children, className, ...props }, ref) => {
     const groupCtx = useAccordionGroup();

@@ -176,7 +176,7 @@ const SuggestionPopup = ({
   suggestions,
 }: SuggestionPopupProps) => (
   <div
-    className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full left-0 z-50 mt-1 flex w-80 max-w-full flex-col gap-1 rounded-lg p-1 text-xs shadow-md ring-1"
+    className="bg-popover text-popover-foreground ring-foreground/10 absolute top-full left-0 z-50 mt-1 flex w-80 max-w-full cursor-pointer flex-col gap-1 rounded-lg p-1 text-xs shadow-md ring-1"
     onMouseDown={(event) => event.preventDefault()}
     role="presentation"
   >
@@ -197,7 +197,7 @@ const SuggestionPopup = ({
             isChoosingSeveral ? isPicked(suggestion) : index === active
           }
           className={cn(
-            "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5",
+            "flex cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 select-none",
             index === active && "bg-hover"
           )}
           id={optionId(index)}
@@ -280,7 +280,7 @@ export const FilterTokenSearch = (options: FilterTokenSearchOptions) => {
   return (
     <div className="relative w-full" onBlur={handleBlur}>
       <div
-        className="bg-surface-3 shadow-surface-2 focus-within:ring-ring/50 flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl py-1.5 ps-2.5 pe-1.5 transition-shadow focus-within:ring-3"
+        className="bg-surface-3 shadow-surface-2 focus-within:ring-ring/50 flex min-h-10 w-full cursor-text flex-wrap items-center gap-1.5 rounded-xl py-1.5 ps-2.5 pe-1.5 transition-shadow select-none focus-within:ring-3"
         onClick={() => inputRef.current?.focus()}
         role="presentation"
       >
@@ -328,7 +328,7 @@ export const FilterTokenSearch = (options: FilterTokenSearchOptions) => {
           aria-label={m.budget_filter_search_label()}
           autoComplete="off"
           maxLength={MAX_SEARCH_TEXT_LENGTH}
-          className="placeholder:text-muted-foreground h-7 min-w-40 flex-1 bg-transparent text-sm outline-none"
+          className="placeholder:text-muted-foreground h-7 min-w-40 flex-1 bg-transparent text-base outline-none select-text md:text-sm"
           onChange={(event) => handleChange(event.target.value)}
           onFocus={handleFocus}
           onKeyDown={handleKeyDown}

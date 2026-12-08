@@ -21,6 +21,7 @@ export const TransactionAmount = ({
         className
       )}
     >
+      {/* oxlint-disable-next-line systomic/animated-text-swap -- the sign belongs to the amount it prints; it never toggles in place */}
       {incoming ? "+" : "−"}
       {formatCurrency(Math.abs(amount), currency)}
     </span>

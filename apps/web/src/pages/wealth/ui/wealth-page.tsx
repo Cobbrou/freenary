@@ -25,6 +25,8 @@ import { UnconvertedNote } from "@/shared/ui/unconverted-note";
 import { HoldingsTable } from "./holdings-table";
 import type { WealthHolding } from "./holdings-table";
 
+type Overview = InferRouterOutputs<AppRouter>["portfolio"]["getOverview"];
+
 type AssetClass =
   InferRouterOutputs<AppRouter>["portfolio"]["getOverview"]["netWorth"]["assetClasses"][number]["assetClass"];
 
@@ -166,6 +168,44 @@ const HoldingsSection = ({
   );
 };
 
+const NetWorthAmount = ({ overview }: { overview: Overview | undefined }) => {
+  if (!overview || overview.netWorth.netWorthMinor === null) {
+    return null;
+  }
+
+  return (
+    <p className="font-heading text-3xl font-semibold tabular-nums">
+      {formatCurrency(overview.netWorth.netWorthMinor, overview.currency)}
+    </p>
+  );
+};
+
+const NetWorthBreakdown = ({
+  overview,
+}: {
+  overview: Overview | undefined;
+}) => {
+  if (!overview) {
+    return null;
+  }
+
+  const { netWorth } = overview;
+
+  return (
+    <>
+      <AssetClassBreakdown
+        assetClasses={netWorth.assetClasses}
+        assetsMinor={netWorth.assetsMinor}
+        currency={overview.currency}
+        liabilitiesMinor={netWorth.liabilitiesMinor}
+      />
+      <UnconvertedNote
+        counts={{ accounts: netWorth.unconvertedAccountCount }}
+      />
+    </>
+  );
+};
+
 export const WealthPage = () => {
   const overview = useQuery(orpc.portfolio.getOverview.queryOptions());
 
@@ -178,8 +218,6 @@ export const WealthPage = () => {
       />
     );
   }
-
-  const netWorth = overview.data?.netWorth;
 
   return (
     <div className="@container/wealth mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 p-4">
@@ -194,34 +232,20 @@ export const WealthPage = () => {
           >
             {m.wealth_breakdown_title()}
           </h1>
-          {overview.data && netWorth?.netWorthMinor !== null ? (
-            <p className="font-heading text-3xl font-semibold tabular-nums">
-              {formatCurrency(
-                netWorth?.netWorthMinor ?? 0,
-                overview.data.currency
-              )}
-            </p>
-          ) : null}
+          {overview.isPending ? (
+            <Skeleton className="h-9 w-40" />
+          ) : (
+            <NetWorthAmount overview={overview.data} />
+          )}
         </div>
         {overview.isError ? (
           <p className="text-muted-foreground text-sm">{m.wealth_error()}</p>
         ) : null}
         {overview.isPending ? (
           <Skeleton className="h-32 w-full rounded-xl" />
-        ) : null}
-        {overview.data && netWorth ? (
-          <>
-            <AssetClassBreakdown
-              assetClasses={netWorth.assetClasses}
-              assetsMinor={netWorth.assetsMinor}
-              currency={overview.data.currency}
-              liabilitiesMinor={netWorth.liabilitiesMinor}
-            />
-            <UnconvertedNote
-              counts={{ accounts: netWorth.unconvertedAccountCount }}
-            />
-          </>
-        ) : null}
+        ) : (
+          <NetWorthBreakdown overview={overview.data} />
+        )}
       </section>
       <section
         aria-labelledby="wealth-holdings-title"

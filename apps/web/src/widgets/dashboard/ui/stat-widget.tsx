@@ -3,9 +3,11 @@ import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { useId } from "react";
 import type { ReactNode } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { instantOf } from "@/shared/lib/date-boundary";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { UnconvertedNote } from "@/shared/ui/unconverted-note";
 import type { UnconvertedSubject } from "@/shared/ui/unconverted-note";
@@ -26,7 +28,7 @@ import type { CaptionTone } from "./widget-card";
 interface StatWidgetProps {
   metric: StatMetric;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 interface StatValue {
@@ -146,7 +148,13 @@ const StatCard = ({ errorMessage, label, query }: StatCardProps) => {
   );
 };
 
-const SpentStat = ({ label, today }: { label: string; today: Date }) => {
+const SpentStat = ({
+  label,
+  today,
+}: {
+  label: string;
+  today: Temporal.PlainDate;
+}) => {
   const { current, previous, rule } = useMonthCashFlows(today);
 
   const query = mapQuery(
@@ -174,7 +182,13 @@ const SpentStat = ({ label, today }: { label: string; today: Date }) => {
   );
 };
 
-const IncomeStat = ({ label, today }: { label: string; today: Date }) => {
+const IncomeStat = ({
+  label,
+  today,
+}: {
+  label: string;
+  today: Temporal.PlainDate;
+}) => {
   const { current, previous } = useMonthCashFlows(today);
 
   const query = mapQuery(
@@ -198,7 +212,13 @@ const IncomeStat = ({ label, today }: { label: string; today: Date }) => {
   );
 };
 
-const SavedStat = ({ label, today }: { label: string; today: Date }) => {
+const SavedStat = ({
+  label,
+  today,
+}: {
+  label: string;
+  today: Temporal.PlainDate;
+}) => {
   const { current } = useMonthCashFlows(today);
 
   const query = mapQuery(current, (now): StatValue => {
@@ -240,7 +260,13 @@ const SavedStat = ({ label, today }: { label: string; today: Date }) => {
   );
 };
 
-const AvailableStat = ({ label, today }: { label: string; today: Date }) => {
+const AvailableStat = ({
+  label,
+  today,
+}: {
+  label: string;
+  today: Temporal.PlainDate;
+}) => {
   const { isKnown, rule } = useBudgetMonth();
   const recurringQuery = untilBudgetMonthKnown(useRecurring(), isKnown);
   const query = mapQuery(recurringQuery, (recurring): StatValue | null => {
@@ -250,7 +276,7 @@ const AvailableStat = ({ label, today }: { label: string; today: Date }) => {
       return null;
     }
 
-    const date = available.monthEnd.toLocaleDateString(getLocale(), DAY_FORMAT);
+    const date = available.monthEnd.toLocaleString(getLocale(), DAY_FORMAT);
 
     return {
       caption: m.widget_stat_available_caption({
@@ -284,7 +310,7 @@ const CurrentAccountsStat = ({ label }: { label: string }) => {
         : {
             caption: currentAccounts.balancesAt
               ? m.home_balance_updated({
-                  date: new Date(currentAccounts.balancesAt).toLocaleDateString(
+                  date: instantOf(currentAccounts.balancesAt).toLocaleString(
                     getLocale(),
                     DAY_FORMAT
                   ),
@@ -348,7 +374,7 @@ const STAT_VIEWS = {
   spent_this_month: SpentStat,
 } satisfies Record<
   StatMetric,
-  (props: { label: string; today: Date }) => ReactNode
+  (props: { label: string; today: Temporal.PlainDate }) => ReactNode
 >;
 
 export const StatWidget = ({ metric, title, today }: StatWidgetProps) => {

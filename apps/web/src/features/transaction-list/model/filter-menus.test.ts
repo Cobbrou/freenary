@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   EXCLUSION_PRESETS,
   pickedExclusionPreset,
@@ -48,8 +50,8 @@ describe("recentMonths", () => {
     expect(
       recentMonths({
         current: { month: 9, year: 2026 },
-        first: new Date(2026, 8, 1),
-        last: new Date(2026, 10, 1),
+        first: Temporal.PlainYearMonth.from("2026-09"),
+        last: Temporal.PlainYearMonth.from("2026-11"),
         locale: "en",
       })
     ).toEqual([

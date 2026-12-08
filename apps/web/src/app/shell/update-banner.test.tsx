@@ -163,11 +163,15 @@ describe("UpdateBanner", () => {
         <UpdateBanner latest="2.0.0" />
         <div>
           <nav>
-            <button type="button">Sidebar row</button>
+            <button className="cursor-pointer select-none" type="button">
+              Sidebar row
+            </button>
           </nav>
           <main>
             <header>
-              <button type="button">Toggle sidebar</button>
+              <button className="cursor-pointer select-none" type="button">
+                Toggle sidebar
+              </button>
             </header>
           </main>
         </div>

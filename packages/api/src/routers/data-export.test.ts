@@ -4,9 +4,10 @@ import { call } from "@orpc/server";
 
 import { defaultSubscriptionDeps } from "../assistant/subscription/store";
 import type { Context } from "../context";
+import { dateFromIsoString } from "../lib/temporal";
 import { dataExportRouter } from "./data-export";
 
-const SIGNED_IN_AT = new Date("2026-01-01T00:00:00.000Z");
+const SIGNED_IN_AT = dateFromIsoString("2026-01-01T00:00:00.000Z");
 
 const contextWith = (headers: Headers): Context => ({
   auth: null,

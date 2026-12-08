@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import type { RecurringData, RecurringItem } from "@/entities/recurring";
 
 import {
@@ -78,7 +80,7 @@ describe("cost of a cadence", () => {
 });
 
 describe("recurringSummary", () => {
-  const asOf = new Date("2026-09-08T00:00:00.000Z");
+  const asOf = Temporal.PlainDate.from("2026-09-08");
 
   it("totals commitments only, and counts patterns beside them", () => {
     const summary = recurringSummary(
@@ -193,7 +195,7 @@ describe("recurringSummary", () => {
 });
 
 describe("forecastSeries", () => {
-  const asOf = new Date("2026-09-08T00:00:00.000Z");
+  const asOf = Temporal.PlainDate.from("2026-09-08");
 
   it("has nothing to draw when no account reported a balance", () => {
     expect(
@@ -366,7 +368,7 @@ describe("recurringSections", () => {
 });
 
 describe("recurringInsights", () => {
-  const asOf = new Date("2026-09-08T00:00:00.000Z");
+  const asOf = Temporal.PlainDate.from("2026-09-08");
 
   it("leads with what falls due this week", () => {
     const insights = recurringInsights(

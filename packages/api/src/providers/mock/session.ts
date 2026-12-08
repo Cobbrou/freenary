@@ -1,4 +1,5 @@
 import { Option } from "effect";
+import type { Temporal } from "temporal-polyfill";
 
 export const MOCK_SESSION_PREFIX = "mock_";
 export const FIXTURE_SESSION_PREFIX = "fixture_";
@@ -10,8 +11,8 @@ const SESSION_BODY =
 const FIXTURE_SESSION_BODY =
   /^(?<institutionId>fixture-[a-z0-9-]+-\d+)_[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/u;
 
-export const mockSessionCode = (openedOn: Date): string =>
-  `${MOCK_SESSION_PREFIX}${openedOn.toISOString().slice(0, 10)}_${crypto.randomUUID()}`;
+export const mockSessionCode = (openedOn: Temporal.PlainDate): string =>
+  `${MOCK_SESSION_PREFIX}${openedOn.toString()}_${crypto.randomUUID()}`;
 
 export const openedOnOf = (code: string): Option.Option<string> =>
   code.startsWith(MOCK_SESSION_PREFIX)

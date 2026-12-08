@@ -1,31 +1,33 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { authClient } from "@/shared/auth";
+import { instantOf } from "@/shared/lib/date-boundary";
 
 export interface UserSession {
-  createdAt: Date;
-  expiresAt: Date;
+  createdAt: Temporal.Instant;
+  expiresAt: Temporal.Instant;
   id: string;
   ipAddress?: string | null;
   token: string;
-  updatedAt: Date;
+  updatedAt: Temporal.Instant;
   userAgent?: string | null;
 }
 
 export interface LinkedAccount {
   accountId: string;
-  createdAt: Date;
+  createdAt: Temporal.Instant;
   id: string;
   providerId: string;
-  updatedAt: Date;
+  updatedAt: Temporal.Instant;
 }
 
 export interface ApiKeySummary {
-  createdAt: Date;
-  expiresAt: Date | null;
+  createdAt: Temporal.Instant;
+  expiresAt: Temporal.Instant | null;
   id: string;
-  lastRequest: Date | null;
+  lastRequest: Temporal.Instant | null;
   name: string | null;
   start: string | null;
 }
@@ -45,7 +47,12 @@ export const authSessionsQueryOptions = () =>
         throw new Error(error.message ?? m.settings_sessions_load_error());
       }
 
-      return sessions;
+      return sessions.map((session) => ({
+        ...session,
+        createdAt: instantOf(session.createdAt),
+        expiresAt: instantOf(session.expiresAt),
+        updatedAt: instantOf(session.updatedAt),
+      }));
     },
     queryKey: AUTH_SESSIONS_QUERY_KEY,
   });
@@ -59,7 +66,11 @@ export const authAccountsQueryOptions = () =>
         throw new Error(error.message ?? m.settings_accounts_load_error());
       }
 
-      return accounts;
+      return accounts.map((account) => ({
+        ...account,
+        createdAt: instantOf(account.createdAt),
+        updatedAt: instantOf(account.updatedAt),
+      }));
     },
     queryKey: AUTH_ACCOUNTS_QUERY_KEY,
   });
@@ -74,12 +85,12 @@ export const authApiKeysQueryOptions = () =>
       }
 
       return listing.apiKeys.map((apiKey) => ({
-        createdAt: new Date(apiKey.createdAt),
+        createdAt: instantOf(apiKey.createdAt),
         expiresAt:
-          apiKey.expiresAt === null ? null : new Date(apiKey.expiresAt),
+          apiKey.expiresAt === null ? null : instantOf(apiKey.expiresAt),
         id: apiKey.id,
         lastRequest:
-          apiKey.lastRequest === null ? null : new Date(apiKey.lastRequest),
+          apiKey.lastRequest === null ? null : instantOf(apiKey.lastRequest),
         name: apiKey.name,
         start: apiKey.start,
       }));

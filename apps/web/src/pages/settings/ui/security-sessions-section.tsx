@@ -11,6 +11,7 @@ import {
 } from "@freenary/ui/components/dialog";
 import { useFluidHover } from "@freenary/ui/hooks/use-fluid-hover";
 import { useMemo, useRef } from "react";
+import { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
@@ -69,7 +70,7 @@ export const SecuritySessionsSection = ({
           return 1;
         }
 
-        return right.createdAt.getTime() - left.createdAt.getTime();
+        return Temporal.Instant.compare(right.createdAt, left.createdAt);
       }),
     [currentToken, sessions]
   );
@@ -143,8 +144,7 @@ export const SecuritySessionsSection = ({
                 <Button
                   loading={isRevokingOthers}
                   onClick={() => revokeOtherSessions()}
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  variant="destructive"
                 >
                   {m.settings_sessions_revoke_others_confirm()}
                 </Button>

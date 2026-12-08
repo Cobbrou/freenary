@@ -21,6 +21,7 @@ function useDrawer() {
   return context;
 }
 
+/** @systomic-parts DrawerContent DrawerTitle */
 function Drawer({
   modal = true,
   showSwipeHandle = false,

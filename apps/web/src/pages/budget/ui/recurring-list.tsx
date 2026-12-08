@@ -1,6 +1,7 @@
 import { Tabs, TabsItem, TabsPanel } from "@freenary/ui/components/tabs";
 import { CoinsIcon, RepeatIcon } from "kubai-icons-react/line";
 import { useId } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import type { CategoryFilter } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
@@ -45,7 +46,7 @@ import { RecurrenceFilterMenu } from "./recurrence-filter-menu";
 import { RecurringTable } from "./recurring-table";
 
 interface RecurringListProps {
-  asOf: Date;
+  asOf: Temporal.PlainDate;
   currency: string;
   filter: RecurringFilter;
   groups: RecurringGroups;

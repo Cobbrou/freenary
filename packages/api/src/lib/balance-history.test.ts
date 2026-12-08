@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { converterOf } from "../fx/converter";
 import { rateBookOf } from "../fx/rate-book";
 import {
@@ -8,7 +10,8 @@ import {
   unconvertedHistoryCurrencies,
 } from "./balance-history";
 
-const today = new Date("2026-11-18T10:00:00.000Z");
+const today = Temporal.PlainDate.from("2026-11-18");
+const todayAt = Temporal.Instant.from("2026-11-18T10:00:00.000Z");
 const euros = converterOf("EUR", rateBookOf([]));
 
 const dollars = converterOf(
@@ -16,12 +19,12 @@ const dollars = converterOf(
   rateBookOf([
     {
       currency: "USD",
-      date: new Date("2026-10-30T00:00:00Z"),
+      date: Temporal.PlainDate.from("2026-10-30"),
       ratePerEur: 1.25,
     },
     {
       currency: "USD",
-      date: new Date("2026-11-17T00:00:00Z"),
+      date: Temporal.PlainDate.from("2026-11-17"),
       ratePerEur: 1.1,
     },
   ])
@@ -29,13 +32,11 @@ const dollars = converterOf(
 
 describe("monthEndsBefore", () => {
   it("lists the last day of each month before this one, oldest first", () => {
-    expect(monthEndsBefore(today, 3).map((date) => date.toISOString())).toEqual(
-      [
-        "2026-08-31T23:59:59.999Z",
-        "2026-09-30T23:59:59.999Z",
-        "2026-10-31T23:59:59.999Z",
-      ]
-    );
+    expect(monthEndsBefore(today, 3).map((date) => date.toString())).toEqual([
+      "2026-08-31",
+      "2026-09-30",
+      "2026-10-31",
+    ]);
   });
 });
 
@@ -56,13 +57,13 @@ describe("balanceHistory", () => {
             accountId: "checking",
             amount: -20_000,
             currency: "EUR",
-            date: new Date("2026-10-15T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-10-15"),
           },
           {
             accountId: "checking",
             amount: 50_000,
             currency: "EUR",
-            date: new Date("2026-11-02T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-02"),
           },
         ],
         euros,
@@ -104,7 +105,7 @@ describe("balanceHistory", () => {
             accountId: "usd",
             amount: 5000,
             currency: "USD",
-            date: new Date("2026-11-02T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-02"),
           },
         ],
         euros,
@@ -139,7 +140,7 @@ describe("balanceHistory", () => {
             accountId: "mortgage",
             amount: -10_000,
             currency: "EUR",
-            date: new Date("2026-11-05T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-05"),
           },
         ],
         euros,
@@ -168,7 +169,7 @@ describe("balanceHistory", () => {
             accountId: "usd",
             amount: -15_000,
             currency: "USD",
-            date: new Date("2026-11-02T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-02"),
           },
         ],
         dollars,
@@ -188,8 +189,8 @@ describe("balanceHistory", () => {
           {
             balanceMinor: null,
             balances: [
-              { balanceAt: today, balanceMinor: 50_000, currency: "EUR" },
-              { balanceAt: today, balanceMinor: 11_000, currency: "USD" },
+              { balanceAt: todayAt, balanceMinor: 50_000, currency: "EUR" },
+              { balanceAt: todayAt, balanceMinor: 11_000, currency: "USD" },
             ],
             currency: "EUR",
             id: "multi",
@@ -201,13 +202,13 @@ describe("balanceHistory", () => {
             accountId: "multi",
             amount: 10_000,
             currency: "EUR",
-            date: new Date("2026-11-02T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-02"),
           },
           {
             accountId: "multi",
             amount: -5500,
             currency: "USD",
-            date: new Date("2026-11-03T00:00:00.000Z"),
+            date: Temporal.PlainDate.from("2026-11-03"),
           },
         ],
         dollars,

@@ -13,6 +13,7 @@ import type { CategoryFilter } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { useNow } from "@/shared/lib/calendar-day";
+import { localDayOfDate } from "@/shared/lib/date-boundary";
 import type { AmountRange } from "@/shared/lib/text";
 import { UnconvertedNote } from "@/shared/ui/unconverted-note";
 
@@ -57,7 +58,7 @@ export const RecurringPage = () => {
 
   const now = useNow();
   const asOf = useMemo(
-    () => (recurring ? new Date(recurring.asOf) : now),
+    () => (recurring ? localDayOfDate(recurring.asOf) : now.toPlainDate()),
     [now, recurring]
   );
 

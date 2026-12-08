@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
+import { useValueWhileOpen } from "@/shared/lib/use-value-while-open";
 
 import { connectedAccountLabel } from "../model/bank-rows";
 import type { ConnectedAccount } from "../model/bank-rows";
@@ -78,7 +79,10 @@ export const LeftOutAccountsDialog = () => {
     });
   };
 
-  const ticked = accounts.filter((account) => selected.has(account.id));
+  const hasAccounts = accounts.length > 0;
+  const shownAccounts = useValueWhileOpen(accounts, hasAccounts);
+  const shownSelected = useValueWhileOpen(selected, hasAccounts);
+  const ticked = shownAccounts.filter((shown) => shownSelected.has(shown.id));
 
   return (
     <Dialog
@@ -88,23 +92,23 @@ export const LeftOutAccountsDialog = () => {
           close();
         }
       }}
-      open={accounts.length > 0}
+      open={hasAccounts}
     >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {m.bank_left_out_title({ count: accounts.length })}
+            {m.bank_left_out_title({ count: shownAccounts.length })}
           </DialogTitle>
           <DialogDescription>
-            {m.bank_left_out_description({ count: accounts.length })}
+            {m.bank_left_out_description({ count: shownAccounts.length })}
           </DialogDescription>
         </DialogHeader>
         <ul className="border-border flex flex-col rounded-lg border">
-          {accounts.map((account) => (
+          {shownAccounts.map((account) => (
             <li className="border-border not-first:border-t" key={account.id}>
               <Field className="px-3 py-2.5" orientation="horizontal">
                 <Checkbox
-                  checked={selected.has(account.id)}
+                  checked={shownSelected.has(account.id)}
                   disabled={deleteAccounts.isPending}
                   id={checkboxIdOf(account.id)}
                   onCheckedChange={(isChecked) => toggle(account.id, isChecked)}
@@ -134,13 +138,12 @@ export const LeftOutAccountsDialog = () => {
             {m.bank_left_out_keep()}
           </DialogClose>
           <Button
-            className="text-destructive hover:text-destructive"
             disabled={ticked.length === 0}
             loading={deleteAccounts.isPending}
             onClick={() =>
               deleteAccounts.mutate(ticked.map((account) => account.id))
             }
-            variant="ghost"
+            variant="destructive"
           >
             {ticked.length === 0
               ? m.bank_left_out_delete_none()

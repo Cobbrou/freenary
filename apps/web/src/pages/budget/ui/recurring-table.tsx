@@ -17,13 +17,14 @@ import {
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
 import { RepeatIcon } from "kubai-icons-react/line";
+import type { Temporal } from "temporal-polyfill";
 
 import { categoryLabel } from "@/entities/category";
 import { merchantLabel } from "@/entities/recurring";
 import type { RecurringItem } from "@/entities/recurring";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
-import { dayDelta, localDayOfBankDate } from "@/shared/lib/calendar-day";
+import { bankDayOf, dayDelta } from "@/shared/lib/calendar-day";
 import { formatCurrency } from "@/shared/lib/format-currency";
 
 import {
@@ -41,7 +42,7 @@ import type { RecurrenceKind } from "../model/recurring";
 import { ConfidenceBadge } from "./recurrence-badge";
 
 interface RecurringTableProps {
-  asOf: Date;
+  asOf: Temporal.PlainDate;
   currency: string;
   hasFilters: boolean;
   isError: boolean;
@@ -108,13 +109,13 @@ const ItemRow = ({
   currency,
   item,
 }: {
-  asOf: Date;
+  asOf: Temporal.PlainDate;
   currency: string;
   item: RecurringItem;
 }) => {
   const { controlHeight } = useSize();
   const amount = formatCurrency(item.typicalAmountMinor, item.currency);
-  const next = localDayOfBankDate(item.nextExpected);
+  const next = bankDayOf(item.nextExpected);
   const daysAway = dayDelta(asOf, next);
   const isWithinUpcomingHorizon =
     daysAway >= 0 && daysAway <= UPCOMING_HORIZON_DAYS;
@@ -145,7 +146,7 @@ const ItemRow = ({
       </TableCell>
       <TableCell className={MONEY_CELL}>
         <span className="block">
-          {next.toLocaleDateString(getLocale(), {
+          {next.toLocaleString(getLocale(), {
             day: "numeric",
             month: "short",
             year: "numeric",

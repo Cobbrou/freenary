@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ORPCError } from "@orpc/server";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { ProviderInstitution } from "../providers/types";
 import { BankInstitutionsUnavailable } from "../providers/types";
@@ -35,7 +36,9 @@ const fakeProvider = (id: string, answers: ("banks" | "unavailable")[]) => {
 };
 
 const controlledClock = () => {
-  const clock = { at: Date.parse("2026-01-01T00:00:00.000Z") };
+  const clock = {
+    at: Temporal.Instant.from("2026-01-01T00:00:00.000Z").epochMilliseconds,
+  };
 
   return { clock, now: () => clock.at };
 };

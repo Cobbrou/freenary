@@ -2,9 +2,11 @@ import { beforeAll, describe, expect, it } from "bun:test";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { CODEMODE_TOOL_NAME } from "../assistant/tools";
+import { dateFromInstant } from "../lib/temporal";
 import { handleMcpRequest, refusalBeforeCredential } from "./handler";
 
 const WEB_APP = "https://freenary.example.test";
@@ -122,13 +124,13 @@ beforeAll(async () => {
 
   await prisma.apikey.create({
     data: {
-      createdAt: new Date(),
+      createdAt: dateFromInstant(Temporal.Now.instant()),
       id: SCRIPT_CALLER,
       key: await storedKeyHash(API_KEY),
       name: "codemode",
       rateLimitMax: 6,
       referenceId: SCRIPT_CALLER,
-      updatedAt: new Date(),
+      updatedAt: dateFromInstant(Temporal.Now.instant()),
     },
   });
 });

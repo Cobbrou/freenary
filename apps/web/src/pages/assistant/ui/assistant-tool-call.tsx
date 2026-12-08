@@ -91,7 +91,7 @@ const Panel = ({
   heading: string;
 }) => (
   <div className="flex flex-col gap-2">
-    <h4 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+    <h4 className="text-muted-foreground text-xs font-medium tracking-normal uppercase">
       {heading}
     </h4>
     {children}
@@ -179,7 +179,7 @@ export const AssistantToolCall = ({
             <span className="text-sm font-medium">
               {assistantToolLabel(part.type)}
             </span>
-            <Badge className="rounded-full">
+            <Badge>
               <span className="inline-flex items-center gap-1.5">
                 {STATUS_ICONS[status]}
                 {STATUS_LABELS[status]()}

@@ -71,7 +71,7 @@ interface BudgetChartsProps {
   view: PrimaryView;
 }
 
-const CHART_BODY = "h-[280px]";
+const CHART_BODY = "h-70";
 
 const ChartSkeleton = ({ label }: { label: string }) => (
   <div aria-busy="true" className="h-full">

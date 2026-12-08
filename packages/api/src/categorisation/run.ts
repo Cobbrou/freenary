@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { REFERENCE_CURRENCY } from "../fx/rate-book";
 import { loadRateBook } from "../fx/rates";
@@ -11,6 +12,12 @@ import {
   reportPipelineFailure,
 } from "../lib/sync-progress";
 import type { BudgetPipelineReason, SyncReporter } from "../lib/sync-progress";
+import {
+  dateFromInstant,
+  instantFromDate,
+  plainDateFromUtcDate,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import { applyExclusions } from "../lib/transaction-exclusion";
 import {
   lowConfidenceTransactionIds,
@@ -173,8 +180,8 @@ const categoriseUncategorised = async (
 
   const rates = await loadRateBook(
     [...new Set(uncategorised.map((tx) => tx.currency))],
-    new Date(earliest),
-    new Date(latest)
+    plainDateOfInstant(Temporal.Instant.fromEpochMilliseconds(earliest)),
+    plainDateOfInstant(Temporal.Instant.fromEpochMilliseconds(latest))
   );
 
   for (const tx of uncategorised) {
@@ -206,7 +213,7 @@ const categoriseUncategorised = async (
         tx.amount,
         tx.currency,
         REFERENCE_CURRENCY,
-        tx.date
+        plainDateFromUtcDate(tx.date)
       ),
       txId: tx.id,
       userId,
@@ -266,7 +273,10 @@ const categoriseUncategorised = async (
     raiseTransactionsToCheck(
       userId,
       lowConfidenceTransactionIds(
-        uncategorised.map((tx) => ({ date: tx.date, id: tx.id })),
+        uncategorised.map((tx) => ({
+          date: instantFromDate(tx.date),
+          id: tx.id,
+        })),
         results
       )
     )
@@ -322,7 +332,7 @@ const markTransfersStale = (userId: string) =>
 
 export const matchTransfersInRun = async (
   userId: string,
-  bookedSince: Date | null,
+  bookedSince: Temporal.Instant | null,
   rematch: (userId: string) => Promise<number> = rematchInternalTransfers
 ): Promise<{ hasRematchFailed: boolean }> => {
   if (!(await takeStaleTransfers(userId))) {
@@ -355,7 +365,7 @@ export const hasStaleTransfers = async (
 const startCategorisation = async (
   userId: string,
   force: boolean
-): Promise<Date | null> => {
+): Promise<Temporal.Instant | null> => {
   const claimedAt = await claimSyncRun(userId, "CATEGORISING");
 
   if (claimedAt === null) {
@@ -398,19 +408,20 @@ const startCategorisation = async (
   return claimedAt;
 };
 
-export const startRecategorisation = (userId: string): Promise<Date | null> =>
-  startCategorisation(userId, true);
+export const startRecategorisation = (
+  userId: string
+): Promise<Temporal.Instant | null> => startCategorisation(userId, true);
 
 export const startPendingCategorisation = (
   userId: string
-): Promise<Date | null> => startCategorisation(userId, false);
+): Promise<Temporal.Instant | null> => startCategorisation(userId, false);
 
 export const startTransferRematch = async (
   userId: string
-): Promise<Date | null> => {
+): Promise<Temporal.Instant | null> => {
   await prisma.syncRun.upsert({
     create: {
-      finishedAt: new Date(),
+      finishedAt: dateFromInstant(Temporal.Now.instant()),
       phase: "FINISHED",
       transfersStale: true,
       userId,

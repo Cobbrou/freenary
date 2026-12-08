@@ -1,6 +1,7 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
+import type { Temporal } from "temporal-polyfill";
 
 import { CategoryIcon, categoryLabel } from "@/entities/category";
 import { reportingTotalOf } from "@/entities/recurring";
@@ -96,7 +97,7 @@ const UpcomingBody = ({
 }: {
   days: number;
   recurring: RecurringData;
-  today: Date;
+  today: Temporal.PlainDate;
 }) => {
   const payments = commitmentsDue(recurring, today, days);
 
@@ -145,7 +146,7 @@ export const UpcomingBillsWidget = ({
 }: {
   days: number;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }) => {
   const query = useRecurring();
 

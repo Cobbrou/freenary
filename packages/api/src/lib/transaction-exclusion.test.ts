@@ -5,6 +5,7 @@ import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { createRouterClient } from "@orpc/server";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import {
   matchInternalTransfers,
@@ -26,6 +27,7 @@ import {
 } from "./exclusion-scope";
 import { claimSyncRun } from "./sync-progress";
 import type { SyncReporter } from "./sync-progress";
+import { dateFromInstant, plainDateFromUtcDate } from "./temporal";
 import {
   applyExclusions,
   displayedReasonOf,
@@ -116,11 +118,13 @@ describe("exclusionReasonOf", () => {
   });
 });
 
-const BOOKED_ON = new Date("2026-10-01T00:00:00.000Z");
+const BOOKED_ON = dateFromInstant(
+  Temporal.Instant.from("2026-10-01T00:00:00.000Z")
+);
 
 const PERIOD = {
-  from: new Date("2026-10-01T00:00:00.000Z"),
-  to: new Date("2026-10-31T23:59:59.000Z"),
+  from: dateFromInstant(Temporal.Instant.from("2026-10-01T00:00:00.000Z")),
+  to: dateFromInstant(Temporal.Instant.from("2026-10-31T23:59:59.000Z")),
 };
 
 const createHousehold = async () => {
@@ -134,7 +138,7 @@ const createHousehold = async () => {
     data: {
       institutionName: "Mock Bank",
       provider: "mock",
-      providerSessionId: mockSessionCode(BOOKED_ON),
+      providerSessionId: mockSessionCode(plainDateFromUtcDate(BOOKED_ON)),
       userId,
     },
   });
@@ -509,7 +513,11 @@ describe("an excluded account over time", () => {
     const failures = await Effect.runPromise(
       importAccountsInSeries(
         {
-          connection: { ...household.connection, accounts: [joint] },
+          connection: {
+            ...household.connection,
+            accounts: [joint],
+            lastSyncedAt: null,
+          },
           deleteTransactions: (where) =>
             prisma.transaction.deleteMany({ where }),
           provider: {
@@ -553,7 +561,10 @@ describe("an excluded account over time", () => {
 
   it("leaves its balance out of the balance history and the recurring summary", async () => {
     const household = await createHousehold();
-    const today = new Date("2026-10-20T00:00:00.000Z");
+    const today = dateFromInstant(
+      Temporal.Instant.from("2026-10-20T00:00:00.000Z")
+    );
+
     const history = () =>
       household.client.portfolio.getBalanceHistory({ months: 1, today });
 
@@ -797,7 +808,10 @@ describe("an excluded account over time", () => {
     });
 
     await prisma.syncRun.update({
-      data: { finishedAt: new Date(), phase: "FINISHED" },
+      data: {
+        finishedAt: dateFromInstant(Temporal.Now.instant()),
+        phase: "FINISHED",
+      },
       where: { userId: household.userId },
     });
 

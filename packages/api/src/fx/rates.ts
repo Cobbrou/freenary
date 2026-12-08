@@ -1,6 +1,8 @@
 import prisma from "@freenary/db";
 import { Cause, Clock, Data, Duration, Effect, Schedule } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import { plainDateFromUtcDate, utcDateFromPlainDate } from "../lib/temporal";
 import { fetchCurrencies, fetchRates } from "./frankfurter";
 import type {
   ExchangeRatesUnavailable,
@@ -10,7 +12,6 @@ import type {
 import { REFERENCE_CURRENCY, rateBookOf } from "./rate-book";
 import type { RateBook, RateRow } from "./rate-book";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DEFAULT_HISTORY_DAYS = 2 * 365;
 const LOOKBACK_DAYS = 14;
 const DAYS_PER_REQUEST = 366;
@@ -34,20 +35,16 @@ class ExchangeRatesNotStored extends Data.TaggedError(
 const notStored = (cause: unknown) =>
   new ExchangeRatesNotStored({ detail: String(cause) });
 
-const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
-
-const dayBefore = (date: Date): Date => new Date(date.getTime() - MS_PER_DAY);
-
 const laterDay = (first: string, second: string): string =>
   first > second ? first : second;
 
 const earlierDay = (first: string, second: string): string =>
   first < second ? first : second;
 
-const dayOf = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
+const dayOf = (day: string): Temporal.PlainDate => Temporal.PlainDate.from(day);
 
 const daysBetween = (first: string, second: string): number =>
-  (dayOf(second).getTime() - dayOf(first).getTime()) / MS_PER_DAY;
+  dayOf(first).until(dayOf(second)).days;
 
 export interface DayRange {
   endDay: string;
@@ -64,8 +61,8 @@ export interface RateRequestGroup {
 }
 
 export interface StoredRange {
-  earliest: Date;
-  latest: Date;
+  earliest: Temporal.PlainDate;
+  latest: Temporal.PlainDate;
 }
 
 export type PublishedSpan = Pick<ListedCurrency, "firstDay" | "lastDay">;
@@ -74,18 +71,18 @@ const OPEN_SPAN: PublishedSpan = { firstDay: null, lastDay: null };
 
 export const missingRateRanges = (
   stored: StoredRange | undefined,
-  earliestNeeded: Date,
-  today: Date,
+  earliestNeeded: Temporal.PlainDate,
+  today: Temporal.PlainDate,
   published: PublishedSpan = OPEN_SPAN
 ): MissingRange[] => {
   const wantedStart = laterDay(
-    laterDay(isoDay(earliestNeeded), FIRST_EUR_DAY),
+    laterDay(earliestNeeded.toString(), FIRST_EUR_DAY),
     published.firstDay ?? FIRST_EUR_DAY
   );
 
   const wantedEnd = earlierDay(
-    isoDay(today),
-    published.lastDay ?? isoDay(today)
+    today.toString(),
+    published.lastDay ?? today.toString()
   );
 
   if (wantedStart > wantedEnd) {
@@ -97,22 +94,22 @@ export const missingRateRanges = (
   }
 
   const ranges: MissingRange[] = [];
-  const latest = isoDay(stored.latest);
+  const latest = stored.latest.toString();
 
   if (latest < wantedEnd) {
     ranges.push({
       backfill: false,
       endDay: wantedEnd,
-      startDay: isoDay(new Date(stored.latest.getTime() + MS_PER_DAY)),
+      startDay: stored.latest.add({ days: 1 }).toString(),
     });
   }
 
   if (
-    daysBetween(wantedStart, isoDay(stored.earliest)) > IGNORED_BACKFILL_DAYS
+    daysBetween(wantedStart, stored.earliest.toString()) > IGNORED_BACKFILL_DAYS
   ) {
     ranges.push({
       backfill: true,
-      endDay: isoDay(dayBefore(stored.earliest)),
+      endDay: stored.earliest.subtract({ days: 1 }).toString(),
       startDay: wantedStart,
     });
   }
@@ -126,16 +123,17 @@ export const requestRanges = (range: DayRange): DayRange[] => {
 
   for (
     let start = dayOf(range.startDay);
-    start <= end;
-    start = new Date(start.getTime() + DAYS_PER_REQUEST * MS_PER_DAY)
+    Temporal.PlainDate.compare(start, end) <= 0;
+    start = start.add({ days: DAYS_PER_REQUEST })
   ) {
-    const last = new Date(
-      start.getTime() + (DAYS_PER_REQUEST - 1) * MS_PER_DAY
-    );
+    const last = start.add({ days: DAYS_PER_REQUEST - 1 });
 
     requests.push({
-      endDay: isoDay(last < end ? last : end),
-      startDay: isoDay(start),
+      endDay: (Temporal.PlainDate.compare(last, end) < 0
+        ? last
+        : end
+      ).toString(),
+      startDay: start.toString(),
     });
   }
 
@@ -145,8 +143,8 @@ export const requestRanges = (range: DayRange): DayRange[] => {
 export const plannedRateRequests = (
   currencies: readonly string[],
   stored: ReadonlyMap<string, StoredRange>,
-  earliestNeeded: Date,
-  today: Date,
+  earliestNeeded: Temporal.PlainDate,
+  today: Temporal.PlainDate,
   published: ReadonlyMap<string, PublishedSpan> = new Map()
 ): RateRequestGroup[] => {
   const groups = new Map<
@@ -250,7 +248,10 @@ const storedRanges = async (
         ? [
             [
               group.currency,
-              { earliest: group._min.date, latest: group._max.date },
+              {
+                earliest: plainDateFromUtcDate(group._min.date),
+                latest: plainDateFromUtcDate(group._max.date),
+              },
             ] as const,
           ]
         : []
@@ -258,19 +259,25 @@ const storedRanges = async (
   );
 };
 
-const earliestNeededDay = async (today: Date): Promise<Date> => {
+const earliestNeededDay = async (
+  today: Temporal.PlainDate
+): Promise<Temporal.PlainDate> => {
   const transactions = await prisma.transaction.aggregate({
     _min: { date: true },
   });
 
-  const defaultStart = new Date(
-    today.getTime() - DEFAULT_HISTORY_DAYS * MS_PER_DAY
-  );
+  const defaultStart = today.subtract({ days: DEFAULT_HISTORY_DAYS });
 
-  const earliest = transactions._min.date;
-  const start = earliest && earliest < defaultStart ? earliest : defaultStart;
+  const earliest = transactions._min.date
+    ? plainDateFromUtcDate(transactions._min.date)
+    : null;
 
-  return new Date(start.getTime() - LOOKBACK_DAYS * MS_PER_DAY);
+  const start =
+    earliest && Temporal.PlainDate.compare(earliest, defaultStart) < 0
+      ? earliest
+      : defaultStart;
+
+  return start.subtract({ days: LOOKBACK_DAYS });
 };
 
 const storeRates = async (rates: readonly RateRow[]): Promise<number> => {
@@ -281,7 +288,7 @@ const storeRates = async (rates: readonly RateRow[]): Promise<number> => {
     const { count } = await prisma.exchangeRate.createMany({
       data: rates.slice(start, start + INSERT_BATCH_SIZE).map((rate) => ({
         currency: rate.currency,
-        date: rate.date,
+        date: utcDateFromPlainDate(rate.date),
         ratePerEur: rate.ratePerEur,
       })),
       skipDuplicates: true,
@@ -393,7 +400,7 @@ export const refreshExchangeRates = Effect.fn("fx.refreshExchangeRates")(
   function* refreshExchangeRates(
     fetchResponse: FetchResponse,
     listCurrencies: CurrencyList,
-    today: Date = new Date()
+    today: Temporal.PlainDate = Temporal.Now.plainDateISO("UTC")
   ) {
     const inUse = yield* Effect.tryPromise({
       catch: notStored,
@@ -480,8 +487,8 @@ export const exchangeRateRefresh = {
 
 const ratesBetween = async (
   currencies: readonly string[],
-  from: Date,
-  to: Date
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate
 ): Promise<RateRow[]> => {
   const foreign = [
     ...new Set(currencies.filter((code) => code !== REFERENCE_CURRENCY)),
@@ -491,14 +498,16 @@ const ratesBetween = async (
     return [];
   }
 
-  const lookbackStart = new Date(from.getTime() - LOOKBACK_DAYS * MS_PER_DAY);
+  const lookbackStart = utcDateFromPlainDate(
+    from.subtract({ days: LOOKBACK_DAYS })
+  );
 
   const [window, lastBefore] = await Promise.all([
     prisma.exchangeRate.findMany({
       select: { currency: true, date: true, ratePerEur: true },
       where: {
         currency: { in: foreign },
-        date: { gte: lookbackStart, lte: to },
+        date: { gte: lookbackStart, lte: utcDateFromPlainDate(to) },
       },
     }),
     prisma.exchangeRate.findMany({
@@ -509,13 +518,16 @@ const ratesBetween = async (
     }),
   ]);
 
-  return [...lastBefore, ...window];
+  return [...lastBefore, ...window].map((row) => ({
+    ...row,
+    date: plainDateFromUtcDate(row.date),
+  }));
 };
 
 export const loadRateBook = async (
   currencies: readonly string[],
-  from: Date,
-  to: Date
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate
 ): Promise<RateBook> => rateBookOf(await ratesBetween(currencies, from, to));
 
 const storedRateCurrencies = async (): Promise<string[]> => {
@@ -546,8 +558,8 @@ export const reportingCurrencyChoices = Effect.fn(
 export const rateCurrencyOptions = (): Promise<string[]> =>
   Effect.runPromise(reportingCurrencyChoices(listFrankfurterCurrencies));
 
-export const latestRateDate = async (): Promise<Date | null> => {
+export const latestRateDate = async (): Promise<Temporal.PlainDate | null> => {
   const latest = await prisma.exchangeRate.aggregate({ _max: { date: true } });
 
-  return latest._max.date;
+  return latest._max.date ? plainDateFromUtcDate(latest._max.date) : null;
 };

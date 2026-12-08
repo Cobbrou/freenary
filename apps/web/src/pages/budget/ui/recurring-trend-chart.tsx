@@ -114,11 +114,11 @@ export const RecurringTrendChart = ({
       <ul className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 px-1">
         {STACKED_SERIES_BOTTOM_UP.map((series) => (
           <li
-            className="text-muted-foreground flex items-center gap-1.5 text-[11px]"
+            className="text-muted-foreground flex items-center gap-1.5 text-[length:var(--fs-micro,11px)]"
             key={series.key}
           >
             <span
-              className="size-2 shrink-0 rounded-[1px]"
+              className="rounded-px size-2 shrink-0"
               style={{ backgroundColor: series.color }}
             />
             {series.label()}

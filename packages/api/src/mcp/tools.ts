@@ -1,4 +1,5 @@
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import {
@@ -33,6 +34,7 @@ import {
   SPENDING_CATEGORIES,
   TRANSACTION_DIRECTIONS,
 } from "../lib/taxonomy";
+import { dateFromInstant, dateFromIsoString } from "../lib/temporal";
 import {
   MAX_FILTER_AMOUNT_MINOR_UNITS,
   MAX_SAVED_FILTER_NAME_LENGTH,
@@ -420,7 +422,7 @@ export const mcpTools = (api: McpToolApi) =>
           const { currency, points, ratesAsOf, unconvertedCurrencies } =
             await api.portfolio.getBalanceHistory({
               months,
-              today: new Date(),
+              today: dateFromInstant(Temporal.Now.instant()),
             });
 
           return {
@@ -694,7 +696,9 @@ export const mcpTools = (api: McpToolApi) =>
         description:
           "How a bank sync started by sync_accounts or recategorise_transactions ended: null while it runs, then how many transactions were categorised and what failed.",
         execute: ({ startedAt }) =>
-          api.budget.getSyncOutcome({ startedAt: new Date(startedAt) }),
+          api.budget.getSyncOutcome({
+            startedAt: dateFromIsoString(startedAt),
+          }),
         inputSchema: z.object({
           startedAt: z.iso
             .datetime()

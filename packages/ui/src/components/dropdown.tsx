@@ -465,6 +465,10 @@ interface DropdownContentProps {
   collisionPadding?: number;
 }
 
+/**
+ * @systomic-allow className layout overflow-*
+ * @systomic-allow style none
+ */
 const DropdownContent = forwardRef<HTMLDivElement, DropdownContentProps>(
   (
     {

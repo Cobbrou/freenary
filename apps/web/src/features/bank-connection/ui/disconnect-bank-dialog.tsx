@@ -65,10 +65,9 @@ export const DisconnectBankDialog = ({
             {m.bank_disconnect_cancel()}
           </DialogClose>
           <Button
-            className="text-destructive hover:text-destructive"
             loading={isDisconnecting}
             onClick={onConfirm}
-            variant="ghost"
+            variant="destructive"
           >
             {m.bank_disconnect_confirm()}
           </Button>

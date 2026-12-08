@@ -1,11 +1,12 @@
 import Holidays from "date-holidays";
+import { Temporal } from "temporal-polyfill";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { dateFromInstant } from "./temporal";
 
-const NOON_UTC_HOURS = 12;
+const NOON_UTC = Temporal.PlainTime.from({ hour: 12 });
 
 const SATURDAY = 6;
-const SUNDAY = 0;
+const SUNDAY = 7;
 
 const calendars = new Map<string, Holidays>();
 
@@ -37,20 +38,18 @@ const calendarOf = (country: string): Holidays | null => {
 export const holidayCountries = (language: string): Record<string, string> =>
   new Holidays().getCountries(language);
 
-export const isPublicHoliday = (day: Date, country: string | null): boolean => {
+export const isPublicHoliday = (
+  day: Temporal.PlainDate,
+  country: string | null
+): boolean => {
   const calendar = country === null ? null : calendarOf(country);
 
   if (calendar === null) {
     return false;
   }
 
-  const noon = new Date(
-    Date.UTC(
-      day.getUTCFullYear(),
-      day.getUTCMonth(),
-      day.getUTCDate(),
-      NOON_UTC_HOURS
-    )
+  const noon = dateFromInstant(
+    day.toZonedDateTime({ plainTime: NOON_UTC, timeZone: "UTC" }).toInstant()
   );
 
   const holidays = calendar.isHoliday(noon);
@@ -60,23 +59,27 @@ export const isPublicHoliday = (day: Date, country: string | null): boolean => {
   );
 };
 
-export const isWorkingDay = (day: Date, country: string | null): boolean => {
-  const weekday = day.getUTCDay();
+export const isWorkingDay = (
+  day: Temporal.PlainDate,
+  country: string | null
+): boolean =>
+  day.dayOfWeek !== SATURDAY &&
+  day.dayOfWeek !== SUNDAY &&
+  !isPublicHoliday(day, country);
 
-  return (
-    weekday !== SATURDAY && weekday !== SUNDAY && !isPublicHoliday(day, country)
-  );
-};
+const monthOf = (year: number, month: number): Temporal.PlainYearMonth =>
+  Temporal.PlainYearMonth.from({ month: 1, year }).add({ months: month });
 
 export const lastWorkingDayOfMonth = (
   year: number,
   month: number,
   country: string | null
-): Date => {
-  let day = new Date(Date.UTC(year, month + 1, 0));
+): Temporal.PlainDate => {
+  const calendarMonth = monthOf(year, month);
+  let day = calendarMonth.toPlainDate({ day: calendarMonth.daysInMonth });
 
   while (!isWorkingDay(day, country)) {
-    day = new Date(day.getTime() - MS_PER_DAY);
+    day = day.subtract({ days: 1 });
   }
 
   return day;
@@ -86,11 +89,11 @@ export const firstWorkingDayOfMonth = (
   year: number,
   month: number,
   country: string | null
-): Date => {
-  let day = new Date(Date.UTC(year, month, 1));
+): Temporal.PlainDate => {
+  let day = monthOf(year, month).toPlainDate({ day: 1 });
 
   while (!isWorkingDay(day, country)) {
-    day = new Date(day.getTime() + MS_PER_DAY);
+    day = day.add({ days: 1 });
   }
 
   return day;

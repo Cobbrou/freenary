@@ -12,7 +12,7 @@ import {
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { authClient, firstNameOf } from "@/shared/auth";
-import { startOfDay, useNow } from "@/shared/lib/calendar-day";
+import { useNow } from "@/shared/lib/calendar-day";
 
 import { AssistantAvatar } from "./assistant-avatar";
 import { AssistantComposer } from "./assistant-composer";
@@ -25,7 +25,7 @@ export const NewChatPage = () => {
   const [draft, setDraft] = useState(seededDraft ?? "");
   const [composerActive, setComposerActive] = useState(false);
   const now = useNow();
-  const today = useMemo(() => startOfDay(now), [now]);
+  const today = useMemo(() => now.toPlainDate(), [now]);
   const { data: session } = authClient.useSession();
   const status = useQuery(orpc.assistant.getStatus.queryOptions());
   const chats = useQuery(conversationsQueryOptions());

@@ -1,26 +1,40 @@
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+import { Temporal } from "temporal-polyfill";
 
-export const localDayOfBankDate = (dateStr: string): Date => {
-  const bankDate = new Date(dateStr);
+import { dateOf, instantOf, utcDateOf } from "@/shared/lib/date-boundary";
+import type { ApiDayRange, DateLike } from "@/shared/lib/date-boundary";
 
-  return new Date(
-    bankDate.getUTCFullYear(),
-    bankDate.getUTCMonth(),
-    bankDate.getUTCDate()
-  );
-};
+const localTimeZone = () => Temporal.Now.timeZoneId();
 
-export const startOfDay = (date: Date): Date =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+export const todayLocal = (): Temporal.PlainDate =>
+  Temporal.Now.plainDateISO(localTimeZone());
 
-export const dayDelta = (from: Date, to: Date): number =>
-  Math.round(
-    (startOfDay(to).getTime() - startOfDay(from).getTime()) / MS_PER_DAY
-  );
+export const localDayOf = (instant: Temporal.Instant): Temporal.PlainDate =>
+  instant.toZonedDateTimeISO(localTimeZone()).toPlainDate();
 
-export const addDays = (date: Date, days: number): Date => {
-  const shifted = new Date(date);
-  shifted.setDate(shifted.getDate() + days);
+export const bankDayOf = (value: DateLike): Temporal.PlainDate =>
+  instantOf(value).toZonedDateTimeISO("UTC").toPlainDate();
 
-  return shifted;
-};
+export const endOfLocalDay = (day: Temporal.PlainDate): Temporal.Instant =>
+  day
+    .add({ days: 1 })
+    .toZonedDateTime(localTimeZone())
+    .toInstant()
+    .subtract({ milliseconds: 1 });
+
+export const utcDayRangeOf = ({
+  from,
+  to,
+}: {
+  from: Temporal.PlainDate;
+  to: Temporal.PlainDate;
+}): ApiDayRange => ({
+  from: utcDateOf(from),
+  to: dateOf(
+    to.add({ days: 1 }).toZonedDateTime("UTC").subtract({ milliseconds: 1 })
+  ),
+});
+
+export const dayDelta = (
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate
+): number => from.until(to).days;

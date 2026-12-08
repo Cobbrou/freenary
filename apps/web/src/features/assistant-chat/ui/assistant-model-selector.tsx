@@ -247,7 +247,6 @@ export const AssistantModelSelector = ({
               >
                 <span>{m.assistant_model_subscription_failed()}</span>
                 <Button
-                  className="underline underline-offset-4"
                   onClick={() => subscriptionModels.onRetry()}
                   size="compact"
                   variant="ghost"
@@ -269,7 +268,6 @@ export const AssistantModelSelector = ({
               >
                 <span>{m.assistant_model_catalog_failed()}</span>
                 <Button
-                  className="underline underline-offset-4"
                   onClick={() => catalog.refetch()}
                   size="compact"
                   variant="ghost"

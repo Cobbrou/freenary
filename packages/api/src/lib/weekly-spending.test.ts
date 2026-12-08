@@ -1,31 +1,29 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   spendingWeeksStart,
   weeklySpending,
   weekStartOf,
 } from "./weekly-spending";
 
-const day = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
+const day = (iso: string) => Temporal.PlainDate.from(iso);
 
 describe("weekStartOf", () => {
   it("goes back to the Monday of the week", () => {
-    expect(weekStartOf(day("2026-11-18")).toISOString()).toBe(
-      "2026-11-16T00:00:00.000Z"
-    );
+    expect(weekStartOf(day("2026-11-18")).toString()).toBe("2026-11-16");
   });
 
   it("counts a Sunday in the week that began six days before", () => {
-    expect(weekStartOf(day("2026-11-22")).toISOString()).toBe(
-      "2026-11-16T00:00:00.000Z"
-    );
+    expect(weekStartOf(day("2026-11-22")).toString()).toBe("2026-11-16");
   });
 });
 
 describe("spendingWeeksStart", () => {
   it("starts the window on the Monday weeks-1 weeks before this one", () => {
-    expect(spendingWeeksStart(day("2026-11-18"), 3).toISOString()).toBe(
-      "2026-11-02T00:00:00.000Z"
+    expect(spendingWeeksStart(day("2026-11-18"), 3).toString()).toBe(
+      "2026-11-02"
     );
   });
 });

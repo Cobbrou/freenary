@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 
 import { Faker, base, en, fr } from "@faker-js/faker";
 import { Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import {
+  instantOfPlainDate,
+  isoStringOfInstant,
+  plainDateOfInstant,
+} from "../../lib/temporal";
 import type {
   ProviderAccount,
   ProviderAccountType,
@@ -64,7 +70,7 @@ interface DraftTransaction {
 
 interface DayContext {
   readonly accounts: readonly MockAccountPlan[];
-  readonly day: Date;
+  readonly day: Temporal.PlainDate;
   readonly isToday: boolean;
   readonly profile: MockProfile;
   readonly providerAccountId: string;
@@ -90,8 +96,8 @@ const HISTORY_BEFORE_CONSENT_DAYS = 90;
 const SESSION_ACCOUNT_SEPARATOR = ":";
 const DIACRITICS = /\p{Diacritic}/gu;
 const SATURDAY = 6;
-const SUNDAY = 0;
-const DECEMBER = 11;
+const SUNDAY = 7;
+const DECEMBER = 12;
 const LAST_DAY_OF_DECEMBER = 31;
 const SALARY_DAY = 28;
 const SAVINGS_TRANSFER_DAY = 2;
@@ -187,40 +193,42 @@ const eurosToMinor = (
     min: minEuros * CENTS_PER_EURO,
   });
 
-const isoDay = (day: Date): string => day.toISOString().slice(0, 10);
+const isoDay = (day: Temporal.PlainDate): string => day.toString();
 
-const parseDay = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
+const parseDay = (iso: string): Temporal.PlainDate =>
+  Temporal.PlainDate.from(iso);
 
 const twoDigits = (count: number): string => String(count).padStart(2, "0");
 
-const daysBetween = (dateFrom: string, dateTo: string): Date[] => {
-  const days: Date[] = [];
-  const end = parseDay(dateTo).getTime();
+const daysBetween = (
+  dateFrom: string,
+  dateTo: string
+): Temporal.PlainDate[] => {
+  const days: Temporal.PlainDate[] = [];
+  const end = parseDay(dateTo);
 
   for (
-    let cursor = parseDay(dateFrom).getTime();
-    cursor <= end;
-    cursor += MS_PER_DAY
+    let cursor = parseDay(dateFrom);
+    Temporal.PlainDate.compare(cursor, end) <= 0;
+    cursor = cursor.add({ days: 1 })
   ) {
-    days.push(new Date(cursor));
+    days.push(cursor);
   }
 
   return days;
 };
 
-const frenchMonth = (day: Date): string =>
-  bankText(day.toLocaleString("fr-FR", { month: "long", timeZone: "UTC" }));
+const frenchMonth = (day: Temporal.PlainDate): string =>
+  bankText(day.toLocaleString("fr-FR", { month: "long" }));
 
-const salaryDayOf = (day: Date): number => {
-  const payday = new Date(
-    Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), SALARY_DAY)
-  );
+const salaryDayOf = (day: Temporal.PlainDate): number => {
+  let payday = day.with({ day: SALARY_DAY });
 
-  while (payday.getUTCDay() === SATURDAY || payday.getUTCDay() === SUNDAY) {
-    payday.setUTCDate(payday.getUTCDate() - 1);
+  while (payday.dayOfWeek === SATURDAY || payday.dayOfWeek === SUNDAY) {
+    payday = payday.subtract({ days: 1 });
   }
 
-  return payday.getUTCDate();
+  return payday.day;
 };
 
 export const sessionOf = (providerAccountId: string): string =>
@@ -288,13 +296,13 @@ const profileOf = (sessionId: string): MockProfile => {
 
 const cardRemittance = (
   profile: MockProfile,
-  day: Date,
+  day: Temporal.PlainDate,
   merchant: string,
   city: string
 ): string => {
-  const dd = twoDigits(day.getUTCDate());
-  const mm = twoDigits(day.getUTCMonth() + 1);
-  const yy = String(day.getUTCFullYear()).slice(2);
+  const dd = twoDigits(day.day);
+  const mm = twoDigits(day.month);
+  const yy = String(day.year).slice(2);
 
   const styles = {
     carte: `CARTE ${dd}/${mm} ${merchant} ${city}`,
@@ -318,7 +326,7 @@ const hasAccount = (
 
 const checkingRecurring = (context: DayContext): DraftTransaction[] => {
   const { accounts, day, profile, providerAccountId } = context;
-  const date = day.getUTCDate();
+  const date = day.day;
   const drafts: DraftTransaction[] = [];
   const monthKey = `${providerAccountId}:${isoDay(day).slice(0, 7)}`;
 
@@ -326,7 +334,7 @@ const checkingRecurring = (context: DayContext): DraftTransaction[] => {
     drafts.push({
       amountMinor: profile.salaryMinor,
       debtorName: profile.employer,
-      remittance: `VIR SEPA RECU /DE ${profile.employer} /MOTIF SALAIRE ${frenchMonth(day)} ${day.getUTCFullYear()}`,
+      remittance: `VIR SEPA RECU /DE ${profile.employer} /MOTIF SALAIRE ${frenchMonth(day)} ${day.year}`,
     });
   }
 
@@ -444,9 +452,9 @@ const checkingEveryday = (context: DayContext): DraftTransaction[] => {
   }
 
   if (random.datatype.boolean({ probability: ATM_PROBABILITY })) {
-    const dd = twoDigits(day.getUTCDate());
-    const mm = twoDigits(day.getUTCMonth() + 1);
-    const yy = String(day.getUTCFullYear()).slice(2);
+    const dd = twoDigits(day.day);
+    const mm = twoDigits(day.month);
+    const yy = String(day.year).slice(2);
 
     drafts.push({
       amountMinor:
@@ -474,7 +482,7 @@ const savingsDay = (context: DayContext): DraftTransaction[] => {
   const { accounts, day, profile } = context;
   const drafts: DraftTransaction[] = [];
 
-  if (day.getUTCDate() === SAVINGS_TRANSFER_DAY) {
+  if (day.day === SAVINGS_TRANSFER_DAY) {
     drafts.push({
       amountMinor: profile.savingsTransferMinor,
       debtorIban: ibanOf(accounts, "checking"),
@@ -483,13 +491,12 @@ const savingsDay = (context: DayContext): DraftTransaction[] => {
     });
   }
 
-  const isYearEnd =
-    day.getUTCMonth() === DECEMBER && day.getUTCDate() === LAST_DAY_OF_DECEMBER;
+  const isYearEnd = day.month === DECEMBER && day.day === LAST_DAY_OF_DECEMBER;
 
   if (isYearEnd) {
     drafts.push({
       amountMinor: Math.round(profile.savingsOpeningMinor * LIVRET_A_RATE),
-      remittance: `INTERETS CREDITEURS ${day.getUTCFullYear()}`,
+      remittance: `INTERETS CREDITEURS ${day.year}`,
     });
   }
 
@@ -497,7 +504,7 @@ const savingsDay = (context: DayContext): DraftTransaction[] => {
 };
 
 const lifeInsuranceDay = (context: DayContext): DraftTransaction[] =>
-  context.day.getUTCDate() === LIFE_INSURANCE_DAY
+  context.day.day === LIFE_INSURANCE_DAY
     ? [
         {
           amountMinor: context.profile.lifeInsuranceContributionMinor,
@@ -533,7 +540,7 @@ const currencyExchange = (random: Faker): DraftTransaction[] => {
 
 const multiCurrencyDay = (context: DayContext): DraftTransaction[] => {
   const { day, profile, providerAccountId } = context;
-  const date = day.getUTCDate();
+  const date = day.day;
   const random = seededBy(`${providerAccountId}:${isoDay(day)}`);
   const eurCardIndex = MULTI_CURRENCY_EUR_CARD_DAYS.indexOf(date);
 
@@ -617,7 +624,7 @@ const ownAccountElsewhere = ({
   profile,
   providerAccountId,
 }: DayContext): DraftTransaction[] => {
-  if (day.getUTCDate() !== OWN_ACCOUNT_ELSEWHERE_DAY) {
+  if (day.day !== OWN_ACCOUNT_ELSEWHERE_DAY) {
     return [];
   }
 
@@ -684,7 +691,7 @@ export const generateTransactions = (
   providerAccountId: string,
   dateFrom: string,
   dateTo: string,
-  today: Date
+  today: Temporal.Instant
 ): ProviderTransaction[] => {
   const kind = kindOf(providerAccountId);
 
@@ -695,7 +702,7 @@ export const generateTransactions = (
   const sessionId = sessionOf(providerAccountId);
   const accounts = planAccounts(sessionId);
   const profile = profileOf(sessionId);
-  const todayIso = isoDay(today);
+  const todayIso = isoDay(plainDateOfInstant(today));
   const lastDay = dateTo < todayIso ? dateTo : todayIso;
 
   return daysBetween(dateFrom, lastDay).flatMap((day) => {
@@ -717,15 +724,17 @@ export const generateTransactions = (
   });
 };
 
-const fractionOfYear = (today: Date): number =>
-  (today.getTime() - Date.UTC(today.getUTCFullYear(), 0, 1)) /
+const fractionOfYear = (today: Temporal.Instant): number =>
+  (today.epochMilliseconds -
+    instantOfPlainDate(plainDateOfInstant(today).with({ day: 1, month: 1 }))
+      .epochMilliseconds) /
   MS_PER_DAY /
   DAYS_PER_YEAR;
 
 const securityHolding = (
   providerAccountId: string,
   security: (typeof SECURITIES)[number],
-  today: Date
+  today: Temporal.Instant
 ): ProviderHolding => {
   const position = seededBy(`${providerAccountId}:${security.code}`);
   const quantity = Math.max(
@@ -740,7 +749,7 @@ const securityHolding = (
     position.number.float({ fractionDigits: 4, max: 1.05, min: 0.78 });
 
   const quote = seededBy(
-    `${providerAccountId}:${security.code}:${isoDay(today)}`
+    `${providerAccountId}:${security.code}:${isoDay(plainDateOfInstant(today))}`
   );
 
   const unitValue =
@@ -766,13 +775,13 @@ const securityHolding = (
     unitValue: unitValue.toFixed(4),
     unrealisedGainMinor: valuationMinor - costMinor,
     valuationMinor,
-    valuedAt: isoDay(today),
+    valuedAt: isoDay(plainDateOfInstant(today)),
   };
 };
 
 const eurosFundHolding = (
   providerAccountId: string,
-  today: Date
+  today: Temporal.Instant
 ): ProviderHolding => {
   const principalMinor = eurosToMinor(
     seededBy(`${providerAccountId}:fonds-euros`),
@@ -793,13 +802,13 @@ const eurosFundHolding = (
     unitValue: (valuationMinor / CENTS_PER_EURO).toFixed(2),
     unrealisedGainMinor: valuationMinor - principalMinor,
     valuationMinor,
-    valuedAt: isoDay(today),
+    valuedAt: isoDay(plainDateOfInstant(today)),
   };
 };
 
 export const generateHoldings = (
   providerAccountId: string,
-  today: Date
+  today: Temporal.Instant
 ): ProviderHolding[] => {
   const kind = kindOf(providerAccountId);
 
@@ -823,15 +832,13 @@ export const generateHoldings = (
 const sumMinor = (amounts: readonly { amountMinor: number }[]): number =>
   amounts.reduce((total, entry) => total + entry.amountMinor, 0);
 
-const ledgerStartOf = (sessionId: string, today: Date): string => {
+const ledgerStartOf = (sessionId: string, today: Temporal.Instant): string => {
   const openedOn = Option.match(openedOnOf(sessionId), {
-    onNone: () => today,
+    onNone: () => plainDateOfInstant(today),
     onSome: parseDay,
   });
 
-  return isoDay(
-    new Date(openedOn.getTime() - HISTORY_BEFORE_CONSENT_DAYS * MS_PER_DAY)
-  );
+  return isoDay(openedOn.subtract({ days: HISTORY_BEFORE_CONSENT_DAYS }));
 };
 
 const openingBalancesOf = (
@@ -860,7 +867,7 @@ const openingBalancesOf = (
 const balancesOf = (
   plan: MockAccountPlan,
   profile: MockProfile,
-  today: Date
+  today: Temporal.Instant
 ): Map<string, number> => {
   if (plan.kind === "pea" || plan.kind === "life-insurance") {
     return new Map([
@@ -879,7 +886,7 @@ const balancesOf = (
   const history = generateTransactions(
     plan.providerAccountId,
     ledgerStartOf(sessionOf(plan.providerAccountId), today),
-    isoDay(today),
+    isoDay(plainDateOfInstant(today)),
     today
   );
 
@@ -895,10 +902,10 @@ const balancesOf = (
 
 export const generateAccounts = (
   sessionId: string,
-  today: Date
+  today: Temporal.Instant
 ): ProviderAccount[] => {
   const profile = profileOf(sessionId);
-  const balanceAt = today.toISOString();
+  const balanceAt = isoStringOfInstant(today);
 
   return planAccounts(sessionId).map((plan) => {
     const balances = balancesOf(plan, profile, today);

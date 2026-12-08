@@ -1,4 +1,5 @@
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
+import { Temporal } from "temporal-polyfill";
 
 import {
   merchantLabel,
@@ -9,7 +10,6 @@ import {
 } from "@/entities/recurring";
 import type { RecurringData, RecurringItem } from "@/entities/recurring";
 import type { Locale } from "@/paraglide/runtime.js";
-import { addDays, startOfDay } from "@/shared/lib/calendar-day";
 
 export type RecurringMonth = RecurringData["monthly"][number];
 
@@ -57,7 +57,7 @@ export interface FrequencyRow {
 
 export interface ForecastPoint {
   balanceMinor: number;
-  date: Date;
+  date: Temporal.PlainDate;
   dueMinor: number;
   labels: string[];
 }
@@ -170,7 +170,7 @@ const spendDenominator = (recurring: RecurringData): SpendDenominator => {
 
 export const recurringSummary = (
   recurring: RecurringData,
-  asOf: Date
+  asOf: Temporal.PlainDate
 ): RecurringSummary => {
   let monthlyMinor = 0;
   let annualMinor = 0;
@@ -280,7 +280,7 @@ export const frequencyCostPoints = (items: RecurringItem[]): FrequencyRow[] =>
 
 export const forecastSeries = (
   recurring: RecurringData,
-  asOf: Date,
+  asOf: Temporal.PlainDate,
   horizonDays: number = FORECAST_HORIZON_DAYS
 ): ForecastPoint[] => {
   if (recurring.availableBalanceMinor === null) {
@@ -307,7 +307,6 @@ export const forecastSeries = (
   }
 
   const points: ForecastPoint[] = [];
-  const start = startOfDay(asOf);
   let balanceMinor = recurring.availableBalanceMinor;
 
   for (let daysAway = 0; daysAway <= horizonDays; daysAway += 1) {
@@ -316,7 +315,7 @@ export const forecastSeries = (
     balanceMinor -= dueMinor;
     points.push({
       balanceMinor,
-      date: addDays(start, daysAway),
+      date: asOf.add({ days: daysAway }),
       dueMinor,
       labels: day?.labels ?? [],
     });
@@ -432,7 +431,7 @@ const dearestCommitment = (
 
 export const recurringInsights = (
   recurring: RecurringData,
-  asOf: Date
+  asOf: Temporal.PlainDate
 ): RecurringInsight[] => {
   const mostActionableFirst: RecurringInsight[] = [];
   const summary = recurringSummary(recurring, asOf);
@@ -479,7 +478,9 @@ export const monthKeyLabel = (month: string, locale: Locale): string => {
     return month;
   }
 
-  return new Date(year, monthNumber - 1, 1).toLocaleDateString(locale, {
-    month: "short",
-  });
+  return Temporal.PlainDate.from({
+    day: 1,
+    month: monthNumber,
+    year,
+  }).toLocaleString(locale, { month: "short" });
 };

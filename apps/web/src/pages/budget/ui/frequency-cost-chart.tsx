@@ -141,11 +141,11 @@ export const FrequencyCostChart = ({
         <ul className="contents">
           {SERIES_BY_KIND.map((series) => (
             <li
-              className="text-muted-foreground flex items-center gap-1.5 text-[11px]"
+              className="text-muted-foreground flex items-center gap-1.5 text-[length:var(--fs-micro,11px)]"
               key={series.key}
             >
               <span
-                className="size-2 shrink-0 rounded-[1px]"
+                className="rounded-px size-2 shrink-0"
                 style={{ backgroundColor: series.color }}
               />
               {series.label()}
@@ -153,7 +153,7 @@ export const FrequencyCostChart = ({
           ))}
         </ul>
         {points.length > rows.length ? (
-          <p className="text-muted-foreground text-[11px]">
+          <p className="text-muted-foreground text-[length:var(--fs-micro,11px)]">
             {m.budget_recurring_cost_rank_top({
               shown: rows.length,
               total: points.length,

@@ -1,14 +1,16 @@
 import prisma from "@freenary/db";
 import { Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { SpendingCategory } from "../../lib/taxonomy";
 import { resolveCategorySlug, TAXONOMY_VERSION } from "../../lib/taxonomy";
+import { dateFromInstant, instantFromDate } from "../../lib/temporal";
 import type { TransactionClassifier } from "./types";
 
 export interface CachedClassification {
   category: SpendingCategory | null;
   confidence: number | null;
-  classifiedAt: Date;
+  classifiedAt: Temporal.Instant;
 }
 
 export interface ClassificationRecord {
@@ -43,7 +45,7 @@ const findClassification = async (
 
       return {
         category,
-        classifiedAt: row.classifiedAt,
+        classifiedAt: instantFromDate(row.classifiedAt),
         confidence: row.confidence,
       };
     },
@@ -57,7 +59,7 @@ const saveClassification = async (
   const row = {
     answeredBy: record.answeredBy,
     category: record.category,
-    classifiedAt: new Date(),
+    classifiedAt: dateFromInstant(Temporal.Now.instant()),
     confidence: record.confidence,
     model: record.classifier.model,
     provider: record.classifier.provider,

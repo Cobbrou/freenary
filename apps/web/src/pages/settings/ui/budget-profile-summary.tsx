@@ -15,7 +15,7 @@ export const BudgetProfileSummary = ({
   const remaining = totalRevenue - totalAllocated;
 
   return (
-    <div className="flex justify-between font-mono text-[11px]">
+    <div className="flex justify-between font-mono text-[length:var(--fs-micro,11px)]">
       <span className="text-muted-foreground">
         {m.settings_summary_revenues()}{" "}
         <span className="text-foreground">

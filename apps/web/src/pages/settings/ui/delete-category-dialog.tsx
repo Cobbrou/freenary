@@ -67,10 +67,9 @@ export const DeleteCategoryDialog = ({
               {m.settings_cancel()}
             </DialogClose>
             <Button
-              className="text-destructive hover:text-destructive"
               loading={isDeleting}
               onClick={onConfirm}
-              variant="ghost"
+              variant="destructive"
             >
               {m.settings_category_delete_confirm()}
             </Button>

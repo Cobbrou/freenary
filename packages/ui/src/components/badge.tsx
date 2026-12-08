@@ -95,6 +95,10 @@ interface BadgeProps
   size?: BadgeSize;
 }
 
+/**
+ * @systomic-allow className layout ring-*
+ * @systomic-allow style none
+ */
 const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
   (
     {

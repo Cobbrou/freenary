@@ -39,7 +39,7 @@ export const DashboardThumbnail = ({
     {widgetTypes.slice(0, BLOCKS_SHOWN).map((type, position) => (
       <span
         className={cn(
-          "bg-primary/25 rounded-[3px]",
+          "bg-primary/25 rounded-sm",
           THUMBNAIL_SPANS[type],
           THUMBNAIL_HEIGHTS[type]
         )}

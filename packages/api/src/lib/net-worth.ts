@@ -1,3 +1,5 @@
+import { Temporal } from "temporal-polyfill";
+
 import type { Converter } from "../fx/converter";
 import type { ProviderAccountType } from "../providers/types";
 import type { AssetClass } from "./account-types";
@@ -10,7 +12,7 @@ import { accountsSummary, balancesOf } from "./accounts-summary";
 import type { HeldBalance } from "./accounts-summary";
 
 export interface ValuedAccount {
-  balanceAt: Date | null;
+  balanceAt: Temporal.Instant | null;
   balanceMinor: number | null;
   balances?: readonly HeldBalance[];
   currency: string | null;
@@ -24,7 +26,7 @@ const includedAccountsOf = (accounts: readonly ValuedAccount[]) =>
 export interface NetWorth {
   assetClasses: { amountMinor: number; assetClass: AssetClass }[];
   assetsMinor: number;
-  balancesAt: Date | null;
+  balancesAt: Temporal.Instant | null;
   excludedAccountCount: number;
   liabilitiesMinor: number;
   netWorthMinor: number | null;
@@ -33,29 +35,34 @@ export interface NetWorth {
 
 export interface CurrentAccounts {
   balanceMinor: number | null;
-  balancesAt: Date | null;
+  balancesAt: Temporal.Instant | null;
   currency: string;
   unconvertedBalanceCount: number;
 }
 
-const laterOf = (current: Date | null, candidate: Date | null) => {
+const laterOf = (
+  current: Temporal.Instant | null,
+  candidate: Temporal.Instant | null
+) => {
   if (candidate === null) {
     return current;
   }
 
-  return current === null || candidate > current ? candidate : current;
+  return current === null || Temporal.Instant.compare(candidate, current) > 0
+    ? candidate
+    : current;
 };
 
 export const currentAccountsOf = (
   allAccounts: ValuedAccount[],
   converter: Converter,
-  asOf: Date = new Date()
+  asOf: Temporal.PlainDate = Temporal.Now.plainDateISO("UTC")
 ): CurrentAccounts => {
   const accounts = includedAccountsOf(allAccounts);
   const { availableBalanceMinor, currency, unconvertedBalanceCount } =
     accountsSummary(accounts, converter, asOf);
 
-  let balancesAt: Date | null = null;
+  let balancesAt: Temporal.Instant | null = null;
 
   for (const account of accounts) {
     if (accountTypeRule(account.type).countsInAvailableBalance) {
@@ -80,7 +87,7 @@ export const currentAccountsOf = (
 const convertedBalanceOf = (
   account: ValuedAccount,
   converter: Converter,
-  asOf: Date
+  asOf: Temporal.PlainDate
 ): number | null => {
   const held = balancesOf(account);
 
@@ -110,7 +117,7 @@ const convertedBalanceOf = (
 export const netWorthOf = (
   accounts: ValuedAccount[],
   converter: Converter,
-  asOf: Date = new Date()
+  asOf: Temporal.PlainDate = Temporal.Now.plainDateISO("UTC")
 ): NetWorth => {
   const byClass = new Map<AssetClass, number>();
   let assetsMinor = 0;
@@ -118,7 +125,7 @@ export const netWorthOf = (
   let excludedAccountCount = 0;
   let unconvertedAccountCount = 0;
   let valuedAccountCount = 0;
-  let balancesAt: Date | null = null;
+  let balancesAt: Temporal.Instant | null = null;
 
   for (const account of includedAccountsOf(accounts)) {
     const held = balancesOf(account);
@@ -187,7 +194,7 @@ export const TOP_HOLDINGS_SHOWN = 3;
 export const holdingsSummaryOf = (
   holdings: ValuedHolding[],
   converter: Converter,
-  asOf: Date = new Date()
+  asOf: Temporal.PlainDate = Temporal.Now.plainDateISO("UTC")
 ): HoldingsSummary => {
   const inCurrency = holdings.flatMap((holding) => {
     const valuationMinor = converter.convert(

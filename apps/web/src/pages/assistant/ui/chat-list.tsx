@@ -10,30 +10,33 @@ import {
 } from "kubai-icons-react/line";
 import type { KubaiIconComponent } from "kubai-icons-react/line";
 import { useId, useState } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import type { DashboardSummary } from "@/entities/dashboard";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { recentDateLabel } from "@/shared/lib/calendar-day";
+import { localDayOfDate } from "@/shared/lib/date-boundary";
+import type { DateLike } from "@/shared/lib/date-boundary";
 
 export interface ChatSummary {
   id: string;
   title: string | null;
-  updatedAt: Date;
+  updatedAt: DateLike;
 }
 
 interface ChatListProps {
   chats: ChatSummary[] | undefined;
   dashboards: DashboardSummary[] | undefined;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 interface ListRowProps {
   current: boolean;
-  date: Date;
+  date: Temporal.PlainDate;
   icon: KubaiIconComponent;
   title: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 const LIST_TABS = ["chats", "dashboards"] as const;
@@ -43,7 +46,7 @@ const SKELETON_ROWS = 5;
 const AddIcon = PlusIcon;
 
 const rowClass =
-  "hover:bg-accent focus-visible:ring-ring/50 flex h-9 items-center gap-2.5 rounded-md px-2 text-sm outline-none focus-visible:ring-[3px]";
+  "hover:bg-accent focus-visible:ring-ring/50 flex h-9 items-center gap-2.5 rounded-md px-2 text-sm outline-none focus-visible:ring-3";
 
 const RowContent = ({
   date,
@@ -132,7 +135,7 @@ export const ChatList = ({ chats, dashboards, today }: ChatListProps) => {
                   to="/ask/$conversationId"
                 >
                   <RowContent
-                    date={new Date(chat.updatedAt)}
+                    date={localDayOfDate(chat.updatedAt)}
                     icon={MessageCircleIcon}
                     title={chat.title ?? m.ask_untitled_chat()}
                     today={today}
@@ -165,7 +168,7 @@ export const ChatList = ({ chats, dashboards, today }: ChatListProps) => {
                 to="/dashboards/$dashboardId"
               >
                 <RowContent
-                  date={new Date(dashboard.updatedAt)}
+                  date={localDayOfDate(dashboard.updatedAt)}
                   icon={LayoutDashboardIcon}
                   title={dashboard.title}
                   today={today}

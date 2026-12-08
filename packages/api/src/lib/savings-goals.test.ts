@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { converterOf } from "../fx/converter";
 import { rateBookOf } from "../fx/rate-book";
 import {
@@ -9,8 +11,8 @@ import {
   monthsUntil,
 } from "./savings-goals";
 
-const today = new Date("2026-12-02T10:00:00.000Z");
-const day = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+const today = Temporal.PlainDate.from("2026-12-02");
+const day = (iso: string) => Temporal.PlainDate.from(iso);
 
 const converter = converterOf(
   "EUR",

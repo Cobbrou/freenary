@@ -1,11 +1,22 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
+import { dateFromInstant } from "../lib/temporal";
 import { assistantSystemPrompt, localDay } from "./prompt";
 import { DAY } from "./tools";
 
 describe("localDay", () => {
   it("reads the calendar day in the local time zone", () => {
-    expect(localDay(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");
+    expect(
+      localDay(
+        dateFromInstant(
+          Temporal.PlainDateTime.from("2026-01-05T23:30")
+            .toZonedDateTime(Temporal.Now.timeZoneId())
+            .toInstant()
+        )
+      )
+    ).toBe("2026-01-05");
   });
 });
 

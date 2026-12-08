@@ -30,7 +30,7 @@ export const HomeAskForm = ({ isStarting, onAsk }: HomeAskFormProps) => {
       </label>
       <input
         autoComplete="off"
-        className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-sm outline-none"
+        className="placeholder:text-muted-foreground h-9 min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
         id={inputId}
         onChange={(event) => setQuestion(event.target.value)}
         placeholder={m.home_ask_placeholder()}

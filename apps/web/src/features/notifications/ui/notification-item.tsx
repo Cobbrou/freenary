@@ -1,16 +1,18 @@
 import { cn } from "@freenary/ui/lib/utils";
 import { ChevronDownIcon, XIcon } from "kubai-icons-react/line";
 import { useId, useState } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { instantOf } from "@/shared/lib/date-boundary";
 
 import { notificationTimeLabel } from "../lib/notification-time";
 import { contentOf } from "../model/notification-content";
 import type { NotificationEntry } from "../model/notification-groups";
 
 const ROW_FOCUS =
-  "outline-none focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-[color:var(--focus-ring,#6B97FF)]";
+  "cursor-pointer select-none outline-none focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-[color:var(--focus-ring,#6B97FF)]";
 
 const TypeIcon = ({
   className,
@@ -42,7 +44,7 @@ export const NotificationItem = ({
   onOpen,
 }: {
   notification: NotificationEntry;
-  now: Date;
+  now: Temporal.ZonedDateTime;
   onDismiss: (notification: NotificationEntry) => void;
   onOpen: (notification: NotificationEntry) => void;
 }) => {
@@ -65,7 +67,7 @@ export const NotificationItem = ({
           <span className="flex items-baseline gap-2">
             <span
               className={cn(
-                "min-w-0 flex-1 truncate text-[13px] leading-[18px]",
+                "min-w-0 flex-1 truncate text-[length:var(--fs-body,13px)] leading-4.5",
                 notification.isRead
                   ? "text-muted-foreground"
                   : "text-foreground font-medium"
@@ -73,9 +75,9 @@ export const NotificationItem = ({
             >
               {title}
             </span>
-            <span className="text-muted-foreground shrink-0 text-[11px] leading-[14px] whitespace-nowrap tabular-nums">
+            <span className="text-muted-foreground shrink-0 text-[length:var(--fs-micro,11px)] leading-3.5 whitespace-nowrap tabular-nums">
               {notificationTimeLabel(
-                new Date(notification.createdAt),
+                instantOf(notification.createdAt),
                 now,
                 getLocale()
               )}
@@ -89,7 +91,7 @@ export const NotificationItem = ({
       <button
         aria-label={m.notifications_dismiss({ title })}
         className={cn(
-          "text-muted-foreground hover:text-foreground absolute end-1.5 top-1.5 flex size-5.5 items-center justify-center rounded-md transition-colors duration-80 hover:bg-[var(--tint)]",
+          "text-muted-foreground hover:text-foreground absolute end-1.5 top-1.5 flex size-5.5 items-center justify-center rounded-md transition-colors duration-80 after:absolute after:-inset-0.5 hover:bg-[var(--tint)]",
           ROW_FOCUS
         )}
         onClick={() => onDismiss(notification)}
@@ -109,7 +111,7 @@ export const NotificationBundle = ({
   onOpen,
 }: {
   notifications: readonly NotificationEntry[];
-  now: Date;
+  now: Temporal.ZonedDateTime;
   onDismiss: (notification: NotificationEntry) => void;
   onOpen: (notification: NotificationEntry) => void;
 }) => {
@@ -127,7 +129,7 @@ export const NotificationBundle = ({
         aria-controls={listId}
         aria-expanded={isExpanded}
         className={cn(
-          "hover:bg-hover active:bg-active text-muted-foreground flex w-full items-center gap-2.5 rounded-lg py-2 ps-2.5 pe-2 text-start text-[13px] leading-[18px] transition-colors duration-80",
+          "hover:bg-hover active:bg-active text-muted-foreground flex w-full items-center gap-2.5 rounded-lg py-2 ps-2.5 pe-2 text-start text-[length:var(--fs-body,13px)] leading-4.5 transition-colors duration-80",
           ROW_FOCUS
         )}
         onClick={() => setIsExpanded((expanded) => !expanded)}

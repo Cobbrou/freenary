@@ -94,14 +94,7 @@ export const BudgetMonthExample = ({
 }) => {
   const today = useNow();
   const rule = budgetMonthRuleOf(setting);
-  const month = budgetMonthOfDay(
-    {
-      date: today.getDate(),
-      month: today.getMonth(),
-      year: today.getFullYear(),
-    },
-    rule
-  );
+  const month = budgetMonthOfDay(today.toPlainDate(), rule);
 
   return (
     <p className="text-muted-foreground text-xs">

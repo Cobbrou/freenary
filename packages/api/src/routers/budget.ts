@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { applyCategoryChoice } from "../categorisation/category-choice";
@@ -21,7 +22,7 @@ import {
 } from "../categorisation/run";
 import { protectedProcedure } from "../index";
 import { cashFlowAccountsOf, countedAccountsOf } from "../lib/account-types";
-import { accountsSummary } from "../lib/accounts-summary";
+import { accountsSummary, withBalanceInstants } from "../lib/accounts-summary";
 import { startAccountSync } from "../lib/bank-sync";
 import {
   budgetLinesOf,
@@ -48,6 +49,14 @@ import { consumeUserRateLimit } from "../lib/rate-limit";
 import { readSyncOutcome, readSyncProgress } from "../lib/sync-progress";
 import type { BudgetPipelineReason } from "../lib/sync-progress";
 import { SPENDING_CATEGORIES } from "../lib/taxonomy";
+import {
+  dateFromInstant,
+  instantFromDate,
+  instantOfPlainDate,
+  isoStringOfInstant,
+  plainDateFromUtcDate,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import {
   effectiveCategory,
   pipelineCategory,
@@ -92,6 +101,19 @@ const exclusionInput = z.object({
   reason: exclusionReasonInput,
   transactionId: z.string(),
 });
+
+type StoredDate = Parameters<typeof instantFromDate>[0];
+
+const instantPeriodOf = <P extends { from: StoredDate; to: StoredDate }>(
+  period: P
+) => ({
+  ...period,
+  from: instantFromDate(period.from),
+  to: instantFromDate(period.to),
+});
+
+const periodConverter = (userId: string, from: StoredDate, to: StoredDate) =>
+  userConverter(userId, plainDateFromUtcDate(from), plainDateFromUtcDate(to));
 
 export const budgetRouter = {
   ...categorySuggestionProcedures,
@@ -196,10 +218,14 @@ export const budgetRouter = {
       const userId = context.session.user.id;
       const { aggregation, from, to } = input;
 
-      const converter = await userConverter(userId, from, to);
+      const converter = await periodConverter(userId, from, to);
       const [lines, actual] = await Promise.all([
         budgetLinesOf(userId),
-        userOutgoingByCategory(userId, { aggregation, from, to }, converter),
+        userOutgoingByCategory(
+          userId,
+          instantPeriodOf({ aggregation, from, to }),
+          converter
+        ),
       ]);
 
       return {
@@ -217,7 +243,9 @@ export const budgetRouter = {
         to: z.coerce.date(),
       })
     )
-    .handler(({ context, input }) => cashFlow(context.session.user.id, input)),
+    .handler(({ context, input }) =>
+      cashFlow(context.session.user.id, instantPeriodOf(input))
+    ),
 
   getFixedVsVariable: protectedProcedure
     .input(periodInput)
@@ -225,17 +253,22 @@ export const budgetRouter = {
       const userId = context.session.user.id;
       const { aggregation, from, to } = input;
 
-      const converter = await userConverter(userId, from, to);
+      const converter = await periodConverter(userId, from, to);
+      const period = instantPeriodOf({ aggregation, from, to });
       const [outgoing, recurring, rule] = await Promise.all([
-        outgoingRows(userId, from, to, converter),
-        detectRecurringExpenses(userId, cadenceWindow(from, to), converter),
+        outgoingRows(userId, period.from, period.to, converter),
+        detectRecurringExpenses(
+          userId,
+          cadenceWindow(period.from, period.to),
+          converter
+        ),
         userBudgetMonthRule(userId),
       ]);
 
       return {
         ...fixedVsVariableOf(
           outgoing.rows,
-          outgoingByCategory(outgoing.rows, { aggregation, from, rule, to }),
+          outgoingByCategory(outgoing.rows, { ...period, rule }),
           recurring
         ),
         currency: converter.currency,
@@ -255,7 +288,7 @@ export const budgetRouter = {
       })
     )
     .handler(({ context, input }) =>
-      merchantTotals(context.session.user.id, input)
+      merchantTotals(context.session.user.id, instantPeriodOf(input))
     ),
 
   getPeriodOverview: protectedProcedure
@@ -264,17 +297,22 @@ export const budgetRouter = {
       const userId = context.session.user.id;
       const { aggregation, from, to } = input;
 
-      const converter = await userConverter(userId, from, to);
+      const converter = await periodConverter(userId, from, to);
+      const instants = instantPeriodOf({ aggregation, from, to });
       const [counted, lines, recurring, rule] = await Promise.all([
-        periodRows(userId, from, to, converter),
+        periodRows(userId, instants.from, instants.to, converter),
         budgetLinesOf(userId),
-        detectRecurringExpenses(userId, cadenceWindow(from, to), converter),
+        detectRecurringExpenses(
+          userId,
+          cadenceWindow(instants.from, instants.to),
+          converter
+        ),
         userBudgetMonthRule(userId),
       ]);
 
       const { currency } = converter;
       const { rows, unconvertedCount } = counted;
-      const period = { aggregation, from, rule, to };
+      const period = { ...instants, rule };
       const outgoing = rows.filter((row) => row.amount < 0);
       const byCategory = outgoingByCategory(outgoing, period);
 
@@ -300,11 +338,11 @@ export const budgetRouter = {
 
   getRecurring: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;
-    const asOf = new Date();
+    const asOf = Temporal.Now.instant();
     const observed = trailingYear(asOf);
 
     const cadence = trailingCadence(asOf);
-    const [accounts, converter] = await Promise.all([
+    const [storedAccounts, converter] = await Promise.all([
       prisma.bankAccount.findMany({
         select: {
           balanceAt: true,
@@ -317,17 +355,25 @@ export const budgetRouter = {
         },
         where: countedAccountsOf(userId),
       }),
-      userConverter(userId, cadence.from, asOf),
+      userConverter(
+        userId,
+        plainDateOfInstant(cadence.from),
+        plainDateOfInstant(asOf)
+      ),
     ]);
 
+    const accounts = storedAccounts.map(withBalanceInstants);
     const { availableBalanceMinor, currency, unconvertedBalanceCount } =
-      accountsSummary(accounts, converter, asOf);
+      accountsSummary(accounts, converter, plainDateOfInstant(asOf));
 
     const incomingWhere: Prisma.TransactionWhereInput = {
       AND: [countedWholeWhere],
       account: cashFlowAccountsOf(userId),
       amount: { gt: 0 },
-      date: { gte: observed.from, lte: observed.to },
+      date: {
+        gte: dateFromInstant(observed.from),
+        lte: dateFromInstant(observed.to),
+      },
     };
 
     const [detected, lines, incomingTotals, firstIncomingRow] =
@@ -353,7 +399,7 @@ export const budgetRouter = {
         ? null
         : Math.round(
             incomingTotals.incoming /
-              incomeMonthCount(firstIncoming, observed.to)
+              incomeMonthCount(instantFromDate(firstIncoming), observed.to)
           );
 
     const live = detected.expenses.filter((expense) =>
@@ -361,7 +407,7 @@ export const budgetRouter = {
     );
 
     return {
-      asOf: asOf.toISOString(),
+      asOf: isoStringOfInstant(asOf),
       availableBalanceMinor,
       currency,
       items: live.map((expense) => ({
@@ -372,10 +418,10 @@ export const budgetRouter = {
         frequency: expense.frequency,
         intervalDays: expense.intervalDays,
         kind: expense.kind,
-        lastSeen: expense.lastSeen.toISOString(),
+        lastSeen: isoStringOfInstant(expense.lastSeen),
         merchantKey: expense.merchantKey,
         merchantName: expense.merchantName,
-        nextExpected: expense.nextExpected.toISOString(),
+        nextExpected: isoStringOfInstant(expense.nextExpected),
         occurrences: expense.occurrences,
         reportingAmountMinor: expense.reportingAmountMinor,
         typicalAmountMinor: expense.typicalAmountMinor,
@@ -394,12 +440,16 @@ export const budgetRouter = {
 
   getRecurringExpenses: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;
-    const asOf = new Date();
+    const asOf = Temporal.Now.instant();
     const cadence = trailingCadence(asOf);
     const detected = await detectRecurringExpenses(
       userId,
       cadence,
-      await userConverter(userId, cadence.from, asOf)
+      await userConverter(
+        userId,
+        plainDateOfInstant(cadence.from),
+        plainDateOfInstant(asOf)
+      )
     );
 
     const live = detected.filter((e) => stillRecurring(e, asOf));
@@ -410,10 +460,10 @@ export const budgetRouter = {
         currency: e.currency,
         frequency: e.frequency,
         intervalDays: e.intervalDays,
-        lastSeen: e.lastSeen.toISOString(),
+        lastSeen: isoStringOfInstant(e.lastSeen),
         merchantKey: e.merchantKey,
         merchantName: e.merchantName,
-        nextExpected: e.nextExpected.toISOString(),
+        nextExpected: isoStringOfInstant(e.nextExpected),
         occurrences: e.occurrences,
         reportingAmountMinor: e.reportingAmountMinor,
         typicalAmountMinor: e.typicalAmountMinor,
@@ -425,14 +475,15 @@ export const budgetRouter = {
     .input(periodInput)
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
-      const converter = await userConverter(userId, input.from, input.to);
+      const converter = await periodConverter(userId, input.from, input.to);
+      const period = instantPeriodOf(input);
       const [counted, rule] = await Promise.all([
-        periodRows(userId, input.from, input.to, converter),
+        periodRows(userId, period.from, period.to, converter),
         userBudgetMonthRule(userId),
       ]);
 
       return {
-        ...sankeyOf(counted.rows, { ...input, rule }),
+        ...sankeyOf(counted.rows, { ...period, rule }),
         currency: converter.currency,
         unconvertedCount: counted.unconvertedCount,
       };
@@ -442,8 +493,12 @@ export const budgetRouter = {
     .input(periodInput)
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
-      const converter = await userConverter(userId, input.from, input.to);
-      const outgoing = await userOutgoingByCategory(userId, input, converter);
+      const converter = await periodConverter(userId, input.from, input.to);
+      const outgoing = await userOutgoingByCategory(
+        userId,
+        instantPeriodOf(input),
+        converter
+      );
 
       return {
         ...spendingBreakdownOf(outgoing.byCategory),
@@ -461,12 +516,13 @@ export const budgetRouter = {
     )
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
-      const from = spendingWeeksStart(input.to, input.weeks);
-      const converter = await userConverter(userId, from, input.to);
+      const to = plainDateFromUtcDate(input.to);
+      const from = spendingWeeksStart(to, input.weeks);
+      const converter = await userConverter(userId, from, to);
       const { rows, unconvertedCount } = await outgoingRows(
         userId,
-        from,
-        input.to,
+        instantOfPlainDate(from),
+        instantFromDate(input.to),
         converter
       );
 
@@ -479,7 +535,7 @@ export const budgetRouter = {
             category: effectiveCategory(row),
             date: row.date,
           })),
-          input.to,
+          to,
           input.weeks
         ),
       };
@@ -490,7 +546,7 @@ export const budgetRouter = {
     .handler(async ({ context, input }) => {
       const outcome = await readSyncOutcome(
         context.session.user.id,
-        input.startedAt
+        instantFromDate(input.startedAt)
       );
 
       if (outcome === "running") {
@@ -579,7 +635,7 @@ export const budgetRouter = {
         });
       }
 
-      const converter = await userConverter(userId, from, to);
+      const converter = await periodConverter(userId, from, to);
 
       conditions.push(
         ...transactionFilterConditions(filters ?? [], converter.currency)
@@ -662,7 +718,9 @@ export const budgetRouter = {
   recategorise: protectedProcedure.handler(async ({ context }) => {
     await consumeUserRateLimit("recategorise", context.session.user.id);
 
-    return { startedAt: await startRecategorisation(context.session.user.id) };
+    const startedAt = await startRecategorisation(context.session.user.id);
+
+    return { startedAt: startedAt && dateFromInstant(startedAt) };
   }),
 
   syncAccounts: protectedProcedure
@@ -674,12 +732,14 @@ export const budgetRouter = {
         })
         .optional()
     )
-    .handler(async ({ context, input }) => ({
-      startedAt: await startAccountSync(context.session.user.id, {
+    .handler(async ({ context, input }) => {
+      const startedAt = await startAccountSync(context.session.user.id, {
         connectionId: input?.connectionId,
         force: input?.force ?? false,
-      }),
-    })),
+      });
+
+      return { startedAt: startedAt && dateFromInstant(startedAt) };
+    }),
 
   updateTransactionCategory: protectedProcedure
     .input(

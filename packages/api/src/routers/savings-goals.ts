@@ -1,10 +1,12 @@
 import prisma from "@freenary/db";
 import type { TransactionClient } from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
 import { cashFlowAccountsOf, SAVING_CATEGORIES } from "../lib/account-types";
+import { withBalanceInstants } from "../lib/accounts-summary";
 import {
   accountsSavedMinor,
   contributedMinor,
@@ -14,6 +16,7 @@ import {
   MAX_SAVINGS_GOAL_NAME_LENGTH,
   MAX_SAVINGS_GOALS,
 } from "../lib/savings-goals";
+import { plainDateFromUtcDate, utcDateFromPlainDate } from "../lib/temporal";
 import { effectiveCategory } from "../lib/transaction-category";
 import { categoryIsOneOf } from "../lib/transaction-filter-conditions";
 import { userConverter } from "../lib/user-currency";
@@ -35,13 +38,6 @@ const FOLLOWS_ONE_THING = {
   message: "A goal follows accounts or a saving category, not both",
   path: ["accountIds"],
 };
-
-const startOfUtcDay = (date: Date) =>
-  new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
-  );
-
-const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
 const ownAccountIds = async (
   db: TransactionClient,
@@ -68,7 +64,9 @@ const goalData = (input: GoalFields) => ({
   category: input.category,
   name: input.name,
   targetDate:
-    input.targetDate === null ? null : new Date(`${input.targetDate}T00:00Z`),
+    input.targetDate === null
+      ? null
+      : utcDateFromPlainDate(Temporal.PlainDate.from(input.targetDate)),
   targetMinor: input.targetMinor,
 });
 
@@ -155,17 +153,23 @@ export const savingsGoalsRouter = {
         where: { userId },
       });
 
-      let since = startOfUtcDay(input.today);
+      const today = plainDateFromUtcDate(input.today);
+      let since = today;
 
       for (const goal of goals) {
-        if (goal.category !== null && goal.createdAt < since) {
-          since = startOfUtcDay(goal.createdAt);
+        const goalDay = plainDateFromUtcDate(goal.createdAt);
+
+        if (
+          goal.category !== null &&
+          Temporal.PlainDate.compare(goalDay, since) < 0
+        ) {
+          since = goalDay;
         }
       }
 
       const followsCategory = goals.some((goal) => goal.category !== null);
       const [converter, contributions] = await Promise.all([
-        userConverter(userId, since, input.today),
+        userConverter(userId, since, today),
         followsCategory
           ? prisma.transaction.findMany({
               select: {
@@ -181,7 +185,7 @@ export const savingsGoalsRouter = {
                 AND: [
                   {
                     account: { ...cashFlowAccountsOf(userId), excluded: false },
-                    date: { gte: since },
+                    date: { gte: utcDateFromPlainDate(since) },
                     exclusion: null,
                   },
                   categoryIsOneOf(SAVING_CATEGORIES),
@@ -191,18 +195,27 @@ export const savingsGoalsRouter = {
           : [],
       ]);
 
+      const contributionDays = contributions.map((row) => ({
+        ...row,
+        date: plainDateFromUtcDate(row.date),
+      }));
+
       return {
         currency: converter.currency,
         goals: goals.map((goal) => {
           const accounts = goal.accounts.map(({ account }) => account);
-          const goalStart = startOfUtcDay(goal.createdAt);
+          const goalStart = plainDateFromUtcDate(goal.createdAt);
           const savedMinor =
             goal.category === null
-              ? accountsSavedMinor(accounts, converter, input.today)
+              ? accountsSavedMinor(
+                  accounts.map(withBalanceInstants),
+                  converter,
+                  today
+                )
               : contributedMinor(
-                  contributions.filter(
+                  contributionDays.filter(
                     (row) =>
-                      row.date >= goalStart &&
+                      Temporal.PlainDate.compare(row.date, goalStart) >= 0 &&
                       effectiveCategory(row) === goal.category
                   ),
                   converter
@@ -211,9 +224,10 @@ export const savingsGoalsRouter = {
           return {
             ...goalProgressOf({
               savedMinor,
-              targetDate: goal.targetDate,
+              targetDate:
+                goal.targetDate && plainDateFromUtcDate(goal.targetDate),
               targetMinor: goal.targetMinor,
-              today: input.today,
+              today,
             }),
             accounts: accounts.map((account) => ({
               id: account.id,
@@ -225,8 +239,10 @@ export const savingsGoalsRouter = {
             followsNothing: goal.category === null && accounts.length === 0,
             id: goal.id,
             name: goal.name,
-            startedOn: isoDay(goal.createdAt),
-            targetDate: goal.targetDate ? isoDay(goal.targetDate) : null,
+            startedOn: plainDateFromUtcDate(goal.createdAt).toString(),
+            targetDate: goal.targetDate
+              ? plainDateFromUtcDate(goal.targetDate).toString()
+              : null,
             targetMinor: goal.targetMinor,
           };
         }),

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { mockProvider } from "./index";
 import { mockSessionCode } from "./session";
 
 describe("mock provider", () => {
   it("opens a connection for a code its consent page issued", async () => {
-    const code = mockSessionCode(new Date("2026-10-20T15:00:00Z"));
+    const code = mockSessionCode(Temporal.PlainDate.from("2026-10-20"));
     const completed = await mockProvider.completeConnection({
       callbackParams: { code, state: "signed-state" },
       user: null,
@@ -16,10 +18,10 @@ describe("mock provider", () => {
   });
 
   it("keeps the session and its accounts when a connection reopens", async () => {
-    const opened = mockSessionCode(new Date("2026-07-20T15:00:00Z"));
+    const opened = mockSessionCode(Temporal.PlainDate.from("2026-07-20"));
     const reopened = await mockProvider.completeConnection({
       callbackParams: {
-        code: mockSessionCode(new Date("2026-10-20T15:00:00Z")),
+        code: mockSessionCode(Temporal.PlainDate.from("2026-10-20")),
         state: "signed-state",
       },
       providerSessionId: opened,

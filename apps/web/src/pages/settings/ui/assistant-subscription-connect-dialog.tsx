@@ -20,6 +20,7 @@ import { useId, useState } from "react";
 import { SUBSCRIPTION_PROVIDER_NAMES } from "@/entities/assistant-subscription";
 import type { SubscriptionProviderId } from "@/entities/assistant-subscription";
 import { m } from "@/paraglide/messages.js";
+import { useValueWhileOpen } from "@/shared/lib/use-value-while-open";
 
 import { connectionErrorMessage } from "../model/subscription-error-message";
 import { useSubscriptionConnection } from "../model/use-subscription-connection";
@@ -139,16 +140,21 @@ export const SubscriptionConnectDialog = ({
   authorizationUrl,
   onOpenChange,
   provider,
-}: SubscriptionConnectDialogProps) => (
-  <Dialog onOpenChange={onOpenChange} open={authorizationUrl !== null}>
-    <DialogContent size="sm">
-      {authorizationUrl === null ? null : (
-        <ConnectSteps
-          authorizationUrl={authorizationUrl}
-          onClose={() => onOpenChange(false)}
-          provider={provider}
-        />
-      )}
-    </DialogContent>
-  </Dialog>
-);
+}: SubscriptionConnectDialogProps) => {
+  const open = authorizationUrl !== null;
+  const shownUrl = useValueWhileOpen(authorizationUrl, open);
+
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent size="sm">
+        {shownUrl === null ? null : (
+          <ConnectSteps
+            authorizationUrl={shownUrl}
+            onClose={() => onOpenChange(false)}
+            provider={provider}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -4,8 +4,10 @@ import { randomUUID } from "node:crypto";
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { claimSyncRun, createSyncReporter } from "../lib/sync-progress";
+import { dateFromIsoString } from "../lib/temporal";
 import { categoriseAfterSync } from "./run";
 
 beforeAll(async () => {
@@ -32,7 +34,7 @@ describe("categoriseAfterSync", () => {
                 amount: -1999,
                 channel: "card",
                 currency: "EUR",
-                date: new Date("2026-10-05T10:00:00.000Z"),
+                date: dateFromIsoString("2026-10-05T10:00:00.000Z"),
                 description: "PAYPAL *SUPERMARKET",
                 intermediaryName: "PayPal",
                 merchantCategoryCode: "5411",
@@ -59,7 +61,7 @@ describe("categoriseAfterSync", () => {
 
     const transactionId = connection.accounts[0]?.transactions[0]?.id ?? "";
     const claimedAt =
-      (await claimSyncRun(userId, "CATEGORISING")) ?? new Date();
+      (await claimSyncRun(userId, "CATEGORISING")) ?? Temporal.Now.instant();
 
     const reporter = createSyncReporter(userId, "CATEGORISING", claimedAt);
 

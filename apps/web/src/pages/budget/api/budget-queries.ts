@@ -4,13 +4,12 @@ import { keepPreviousData } from "@tanstack/react-query";
 import { transactionsQueryOptions } from "@/features/transaction-list";
 import type { TransactionsInput } from "@/features/transaction-list";
 import { orpc } from "@/shared/api";
+import type { ApiDayRange } from "@/shared/lib/date-boundary";
 
 import type { AggregationMode } from "../model/period";
 
-export interface PeriodInput {
+export interface PeriodInput extends ApiDayRange {
   aggregation: AggregationMode;
-  from: Date;
-  to: Date;
 }
 
 export const periodOverviewQueryOptions = (period: PeriodInput) =>

@@ -282,6 +282,10 @@ interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, "onClick"> {
   index?: number;
 }
 
+/**
+ * @systomic-allow className layout
+ * @systomic-allow style none
+ */
 const Card = forwardRef<HTMLDivElement, CardProps>(
   (
     {

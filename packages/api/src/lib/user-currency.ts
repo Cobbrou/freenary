@@ -1,4 +1,5 @@
 import prisma from "@freenary/db";
+import { Temporal } from "temporal-polyfill";
 
 import { converterOf } from "../fx/converter";
 import type { Converter } from "../fx/converter";
@@ -69,18 +70,22 @@ export const userHeldCurrencies = async (userId: string): Promise<string[]> => {
 
 export const userConverter = async (
   userId: string,
-  from: Date,
-  to: Date
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate
 ): Promise<Converter> => {
   const [currency, held] = await Promise.all([
     userCurrency(userId),
     userHeldCurrencies(userId),
   ]);
 
-  const now = new Date();
+  const today = Temporal.Now.plainDateISO("UTC");
 
   return converterOf(
     currency,
-    await loadRateBook([...held, currency], from, to < now ? to : now)
+    await loadRateBook(
+      [...held, currency],
+      from,
+      Temporal.PlainDate.compare(to, today) < 0 ? to : today
+    )
   );
 };

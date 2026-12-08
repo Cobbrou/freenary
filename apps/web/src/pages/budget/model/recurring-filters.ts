@@ -1,11 +1,13 @@
 import { fromMinor } from "@freenary/api/lib/money";
 import { categoriesInGroup } from "@freenary/api/lib/taxonomy";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
+import { Temporal } from "temporal-polyfill";
 
 import { EMPTY_CATEGORY_FILTER, filterCount } from "@/entities/category";
 import type { CategoryFilter } from "@/entities/category";
 import { merchantLabel } from "@/entities/recurring";
 import type { RecurringItem } from "@/entities/recurring";
+import { instantOf } from "@/shared/lib/date-boundary";
 import { EMPTY_AMOUNT_RANGE, foldForSearch } from "@/shared/lib/text";
 import type { AmountRange } from "@/shared/lib/text";
 
@@ -146,16 +148,22 @@ export const filterRecurringItems = (
   });
 };
 
+const byNextExpected = (a: RecurringItem, b: RecurringItem) =>
+  Temporal.Instant.compare(
+    instantOf(a.nextExpected),
+    instantOf(b.nextExpected)
+  );
+
 export const sortRecurringItems = (
   items: RecurringItem[],
   sort: RecurringSortMode
 ): RecurringItem[] =>
   items.toSorted((a, b) =>
     sort === "next"
-      ? Date.parse(a.nextExpected) - Date.parse(b.nextExpected) ||
+      ? byNextExpected(a, b) ||
         comparableMonthlyMinor(b) - comparableMonthlyMinor(a)
       : comparableMonthlyMinor(b) - comparableMonthlyMinor(a) ||
-        Date.parse(a.nextExpected) - Date.parse(b.nextExpected)
+        byNextExpected(a, b)
   );
 
 export const groupRecurringItems = (

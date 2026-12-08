@@ -11,6 +11,7 @@ import { useRegisterFluidHoverItem } from "@freenary/ui/hooks/use-fluid-hover";
 import { useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
+import { formatInstant } from "@/shared/lib/date-boundary";
 
 import type { UserSession } from "../api/auth-queries";
 import type { DeviceSlug } from "../model/user-agent-device";
@@ -61,12 +62,12 @@ export const SecuritySessionRow = ({
         <ItemDescription className="flex flex-wrap gap-x-3">
           <span>
             {m.settings_sessions_created({
-              date: formatter.format(session.createdAt),
+              date: formatInstant(formatter, session.createdAt),
             })}
           </span>
           <span>
             {m.settings_sessions_updated({
-              date: formatter.format(session.updatedAt),
+              date: formatInstant(formatter, session.updatedAt),
             })}
           </span>
           {session.ipAddress ? (

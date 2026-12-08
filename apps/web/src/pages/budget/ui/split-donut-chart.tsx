@@ -65,7 +65,7 @@ export const SplitDonutChart = ({
           <span className="font-mono text-sm font-medium tabular-nums">
             {formatCurrency(hovered?.value ?? total, currency)}
           </span>
-          <span className="text-muted-foreground max-w-20 truncate text-[10px]">
+          <span className="text-muted-foreground max-w-20 truncate text-[length:var(--fs-micro-compact,10px)]">
             {hovered?.label ?? m.chart_total()}
           </span>
         </div>
@@ -80,7 +80,7 @@ export const SplitDonutChart = ({
             key={slice.id}
           >
             <span
-              className="size-2 shrink-0 rounded-[1px]"
+              className="rounded-px size-2 shrink-0"
               style={{ backgroundColor: slice.color }}
             />
             <span className="text-muted-foreground truncate">

@@ -7,6 +7,7 @@ import { cn } from "@freenary/ui/lib/utils";
 import { XIcon } from "kubai-icons-react/line";
 import * as React from "react";
 
+/** @systomic-parts SheetContent SheetTitle */
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
@@ -36,6 +37,10 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   );
 }
 
+/**
+ * @systomic-allow className layout p-* overflow-*
+ * @systomic-allow style none
+ */
 function SheetContent({
   className,
   children,

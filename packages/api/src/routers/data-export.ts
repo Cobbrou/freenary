@@ -1,6 +1,7 @@
 import { carriesApiKey } from "@freenary/auth/api-key";
 import prisma from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 
 import { protectedProcedure } from "../index";
 import {
@@ -13,9 +14,11 @@ import {
 } from "../lib/data-export";
 import type { DataExport } from "../lib/data-export";
 import { consumeUserRateLimit } from "../lib/rate-limit";
+import { isoStringOfInstant } from "../lib/temporal";
 
-const isoOrNull = (value: Date | null): string | null =>
-  value === null ? null : value.toISOString();
+const isoOrNull = (
+  value: { readonly toISOString: () => string } | null
+): string | null => (value === null ? null : value.toISOString());
 
 const readConnections = (userId: string) =>
   prisma.bankConnection.findMany({
@@ -84,7 +87,7 @@ const exportConnection = (connection: StoredConnection) => ({
 
 const readDataExport = async (
   userId: string,
-  now: Date
+  now: Temporal.Instant
 ): Promise<DataExport> => {
   const user = await prisma.user.findUnique({
     select: {
@@ -165,7 +168,7 @@ const readDataExport = async (
       createdAt: dashboard.createdAt.toISOString(),
       updatedAt: dashboard.updatedAt.toISOString(),
     })),
-    exportedAt: now.toISOString(),
+    exportedAt: isoStringOfInstant(now),
     format: DATA_EXPORT_FORMAT,
     merchantOverrides,
     user: { ...user, createdAt: user.createdAt.toISOString() },
@@ -183,6 +186,9 @@ export const dataExportRouter = {
 
     await consumeUserRateLimit("data-export", context.session.user.id);
 
-    return await readDataExport(context.session.user.id, new Date());
+    return await readDataExport(
+      context.session.user.id,
+      Temporal.Now.instant()
+    );
   }),
 };

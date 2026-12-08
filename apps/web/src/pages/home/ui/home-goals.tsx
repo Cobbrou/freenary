@@ -1,18 +1,32 @@
+import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { Temporal } from "temporal-polyfill";
 
 import {
   SavingsGoalCard,
+  SavingsGoalCardSkeleton,
   savingsGoalsQueryOptions,
 } from "@/entities/savings-goal";
 import { m } from "@/paraglide/messages.js";
 
 const GOALS_SHOWN = 4;
 
-export const HomeGoals = ({ today }: { today: Date }) => {
+export const HomeGoals = ({ today }: { today: Temporal.PlainDate }) => {
   const goals = useQuery(savingsGoalsQueryOptions(today));
 
-  if (!goals.data || goals.data.goals.length === 0) {
+  if (goals.isPending) {
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-16" />
+        <div className="grid gap-3 @lg/home:grid-cols-2">
+          <SavingsGoalCardSkeleton />
+        </div>
+      </div>
+    );
+  }
+
+  if (goals.isError || goals.data.goals.length === 0) {
     return null;
   }
 

@@ -1,24 +1,27 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { converterOf } from "../fx/converter";
 import { rateBookOf } from "../fx/rate-book";
 import { accountsSummary, detectedCurrencyOf } from "./accounts-summary";
 
 const euros = converterOf("EUR", rateBookOf([]));
-const MAY_FIFTH = new Date("2026-05-05T00:00:00Z");
-const JUNE_FIRST = new Date("2026-06-01T00:00:00Z");
+const MAY_FIFTH = Temporal.PlainDate.from("2026-05-05");
+const MAY_FIFTH_AT = Temporal.Instant.from("2026-05-05T00:00:00Z");
+const JUNE_FIRST = Temporal.PlainDate.from("2026-06-01");
 
 const dollars = converterOf(
   "EUR",
   rateBookOf([
     {
       currency: "USD",
-      date: new Date("2026-05-01T00:00:00Z"),
+      date: Temporal.PlainDate.from("2026-05-01"),
       ratePerEur: 1.1,
     },
     {
       currency: "USD",
-      date: new Date("2026-06-01T00:00:00Z"),
+      date: Temporal.PlainDate.from("2026-06-01"),
       ratePerEur: 1.2,
     },
   ])
@@ -132,8 +135,16 @@ describe("accountsSummary", () => {
           {
             balanceMinor: null,
             balances: [
-              { balanceAt: MAY_FIFTH, balanceMinor: 50_000, currency: "EUR" },
-              { balanceAt: MAY_FIFTH, balanceMinor: 11_000, currency: "USD" },
+              {
+                balanceAt: MAY_FIFTH_AT,
+                balanceMinor: 50_000,
+                currency: "EUR",
+              },
+              {
+                balanceAt: MAY_FIFTH_AT,
+                balanceMinor: 11_000,
+                currency: "USD",
+              },
             ],
             currency: "EUR",
             type: "CHECKING",

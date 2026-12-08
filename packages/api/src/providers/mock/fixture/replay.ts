@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { Data, Effect, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type {
   ProviderAccount,
@@ -133,8 +134,8 @@ export const shiftByMonths = (iso: string, months: number): string => {
   const index = monthIndexOf(iso) + months;
   const year = Math.floor(index / MONTHS_PER_YEAR);
   const month = index - year * MONTHS_PER_YEAR;
-  const lastDayOfMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const day = Math.min(Number(iso.slice(8, ISO_DAY_LENGTH)), lastDayOfMonth);
+  const { daysInMonth } = new Temporal.PlainYearMonth(year, month + 1);
+  const day = Math.min(Number(iso.slice(8, ISO_DAY_LENGTH)), daysInMonth);
 
   return `${year}-${twoDigits(month + 1)}-${twoDigits(day)}${iso.slice(ISO_DAY_LENGTH)}`;
 };
@@ -216,7 +217,7 @@ export const shiftedConnection = (
 
 export const fixtureConnection = (
   institutionId: string,
-  today: Date,
+  today: Temporal.PlainDate,
   dir: string = FIXTURES_DIR
 ): Option.Option<FixtureConnection> => {
   const groups = FIXTURE_INSTITUTION.exec(institutionId)?.groups;
@@ -230,15 +231,14 @@ export const fixtureConnection = (
   const found = fixturesIn(dir).find((named) => named.name === name);
 
   return found
-    ? shiftedConnection(
-        found.fixture,
-        position,
-        today.toISOString().slice(0, ISO_DAY_LENGTH)
-      )
+    ? shiftedConnection(found.fixture, position, today.toString())
     : Option.none();
 };
 
-export const requireFixture = (institutionId: string, today: Date) =>
+export const requireFixture = (
+  institutionId: string,
+  today: Temporal.PlainDate
+) =>
   Option.match(fixtureConnection(institutionId, today), {
     onNone: () => Effect.fail(new MockFixtureMissing({ institutionId })),
     onSome: Effect.succeed,

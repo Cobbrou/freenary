@@ -1,4 +1,5 @@
 import { env } from "@freenary/env/server";
+import { Temporal } from "temporal-polyfill";
 
 import { MOCK_INSTITUTIONS } from "./catalog";
 import { fixtureInstitutions } from "./fixture/replay";
@@ -140,7 +141,7 @@ export const handleMockConsent = (request: Request): Response => {
   const approveUrl = callbackWith(redirectUri, {
     code: fixture
       ? fixtureSessionCode(fixture.id)
-      : mockSessionCode(new Date()),
+      : mockSessionCode(Temporal.Now.plainDateISO("UTC")),
     state,
   });
 

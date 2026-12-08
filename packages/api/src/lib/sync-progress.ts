@@ -1,22 +1,27 @@
 import prisma, { Prisma } from "@freenary/db";
 import { Data, Effect, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
+
+import { dateFromInstant, instantFromDate } from "./temporal";
 
 export type SyncProgressPhase = "categorising" | "importing";
 
+export type SyncRunRow = Prisma.SyncRunGetPayload<{
+  select: {
+    accountsDone: true;
+    accountsTotal: true;
+    categorised: true;
+    categorisedTotal: true;
+    phase: true;
+    startedAt: true;
+    transactionsImported: true;
+    updatedAt: true;
+  };
+}>;
+
 export interface SyncProgress {
   phase: SyncProgressPhase;
-  startedAt: Date;
-  accountsDone: number;
-  accountsTotal: number;
-  transactionsImported: number;
-  categorised: number;
-  categorisedTotal: number;
-}
-
-export interface SyncRunRow {
-  phase: "CATEGORISING" | "FINISHED" | "IMPORTING";
-  startedAt: Date;
-  updatedAt: Date;
+  startedAt: SyncRunRow["startedAt"];
   accountsDone: number;
   accountsTotal: number;
   transactionsImported: number;
@@ -88,13 +93,14 @@ export const reportPipelineFailure = (
 
 export const syncProgressFrom = (
   row: SyncRunRow | null,
-  now: Date
+  now: Temporal.Instant
 ): SyncProgress | null => {
   if (row === null || row.phase === "FINISHED") {
     return null;
   }
 
-  const silentFor = now.getTime() - row.updatedAt.getTime();
+  const silentFor =
+    now.epochMilliseconds - instantFromDate(row.updatedAt).epochMilliseconds;
 
   if (silentFor >= SYNC_RUN_ABANDONED_AFTER_MS) {
     return null;
@@ -113,10 +119,10 @@ export const syncProgressFrom = (
 
 export const syncOutcomeFrom = (
   row: SyncRunOutcomeRow | null,
-  startedAt: Date,
-  now: Date
+  startedAt: Temporal.Instant,
+  now: Temporal.Instant
 ): SyncOutcome | "lost" | "running" => {
-  if (row === null || row.startedAt.getTime() !== startedAt.getTime()) {
+  if (row === null || !instantFromDate(row.startedAt).equals(startedAt)) {
     return "lost";
   }
 
@@ -131,11 +137,11 @@ export const syncOutcomeFrom = (
 
 export const readSyncOutcome = async (
   userId: string,
-  startedAt: Date
+  startedAt: Temporal.Instant
 ): Promise<SyncOutcome | "lost" | "running"> => {
   const row = await prisma.syncRun.findUnique({ where: { userId } });
 
-  return syncOutcomeFrom(row, startedAt, new Date());
+  return syncOutcomeFrom(row, startedAt, Temporal.Now.instant());
 };
 
 export const readSyncProgress = async (
@@ -143,15 +149,18 @@ export const readSyncProgress = async (
 ): Promise<SyncProgress | null> =>
   syncProgressFrom(
     await prisma.syncRun.findUnique({ where: { userId } }),
-    new Date()
+    Temporal.Now.instant()
   );
 
 export const claimSyncRun = async (
   userId: string,
   phase: "CATEGORISING" | "IMPORTING"
-): Promise<Date | null> => {
-  const now = new Date();
-  const abandonedBefore = new Date(now.getTime() - SYNC_RUN_ABANDONED_AFTER_MS);
+): Promise<Temporal.Instant | null> => {
+  const now = Temporal.Now.instant();
+  const abandonedBefore = dateFromInstant(
+    now.subtract({ milliseconds: SYNC_RUN_ABANDONED_AFTER_MS })
+  );
+
   const fresh = {
     accountsDone: 0,
     accountsTotal: 0,
@@ -160,7 +169,7 @@ export const claimSyncRun = async (
     failures: Prisma.DbNull,
     finishedAt: null,
     phase,
-    startedAt: now,
+    startedAt: dateFromInstant(now),
     transactionsImported: 0,
   };
 
@@ -187,7 +196,7 @@ export const claimSyncRun = async (
 export const createSyncReporter = (
   userId: string,
   phase: "CATEGORISING" | "IMPORTING",
-  claimedAt: Date
+  claimedAt: Temporal.Instant
 ): SyncReporter => {
   const state: ReporterState = {
     accountsDone: 0,
@@ -219,11 +228,14 @@ export const createSyncReporter = (
           categorised: state.categorised,
           categorisedTotal: state.categorisedTotal,
           failures: state.failures,
-          finishedAt: state.phase === "FINISHED" ? new Date(now) : null,
+          finishedAt:
+            state.phase === "FINISHED"
+              ? dateFromInstant(Temporal.Instant.fromEpochMilliseconds(now))
+              : null,
           phase: state.phase,
           transactionsImported: state.transactionsImported,
         },
-        where: { startedAt: claimedAt, userId },
+        where: { startedAt: dateFromInstant(claimedAt), userId },
       })
       .then(Option.some)
       .catch(Option.none);

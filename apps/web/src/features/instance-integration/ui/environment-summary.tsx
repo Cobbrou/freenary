@@ -1,8 +1,10 @@
 import { Button } from "@freenary/ui/components/button";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { useIcon } from "@freenary/ui/lib/icon-context";
+import { spring } from "@freenary/ui/lib/springs";
 import { cn } from "@freenary/ui/lib/utils";
 import { CheckIcon, ServerIcon } from "kubai-icons-react/line";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { m } from "@/paraglide/messages.js";
 import { WizardStepHeader } from "@/shared/ui/wizard";
@@ -24,6 +26,8 @@ const ENVIRONMENT_SOURCE = "environment";
 const SURFACE_RADIUS = "rounded-xl";
 const SURFACE_STEP = 1;
 const READY_ICON_SIZE = 16;
+const ICON_HIDDEN = { opacity: 0, scale: 0.25 };
+const ICON_VISIBLE = { opacity: 1, scale: 1 };
 
 interface EnvironmentSummaryProps {
   descriptor: SetupIntegrationDescriptor;
@@ -52,6 +56,7 @@ export const EnvironmentSummary = ({
   const variant = descriptor.variants.find((entry) => entry.id === variantId);
   const fields = variant?.fields ?? [];
   const isVerified = outcome?.outcome === "verified";
+  const prefersReducedMotion = useReducedMotion();
   const providerIsDefault =
     descriptor.discriminantSource !== ENVIRONMENT_SOURCE;
 
@@ -80,11 +85,26 @@ export const EnvironmentSummary = ({
                   : "bg-muted text-muted-foreground"
               )}
             >
-              {isVerified ? (
-                <CheckIcon size={READY_ICON_SIZE} />
-              ) : (
-                <ServerIcon size={READY_ICON_SIZE} />
-              )}
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  animate={ICON_VISIBLE}
+                  className="flex"
+                  exit={
+                    prefersReducedMotion
+                      ? undefined
+                      : { ...ICON_HIDDEN, transition: spring.slow.exit }
+                  }
+                  initial={prefersReducedMotion ? false : ICON_HIDDEN}
+                  key={isVerified ? "verified" : "configured"}
+                  transition={spring.slow}
+                >
+                  {isVerified ? (
+                    <CheckIcon size={READY_ICON_SIZE} />
+                  ) : (
+                    <ServerIcon size={READY_ICON_SIZE} />
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </span>
             <div className="flex flex-col gap-1">
               <p className="font-medium">

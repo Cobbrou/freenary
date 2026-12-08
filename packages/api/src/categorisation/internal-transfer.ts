@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import { Effect, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { RateBook } from "../fx/rate-book";
 import { loadRateBook } from "../fx/rates";
@@ -10,6 +11,11 @@ import {
   INTERNAL_TRANSFER_ACCOUNT_TYPES,
 } from "../lib/account-types";
 import { INTERNAL_TRANSFER_CATEGORY } from "../lib/taxonomy";
+import {
+  dateFromInstant,
+  instantFromDate,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import { raiseUnknownDestinations } from "../notifications/transactions-to-check";
 import {
   ibanKeyOf,
@@ -34,14 +40,14 @@ export interface TransferCandidate {
   counterpartyIban?: string | null;
   counterpartyNameKey?: string | null;
   currency: Iso4217Currency;
-  date: Date;
+  date: Temporal.Instant;
   fundedByHolder?: boolean;
   id: string;
   merchantKey?: string | null;
   namesOwner?: boolean | null;
   originalAmount?: number | null;
   originalCurrency?: string | null;
-  transactionDate?: Date | null;
+  transactionDate?: Temporal.Instant | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -165,11 +171,11 @@ const evidenceOf = (
 };
 
 const madeOn = (leg: TransferCandidate) =>
-  (leg.transactionDate ?? leg.date).getTime();
+  (leg.transactionDate ?? leg.date).epochMilliseconds;
 
 const dayGapOf = (a: TransferCandidate, b: TransferCandidate): number =>
   Math.min(
-    Math.abs(a.date.getTime() - b.date.getTime()),
+    Math.abs(a.date.epochMilliseconds - b.date.epochMilliseconds),
     Math.abs(madeOn(a) - madeOn(b))
   );
 
@@ -207,7 +213,7 @@ const referenceGap = (
     Math.abs(outgoing.amount),
     outgoing.currency,
     incoming.currency,
-    outgoing.date
+    plainDateOfInstant(outgoing.date)
   );
 
   if (expected === null || expected <= 0) {
@@ -226,7 +232,7 @@ export const exchangeFeeOf = (
     incoming.amount,
     incoming.currency,
     outgoing.currency,
-    incoming.date
+    plainDateOfInstant(incoming.date)
   );
 
   return received === null
@@ -519,7 +525,7 @@ export const transferLegUpdates = (
 
 export const transferCandidatesWhere = (
   accountIds: string[],
-  madeSince: Date | null
+  madeSince: Temporal.Instant | null
 ): Prisma.TransactionWhereInput => ({
   OR: [
     { isInternalTransfer: false },
@@ -531,7 +537,11 @@ export const transferCandidatesWhere = (
     madeSince === null
       ? undefined
       : {
-          gte: new Date(madeSince.getTime() - CONFIRMED_PAIR_DATE_TOLERANCE_MS),
+          gte: dateFromInstant(
+            madeSince.subtract({
+              milliseconds: CONFIRMED_PAIR_DATE_TOLERANCE_MS,
+            })
+          ),
         },
 });
 
@@ -539,25 +549,33 @@ const MAX_BOOKING_DELAY_MS = 31 * DAY_MS;
 
 const madeSinceOf = async (
   accountIds: string[],
-  bookedSince: Date | null
-): Promise<Date | null> => {
+  bookedSince: Temporal.Instant | null
+): Promise<Temporal.Instant | null> => {
   if (bookedSince === null || accountIds.length === 0) {
     return bookedSince;
   }
 
   const { _min: earliest } = await prisma.transaction.aggregate({
     _min: { transactionDate: true },
-    where: { accountId: { in: accountIds }, date: { gte: bookedSince } },
+    where: {
+      accountId: { in: accountIds },
+      date: { gte: dateFromInstant(bookedSince) },
+    },
   });
 
-  const floor = new Date(bookedSince.getTime() - MAX_BOOKING_DELAY_MS);
-  const made = earliest.transactionDate;
+  const floor = bookedSince.subtract({ milliseconds: MAX_BOOKING_DELAY_MS });
 
-  if (made === null || made >= bookedSince) {
+  if (earliest.transactionDate === null) {
     return bookedSince;
   }
 
-  return made < floor ? floor : made;
+  const made = instantFromDate(earliest.transactionDate);
+
+  if (Temporal.Instant.compare(made, bookedSince) >= 0) {
+    return bookedSince;
+  }
+
+  return Temporal.Instant.compare(made, floor) < 0 ? floor : made;
 };
 
 const HOLDER_FUNDED_SAVINGS = new Set<SavingCategory | null>([
@@ -687,7 +705,7 @@ const rematchCandidatesWhere = (
 });
 
 interface MatchScope {
-  bookedSince: Date | null;
+  bookedSince: Temporal.Instant | null;
   isRematch: boolean;
   loadRates?: typeof loadRateBook;
 }
@@ -763,7 +781,17 @@ const matchInternal = async (
   ]);
 
   const unsigned = legs.map((leg) => ({
-    ...transferCandidateOf(leg, ibanOf.get(leg.accountId)),
+    ...transferCandidateOf(
+      {
+        ...leg,
+        date: instantFromDate(leg.date),
+        transactionDate:
+          leg.transactionDate === null
+            ? null
+            : instantFromDate(leg.transactionDate),
+      },
+      ibanOf.get(leg.accountId)
+    ),
     fundedByHolder: fundedByHolder.has(leg.accountId),
   }));
 
@@ -777,8 +805,8 @@ const matchInternal = async (
     first && last
       ? await loadRates(
           [...new Set(unsigned.map((tx) => tx.currency))],
-          first.date,
-          last.date
+          plainDateOfInstant(first.date),
+          plainDateOfInstant(last.date)
         )
       : null;
 
@@ -856,7 +884,7 @@ const matchInternal = async (
 
 export const matchInternalTransfers = async (
   userId: string,
-  bookedSince: Date | null
+  bookedSince: Temporal.Instant | null
 ): Promise<number> =>
   Option.getOrElse(
     await matchInternal(userId, { bookedSince, isRematch: false })
@@ -880,5 +908,5 @@ export const rematchInternalTransfers = (
 
 export const matchInternalTransfersOrFail = (
   userId: string,
-  bookedSince: Date | null
+  bookedSince: Temporal.Instant | null
 ): Promise<number> => matchInternal(userId, { bookedSince, isRematch: false });

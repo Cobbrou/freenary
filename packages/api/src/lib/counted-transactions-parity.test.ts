@@ -3,18 +3,22 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
+import { Temporal } from "temporal-polyfill";
 
 import { CASH_FLOW_ACCOUNT_TYPES, cashFlowAccountsOf } from "./account-types";
 import { merchantTotals } from "./budget-aggregates";
 import { countedInFiguresWhere, countedShareOf } from "./counted-transactions";
+import { dateFromInstant } from "./temporal";
 
 beforeAll(async () => {
   await startTestDatabase();
 });
 
-const FROM = new Date("2026-05-01T00:00:00.000Z");
-const TO = new Date("2026-05-31T23:59:59.999Z");
-const WHEN = new Date("2026-05-05T10:00:00.000Z");
+const FROM_AT = Temporal.Instant.from("2026-05-01T00:00:00.000Z");
+const TO_AT = Temporal.Instant.from("2026-05-31T23:59:59.999Z");
+const FROM = dateFromInstant(FROM_AT);
+const TO = dateFromInstant(TO_AT);
+const WHEN = dateFromInstant(Temporal.Instant.from("2026-05-05T10:00:00.000Z"));
 
 const seedMatrix = async (userId: string) => {
   await prisma.user.create({
@@ -206,9 +210,9 @@ describe("counted-transactions parity", () => {
     const cashFlowRows = seeded.filter(inCashFlowAccount);
 
     const summary = await merchantTotals(userId, {
-      from: FROM,
+      from: FROM_AT,
       limit: 50,
-      to: TO,
+      to: TO_AT,
     });
 
     expect(

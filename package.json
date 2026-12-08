@@ -26,7 +26,8 @@
       "tailwindcss": "^4.3.3",
       "@orpc/client": "^1.16.4",
       "@types/react": "^19.2.17",
-      "@types/react-dom": "^19.2.3"
+      "@types/react-dom": "^19.2.3",
+      "temporal-polyfill": "^1.0.9"
     }
   },
   "type": "module",
@@ -63,7 +64,7 @@
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
     "deploy:dokploy": "bun scripts/dokploy-import.ts",
-    "check": "ultracite check && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts",
+    "check": "ultracite check && stylelint \"apps/*/src/**/*.css\" \"packages/*/src/**/*.css\" && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts",
     "ui-labels:baseline": "bun scripts/ui-labels-check.ts --write-baseline",
     "fix": "ultracite fix"
   },
@@ -71,6 +72,7 @@
     "@freenary/env": "workspace:*",
     "dotenv": "catalog:",
     "effect": "catalog:",
+    "temporal-polyfill": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -88,6 +90,8 @@
     "oxfmt": "0.65.0",
     "oxlint": "1.95.0",
     "oxslop": "^0.1.1",
+    "stylelint": "18.2.0",
+    "systomic": "0.4.0",
     "turbo": "^2.10.7",
     "typescript": "catalog:",
     "ultracite": "7.10.6"

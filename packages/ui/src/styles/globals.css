@@ -406,6 +406,8 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --radius-px: 1px;
+  --tracking-tight: -0.02em;
   /* The curve the sidebar and its disclosures share, in place of the
      `ease-linear` and `ease-out` defaults. */
   --ease-fluid: cubic-bezier(0.2, 0, 0, 1);

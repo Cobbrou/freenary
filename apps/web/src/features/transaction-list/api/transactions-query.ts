@@ -4,17 +4,16 @@ import { infiniteQueryOptions, keepPreviousData } from "@tanstack/react-query";
 
 import { TRANSACTIONS_QUERY_KEY } from "@/entities/budget";
 import { client } from "@/shared/api";
+import type { ApiDayRange } from "@/shared/lib/date-boundary";
 
 import type { SortMode, TransactionDirection } from "../model/list-search";
 
-export interface TransactionsInput {
+export interface TransactionsInput extends ApiDayRange {
   accountId?: string;
   direction: TransactionDirection;
   filters: TransactionFilter[];
-  from: Date;
   search: string;
   sort: SortMode;
-  to: Date;
 }
 
 const PAGE_SIZE = 50;

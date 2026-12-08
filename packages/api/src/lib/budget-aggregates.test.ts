@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
+import { Temporal } from "temporal-polyfill";
 
 import { cashFlowAccountsOf } from "./account-types";
 import {
@@ -13,12 +14,14 @@ import {
   statRowOf,
 } from "./budget-aggregates";
 import { countedInFiguresWhere } from "./counted-transactions";
+import { dateFromInstant, plainDateOfInstant } from "./temporal";
 
 beforeAll(async () => {
   await startTestDatabase();
 });
 
-const MAY_FIFTH = new Date("2026-05-05T10:00:00.000Z");
+const MAY_FIFTH_AT = Temporal.Instant.from("2026-05-05T10:00:00.000Z");
+const MAY_FIFTH = plainDateOfInstant(MAY_FIFTH_AT);
 
 const storedRow = (
   overrides: Partial<Parameters<typeof statRowOf>[0]>
@@ -39,13 +42,13 @@ const storedRow = (
 
 describe("countedTransactionsWhere", () => {
   it("keeps every currency of the cash-flow accounts in the period, counted in figures", () => {
-    const from = new Date("2026-10-01T00:00:00.000Z");
-    const to = new Date("2026-10-31T23:59:59.999Z");
+    const from = Temporal.Instant.from("2026-10-01T00:00:00.000Z");
+    const to = Temporal.Instant.from("2026-10-31T23:59:59.999Z");
 
     expect(countedTransactionsWhere("user", from, to)).toEqual({
       AND: [countedInFiguresWhere],
       account: cashFlowAccountsOf("user"),
-      date: { gte: from, lte: to },
+      date: { gte: dateFromInstant(from), lte: dateFromInstant(to) },
     });
   });
 });
@@ -98,10 +101,10 @@ describe("statRowOf", () => {
 
 describe("cashFlowPeriodsOf", () => {
   const rows = [
-    { amount: -2000, date: new Date("2026-05-06T09:00:00.000Z") },
-    { amount: 50_000, date: new Date("2026-05-04T09:00:00.000Z") },
-    { amount: -3000, date: new Date("2026-05-04T18:00:00.000Z") },
-    { amount: -1000, date: new Date("2026-05-11T09:00:00.000Z") },
+    { amount: -2000, date: Temporal.PlainDate.from("2026-05-06") },
+    { amount: 50_000, date: Temporal.PlainDate.from("2026-05-04") },
+    { amount: -3000, date: Temporal.PlainDate.from("2026-05-04") },
+    { amount: -1000, date: Temporal.PlainDate.from("2026-05-11") },
   ];
 
   it("splits each day into incoming and outgoing, oldest first", () => {
@@ -122,7 +125,7 @@ describe("cashFlowPeriodsOf", () => {
   it("files a Sunday under the Monday before it", () => {
     expect(
       cashFlowPeriodsOf(
-        [{ amount: -500, date: new Date("2026-05-10T23:00:00.000Z") }],
+        [{ amount: -500, date: Temporal.PlainDate.from("2026-05-10") }],
         "week"
       )
     ).toEqual([{ incoming: 0, label: "2026-05-04", outgoing: 500 }]);
@@ -137,7 +140,7 @@ describe("sankeyOf", () => {
           amount: 300_000,
           category: null,
           counterpartyName: "Employer",
-          date: new Date("2026-01-10T00:00:00.000Z"),
+          date: Temporal.PlainDate.from("2026-01-10"),
           merchantKey: null,
           resolvedCategory: null,
         },
@@ -145,16 +148,16 @@ describe("sankeyOf", () => {
           amount: -10_000,
           category: "groceries",
           counterpartyName: "Shop",
-          date: new Date("2026-02-10T00:00:00.000Z"),
+          date: Temporal.PlainDate.from("2026-02-10"),
           merchantKey: null,
           resolvedCategory: null,
         },
       ],
       {
         aggregation: "average",
-        from: new Date("2026-01-01T00:00:00.000Z"),
+        from: Temporal.Instant.from("2026-01-01T00:00:00.000Z"),
         rule: { anchor: "DAY_OF_MONTH", startDay: 1 },
-        to: new Date("2026-03-31T23:59:59.999Z"),
+        to: Temporal.Instant.from("2026-03-31T23:59:59.999Z"),
       }
     );
 
@@ -186,7 +189,7 @@ describe("merchantTotals", () => {
                     amount: -2500,
                     counterpartyName: "Bakery",
                     currency: "EUR",
-                    date: MAY_FIFTH,
+                    date: dateFromInstant(MAY_FIFTH_AT),
                     description: "BAKERY",
                     resolvedCategory: "groceries",
                   },
@@ -194,7 +197,7 @@ describe("merchantTotals", () => {
                     amount: -4000,
                     counterpartyName: "Excluded Shop",
                     currency: "EUR",
-                    date: MAY_FIFTH,
+                    date: dateFromInstant(MAY_FIFTH_AT),
                     description: "EXCLUDED SHOP",
                     exclusion: "TRANSACTION",
                     resolvedCategory: "shopping",
@@ -203,7 +206,7 @@ describe("merchantTotals", () => {
                     amount: -9000,
                     counterpartyName: "Own Transfer",
                     currency: "EUR",
-                    date: MAY_FIFTH,
+                    date: dateFromInstant(MAY_FIFTH_AT),
                     description: "OWN TRANSFER",
                     isInternalTransfer: true,
                     resolvedCategory: "internal-transfer",
@@ -213,14 +216,14 @@ describe("merchantTotals", () => {
                     category: "internal-transfer",
                     counterpartyName: "Manual Transfer",
                     currency: "EUR",
-                    date: MAY_FIFTH,
+                    date: dateFromInstant(MAY_FIFTH_AT),
                     description: "MANUAL TRANSFER",
                   },
                   {
                     amount: -5000,
                     counterpartyName: "Livret Deposit",
                     currency: "EUR",
-                    date: MAY_FIFTH,
+                    date: dateFromInstant(MAY_FIFTH_AT),
                     description: "LIVRET DEPOSIT",
                     isInternalTransfer: true,
                     resolvedCategory: "savings",
@@ -239,7 +242,7 @@ describe("merchantTotals", () => {
                   amount: -6000,
                   counterpartyName: "Excluded Account Shop",
                   currency: "EUR",
-                  date: MAY_FIFTH,
+                  date: dateFromInstant(MAY_FIFTH_AT),
                   description: "EXCLUDED ACCOUNT SHOP",
                   exclusion: "ACCOUNT",
                   resolvedCategory: "shopping",
@@ -256,7 +259,7 @@ describe("merchantTotals", () => {
                   amount: 1500,
                   counterpartyName: "Bank Interest",
                   currency: "EUR",
-                  date: MAY_FIFTH,
+                  date: dateFromInstant(MAY_FIFTH_AT),
                   description: "BANK INTEREST",
                   resolvedCategory: "other-income",
                 },
@@ -275,9 +278,9 @@ describe("merchantTotals", () => {
     });
 
     const summary = await merchantTotals(userId, {
-      from: new Date("2026-05-01T00:00:00.000Z"),
+      from: Temporal.Instant.from("2026-05-01T00:00:00.000Z"),
       limit: 20,
-      to: new Date("2026-05-31T23:59:59.999Z"),
+      to: Temporal.Instant.from("2026-05-31T23:59:59.999Z"),
     });
 
     expect(summary.merchants).toEqual([

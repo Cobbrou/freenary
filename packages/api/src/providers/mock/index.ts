@@ -1,5 +1,6 @@
 import { env } from "@freenary/env/server";
 import { Data, Effect, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { InstitutionCatalogue } from "../institution-catalogue";
 import type {
@@ -49,7 +50,7 @@ const completeConnection = Effect.fn("mock.completeConnection")(
     if (Option.isSome(fixtureInstitution)) {
       const connection = yield* requireFixture(
         fixtureInstitution.value,
-        new Date()
+        Temporal.Now.plainDateISO("UTC")
       );
 
       return {
@@ -93,7 +94,9 @@ const withFixture = <A>(
     onNone: generated,
     onSome: (institutionId) =>
       Effect.runPromise(
-        requireFixture(institutionId, new Date()).pipe(Effect.map(replay))
+        requireFixture(institutionId, Temporal.Now.plainDateISO("UTC")).pipe(
+          Effect.map(replay)
+        )
       ),
   });
 
@@ -163,7 +166,10 @@ export const mockProvider: BankingProvider = {
       async () => {
         const { generateAccounts } = await import("./generate");
 
-        return generateAccounts(request.providerSessionId, new Date());
+        return generateAccounts(
+          request.providerSessionId,
+          Temporal.Now.instant()
+        );
       }
     ),
   fetchHoldings: (request) => {
@@ -177,7 +183,10 @@ export const mockProvider: BankingProvider = {
       async () => {
         const { generateHoldings } = await import("./generate");
 
-        return generateHoldings(request.providerAccountId, new Date());
+        return generateHoldings(
+          request.providerAccountId,
+          Temporal.Now.instant()
+        );
       }
     );
   },
@@ -197,7 +206,7 @@ export const mockProvider: BankingProvider = {
           request.providerAccountId,
           request.dateFrom,
           request.dateTo,
-          new Date()
+          Temporal.Now.instant()
         );
       }
     ).then((transactions) => ({ deletedTransactionIds: [], transactions }));

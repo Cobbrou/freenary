@@ -10,10 +10,10 @@ import type {
 import { BUDGET_SEARCH_DEFAULTS, nextBudgetSearch } from "./search";
 import type { BudgetSearchPatch, CompanionView, PrimaryView } from "./search";
 import { useBudgetPeriod } from "./use-budget-period";
-import type { BudgetPeriodPatch } from "./use-budget-period";
+import type { BudgetPeriodPatch, DataBounds } from "./use-budget-period";
 
 interface BudgetViewOptions {
-  dateBounds?: { first: Date | null; last: Date | null };
+  dateBounds?: DataBounds;
   rule: BudgetMonthRule;
 }
 

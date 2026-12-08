@@ -1,16 +1,18 @@
 import { BrandAvatar } from "@freenary/ui/components/brand-avatar";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
+import type { Temporal } from "temporal-polyfill";
 
 import type { DashboardSummary } from "@/entities/dashboard";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { recentDateLabel } from "@/shared/lib/calendar-day";
+import { localDayOfDate } from "@/shared/lib/date-boundary";
 import { DashboardThumbnail } from "@/widgets/dashboard";
 
 interface DashboardsStripProps {
   dashboards: DashboardSummary[] | undefined;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 const DASHBOARDS_SHOWN = 3;
@@ -18,7 +20,7 @@ const DASHBOARDS_SHOWN = 3;
 const SKELETON_CARDS = 3;
 
 const CARD_CLASS =
-  "bg-card hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 flex-col gap-3 rounded-xl border p-2 pb-3 transition-colors duration-100 outline-none focus-visible:ring-[3px]";
+  "bg-card hover:bg-accent focus-visible:ring-ring/50 flex min-w-0 flex-col gap-3 rounded-xl border p-2 pb-3 transition-colors duration-100 outline-none focus-visible:ring-3";
 
 export const DashboardsStrip = ({
   dashboards,
@@ -64,7 +66,7 @@ export const DashboardsStrip = ({
                 </span>
                 <span className="text-muted-foreground text-xs">
                   {recentDateLabel(
-                    new Date(dashboard.updatedAt),
+                    localDayOfDate(dashboard.updatedAt),
                     today,
                     getLocale()
                   )}

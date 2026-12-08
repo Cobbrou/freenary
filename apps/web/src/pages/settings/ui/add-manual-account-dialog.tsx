@@ -83,15 +83,21 @@ export const AddManualAccountDialog = () => {
       toast.error(m.manual_account_create_error());
     },
     onSettled: () => invalidateBudgetData(queryClient),
-    onSuccess: () => {
-      setOpen(false);
-      setName("");
-      setBalance("");
-      setType(DEFAULT_TYPE);
-      setChosenCurrency(null);
-      setIsSubmitted(false);
-    },
+    onSuccess: () => setOpen(false),
   });
+
+  const clearSavedDraft = () => {
+    if (!create.isSuccess) {
+      return;
+    }
+
+    setName("");
+    setBalance("");
+    setType(DEFAULT_TYPE);
+    setChosenCurrency(null);
+    setIsSubmitted(false);
+    create.reset();
+  };
 
   const locale = getLocale();
   const types = ACCOUNT_TYPES.toSorted((a, b) =>
@@ -101,6 +107,7 @@ export const AddManualAccountDialog = () => {
   return (
     <Dialog onOpenChange={setOpen} open={open}>
       <DialogTrigger
+        onClick={clearSavedDraft}
         render={
           <Button className="pointer-coarse:min-h-11" variant="secondary">
             {m.manual_account_add()}

@@ -1,5 +1,6 @@
 import prisma from "@freenary/db";
 import { Data, Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 const SETUP_ROW_ID = "singleton";
 const OPERATOR_ROLE = "OPERATOR";
@@ -60,7 +61,9 @@ export const claimForFirstSession = Effect.fn(
         });
 
         const taken = await tx.instanceSetup.updateMany({
-          data: { claimedAt: new Date() },
+          data: {
+            claimedAt: new Date(Temporal.Now.instant().epochMilliseconds),
+          },
           where: { claimedAt: null, id: SETUP_ROW_ID },
         });
 
@@ -84,7 +87,9 @@ export const markSetupComplete = Effect.fn("instanceConfig.markSetupComplete")(
       catch: unavailable("completed"),
       try: () =>
         prisma.instanceSetup.updateMany({
-          data: { completedAt: new Date() },
+          data: {
+            completedAt: new Date(Temporal.Now.instant().epochMilliseconds),
+          },
           where: { completedAt: null, id: SETUP_ROW_ID },
         }),
     });

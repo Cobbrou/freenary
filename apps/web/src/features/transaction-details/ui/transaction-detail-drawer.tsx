@@ -25,6 +25,7 @@ import type { Transaction } from "@/entities/budget";
 import { CategoryIcon } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { bankDayOf } from "@/shared/lib/calendar-day";
 import { formatCurrency } from "@/shared/lib/format-currency";
 
 import { useCategoryScope } from "../model/use-category-scope";
@@ -105,16 +106,12 @@ const TransactionDetails = ({ transaction }: { transaction: Transaction }) => {
   const title = transactionTitle(transaction);
   const showsBankText = title !== transaction.description;
   const isOverridden = transaction.category !== transaction.derivedCategory;
-  const displayDate = new Date(transaction.date).toLocaleDateString(
-    getLocale(),
-    {
-      day: "numeric",
-      month: "long",
-      timeZone: "UTC",
-      weekday: "short",
-      year: "numeric",
-    }
-  );
+  const displayDate = bankDayOf(transaction.date).toLocaleString(getLocale(), {
+    day: "numeric",
+    month: "long",
+    weekday: "short",
+    year: "numeric",
+  });
 
   return (
     <>

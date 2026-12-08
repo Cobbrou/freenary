@@ -1,5 +1,5 @@
 import { useMemo } from "react";
+import { Temporal } from "temporal-polyfill";
 
-const readNow = () => new Date();
-
-export const useNow = (): Date => useMemo(() => readNow(), []);
+export const useNow = (): Temporal.ZonedDateTime =>
+  useMemo(() => Temporal.Now.zonedDateTimeISO(), []);

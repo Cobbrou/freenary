@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import type { ResolutionResult } from "../categorisation/types";
 import {
   isLowConfidence,
@@ -47,8 +49,8 @@ describe("isLowConfidence", () => {
 });
 
 describe("lowConfidenceTransactionIds", () => {
-  const now = new Date("2025-06-30T12:00:00Z");
-  const recent = new Date("2025-06-20T00:00:00Z");
+  const now = Temporal.Instant.from("2025-06-30T12:00:00Z");
+  const recent = Temporal.Instant.from("2025-06-20T00:00:00Z");
 
   it("keeps the transactions whose resolution is low confidence, in order", () => {
     expect(
@@ -69,8 +71,8 @@ describe("lowConfidenceTransactionIds", () => {
     expect(
       lowConfidenceTransactionIds(
         [
-          { date: new Date("2025-05-01T12:00:00Z"), id: "edge" },
-          { date: new Date("2025-04-30T00:00:00Z"), id: "old" },
+          { date: Temporal.Instant.from("2025-05-01T12:00:00Z"), id: "edge" },
+          { date: Temporal.Instant.from("2025-04-30T00:00:00Z"), id: "old" },
           { date: recent, id: "new" },
         ],
         [resolution({}), resolution({}), resolution({})],

@@ -1,3 +1,5 @@
+import type { Temporal } from "temporal-polyfill";
+
 import { dayDelta } from "./calendar-day";
 
 const NEAREST_NAMED_DAY = 1;
@@ -13,8 +15,8 @@ const OTHER_YEAR_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export const recentDateLabel = (
-  date: Date,
-  today: Date,
+  date: Temporal.PlainDate,
+  today: Temporal.PlainDate,
   locale: string
 ): string => {
   const delta = dayDelta(today, date);
@@ -27,10 +29,8 @@ export const recentDateLabel = (
     return `${relative.charAt(0).toLocaleUpperCase(locale)}${relative.slice(1)}`;
   }
 
-  return date.toLocaleDateString(
+  return date.toLocaleString(
     locale,
-    date.getFullYear() === today.getFullYear()
-      ? SAME_YEAR_FORMAT
-      : OTHER_YEAR_FORMAT
+    date.year === today.year ? SAME_YEAR_FORMAT : OTHER_YEAR_FORMAT
   );
 };

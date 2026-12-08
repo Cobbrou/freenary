@@ -20,6 +20,7 @@ import { useRegisterFluidHoverItem } from "@freenary/ui/hooks/use-fluid-hover";
 import { useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
+import { formatInstant } from "@/shared/lib/date-boundary";
 
 import type { ApiKeySummary } from "../api/auth-queries";
 
@@ -49,18 +50,20 @@ export const SecurityApiKeyRow = ({
     apiKey.expiresAt === null
       ? m.settings_api_keys_never_expires()
       : m.settings_api_keys_expires({
-          date: formatter.format(apiKey.expiresAt),
+          date: formatInstant(formatter, apiKey.expiresAt),
         });
 
   const lastUsed =
     apiKey.lastRequest === null
       ? m.settings_api_keys_never_used()
       : m.settings_api_keys_last_used({
-          date: formatter.format(apiKey.lastRequest),
+          date: formatInstant(formatter, apiKey.lastRequest),
         });
 
   const details = [
-    m.settings_api_keys_created({ date: formatter.format(apiKey.createdAt) }),
+    m.settings_api_keys_created({
+      date: formatInstant(formatter, apiKey.createdAt),
+    }),
     expiry,
     lastUsed,
   ].join(" · ");
@@ -110,10 +113,9 @@ export const SecurityApiKeyRow = ({
                 {m.settings_cancel()}
               </DialogClose>
               <Button
-                className="text-destructive hover:text-destructive"
                 loading={isRevoking}
                 onClick={() => onRevoke(apiKey.id)}
-                variant="ghost"
+                variant="destructive"
               >
                 {m.settings_api_keys_revoke_confirm()}
               </Button>

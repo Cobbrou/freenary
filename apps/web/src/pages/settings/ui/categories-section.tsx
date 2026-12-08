@@ -74,7 +74,7 @@ const REMEASURE_AFTER_THE_PANEL_SETTLES_MS = 400;
 const LIST_SIZE: SizeVariant = "default";
 
 const CHILDREN_UNDER_THE_PARENT_ICON =
-  "border-border ml-[45px] gap-0.5 border-l pl-2";
+  "border-border ml-11.25 gap-0.5 border-l pl-2";
 
 const ACTIONS_OVER_THE_DISCLOSURE_ROW =
   "absolute inset-y-0 right-3 z-20 flex items-center gap-2";
@@ -121,6 +121,7 @@ const CustomCategoryParentRow = ({
 
   return (
     <div className={cn(ROW_ABOVE_HOVER_FILL, control)}>
+      {/* oxlint-disable-next-line systomic/required-parent */}
       <AccordionTrigger
         className={cn(control, DISCLOSURE_GUTTER_UNDER_THE_ACTIONS)}
       >
@@ -257,11 +258,14 @@ export const CategoriesSection = ({
             ))}
           </div>
         </div>
-      ) : null}
-      {!isPending && tree.length === 0 ? (
-        <p className="text-muted-foreground">{m.settings_categories_empty()}</p>
-      ) : null}
-      {!isPending && tree.length > 0 ? (
+      ) : (
+        tree.length === 0 && (
+          <p className="text-muted-foreground">
+            {m.settings_categories_empty()}
+          </p>
+        )
+      )}
+      {tree.length > 0 ? (
         <SizeProvider size={LIST_SIZE}>
           <div
             className={cn("relative flex flex-col", SETTINGS_BLEED)}

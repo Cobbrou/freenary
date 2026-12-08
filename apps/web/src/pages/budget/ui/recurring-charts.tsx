@@ -20,6 +20,7 @@ import { useMemo } from "react";
 
 import type { RecurringData } from "@/entities/recurring";
 import { m } from "@/paraglide/messages.js";
+import { localDayOfDate } from "@/shared/lib/date-boundary";
 import { PRESS_MOTION } from "@/shared/ui/list-controls";
 import { ValueTabs } from "@/shared/ui/value-tabs";
 
@@ -61,7 +62,7 @@ interface RecurringChartsProps {
   view: RecurringView;
 }
 
-const CHART_BODY = "h-[280px]";
+const CHART_BODY = "h-70";
 
 const MAX_CATEGORY_ROWS = 8;
 
@@ -218,7 +219,7 @@ export const RecurringCharts = ({
       recurring
         ? {
             currency: recurring.currency,
-            points: forecastSeries(recurring, new Date(recurring.asOf)),
+            points: forecastSeries(recurring, localDayOfDate(recurring.asOf)),
           }
         : undefined,
     [recurring]

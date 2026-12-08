@@ -10,6 +10,7 @@ import { useMemo } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { instantOf } from "@/shared/lib/date-boundary";
 
 import {
   AUTOMATIC_CURRENCY,
@@ -39,7 +40,7 @@ const RatesLine = ({ ratesAsOf }: { ratesAsOf: string | null }) => (
     {ratesAsOf === null
       ? m.settings_reporting_currency_no_rates()
       : m.settings_reporting_currency_rates({
-          date: new Date(ratesAsOf).toLocaleDateString(getLocale(), RATES_DATE),
+          date: instantOf(ratesAsOf).toLocaleString(getLocale(), RATES_DATE),
         })}
   </p>
 );
