@@ -116,6 +116,10 @@ export const useOnboardingWizard = () => {
     goTo(ONBOARDING_STEPS.bank);
   };
 
+  const handleBankContinue = () => {
+    goTo(ONBOARDING_STEPS.budget);
+  };
+
   const handleFinish = () => {
     void completeOnboarding();
   };
@@ -137,6 +141,7 @@ export const useOnboardingWizard = () => {
     budgetMonth,
     direction,
     handleBack,
+    handleBankContinue,
     handleBudgetMonthChange: setBudgetMonth,
     handleBudgetMonthContinue,
     handleCountriesChange,

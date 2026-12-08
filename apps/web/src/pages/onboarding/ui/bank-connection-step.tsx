@@ -16,9 +16,8 @@ interface BankConnectionStepProps {
   connectedCount: number;
   isBanksError: boolean;
   isBanksPending: boolean;
-  isCompleting: boolean;
   onBack: () => void;
-  onFinish: () => void;
+  onContinue: () => void;
   taxCountries: readonly string[];
 }
 
@@ -28,9 +27,8 @@ export const BankConnectionStep = ({
   connectedCount,
   isBanksError,
   isBanksPending,
-  isCompleting,
   onBack,
-  onFinish,
+  onContinue,
   taxCountries,
 }: BankConnectionStepProps) => {
   const ArrowLeftIcon = useIcon("arrow-left");
@@ -78,15 +76,10 @@ export const BankConnectionStep = ({
         >
           {m.onboarding_back()}
         </Button>
-        <Button
-          disabled={!hasConnectedBank}
-          loading={isCompleting}
-          onClick={onFinish}
-          type="button"
-        >
+        <Button disabled={!hasConnectedBank} onClick={onContinue} type="button">
           {hasConnectedBank
-            ? m.onboarding_finish_with_count({ count: connectedCount })
-            : m.onboarding_finish()}
+            ? m.onboarding_continue_with_count({ count: connectedCount })
+            : m.onboarding_continue()}
         </Button>
       </div>
     </div>

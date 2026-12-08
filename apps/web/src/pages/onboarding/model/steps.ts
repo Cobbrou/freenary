@@ -2,6 +2,7 @@ import type { OnboardingState } from "./onboarding-state";
 
 export const ONBOARDING_STEPS = {
   bank: 2,
+  budget: 3,
   budgetMonth: 1,
   country: 0,
 } as const;

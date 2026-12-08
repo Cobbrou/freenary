@@ -9,6 +9,7 @@ import { onboardingAvatarState } from "../model/avatar-state";
 import { ONBOARDING_STEPS } from "../model/steps";
 import { BankConnectionStep } from "./bank-connection-step";
 import { BudgetMonthStep } from "./budget-month-step";
+import { BudgetSetupStep } from "./budget-setup-step";
 import { CountrySelectionStep } from "./country-selection-step";
 import { OnboardingWizardSkeleton } from "./onboarding-wizard-skeleton";
 
@@ -23,6 +24,7 @@ interface OnboardingWizardProps {
   isCompleting: boolean;
   isPending: boolean;
   onBack: () => void;
+  onBankContinue: () => void;
   onBudgetMonthChange: (setting: BudgetMonthSetting) => void;
   onBudgetMonthContinue: () => void;
   onCountriesChange: (countries: string[]) => void;
@@ -37,6 +39,7 @@ const STEP_LABEL_FNS = [
   m.onboarding_step_country,
   m.onboarding_step_budget_month,
   m.onboarding_step_bank,
+  m.onboarding_step_budget,
 ] as const satisfies readonly (() => string)[];
 
 export const OnboardingWizard = ({
@@ -50,6 +53,7 @@ export const OnboardingWizard = ({
   isCompleting,
   isPending,
   onBack,
+  onBankContinue,
   onBudgetMonthChange,
   onBudgetMonthContinue,
   onCountriesChange,
@@ -81,6 +85,16 @@ export const OnboardingWizard = ({
       );
     }
 
+    if (step === ONBOARDING_STEPS.budget) {
+      return (
+        <BudgetSetupStep
+          isCompleting={isCompleting}
+          onBack={onBack}
+          onFinish={onFinish}
+        />
+      );
+    }
+
     return (
       <BankConnectionStep
         bankLinking={bankLinking}
@@ -88,9 +102,8 @@ export const OnboardingWizard = ({
         connectedCount={connectedCount}
         isBanksError={isBanksError}
         isBanksPending={isBanksPending}
-        isCompleting={isCompleting}
         onBack={onBack}
-        onFinish={onFinish}
+        onContinue={onBankContinue}
         taxCountries={taxCountries}
       />
     );

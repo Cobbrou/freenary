@@ -57,7 +57,9 @@ While `completedAt` is empty, the instance reports `needs-setup` and the web app
 
 ## Onboarding
 
-After setup, each member goes through their own onboarding at `/onboarding` before they reach the app: **Tax residency** (the countries whose banks they can link), **Budget month** (the day their budget month starts on, see [How budget months work](budget-months.md)) and **Bank connection**. **Finish** refuses to complete without a connected bank: **Connect a bank before you finish.**
+After setup, each member goes through their own onboarding at `/onboarding` before they reach the app: **Tax residency** (the countries whose banks they can link), **Budget month** (the day their budget month starts on, see [How budget months work](budget-months.md)), **Bank connection** and **Budget**. **Continue** on the bank step stays greyed until a bank is connected. The **Budget** step is optional and uses the same line editor as **Settings** › **Budget** (optional name, monthly amount, category). **Save and finish** stays greyed until every line is valid and there is at least one; it saves the lines, then finishes onboarding. **Skip for now** finishes without a budget. Both open the home page, and both refuse to finish without a connected bank: **Connect a bank before you finish.**
+
+Pages with nothing to show yet link to the setting that fills them: **Accounts** on the home page links to **Settings** › **Bank accounts**, and **Budgets** and the budget against actual chart link to **Settings** › **Budget**.
 
 Until a member finishes onboarding, every page of the app sends them back to `/onboarding` (`apps/web/src/app/routes/_auth/route.tsx`). That includes **Settings**, and the update notice, which the app shows in the layout of those pages (`apps/web/src/app/shell/auth-layout.tsx`). The operator is no exception: after **Finish setup**, the operator connects a bank before reaching **Settings** to set up email, the assistant or categorisation.
 
