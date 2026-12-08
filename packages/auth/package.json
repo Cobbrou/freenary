@@ -23,6 +23,7 @@
     "better-auth": "catalog:",
     "dotenv": "catalog:",
     "effect": "catalog:",
+    "temporal-polyfill": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

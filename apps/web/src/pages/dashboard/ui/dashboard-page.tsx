@@ -25,7 +25,8 @@ import { useStartChat } from "@/features/assistant-chat";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
-import { startOfDay, useNow } from "@/shared/lib/calendar-day";
+import { useNow } from "@/shared/lib/calendar-day";
+import { instantOf } from "@/shared/lib/date-boundary";
 import { AiUpdateScope } from "@/shared/ui/ai-update-scope";
 import type { AiUpdateScopeHandle } from "@/shared/ui/ai-update-scope";
 import { MissingItem } from "@/shared/ui/missing-item";
@@ -63,16 +64,44 @@ const DashboardSkeleton = () => (
   </div>
 );
 
+const ChangeDashboardSlot = ({
+  conversationId,
+  dashboardId,
+}: {
+  conversationId: string | null;
+  dashboardId: string;
+}) => {
+  const status = useQuery(orpc.assistant.getStatus.queryOptions());
+
+  if (status.isPending) {
+    return (
+      <Skeleton className="sticky bottom-4 mx-auto h-11.5 w-full max-w-xl rounded-xl" />
+    );
+  }
+
+  if (status.isError) {
+    return null;
+  }
+
+  return (
+    <ChangeDashboardBar
+      conversationId={conversationId}
+      dashboardId={dashboardId}
+      key={dashboardId}
+      serverModel={status.data.serverModel}
+    />
+  );
+};
+
 export const DashboardPage = () => {
   const { dashboardId } = route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const now = useNow();
-  const today = useMemo(() => startOfDay(now), [now]);
+  const today = useMemo(() => now.toPlainDate(), [now]);
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const dashboard = useQuery(dashboardQueryOptions(dashboardId));
-  const status = useQuery(orpc.assistant.getStatus.queryOptions());
   const overview = useQuery(orpc.portfolio.getOverview.queryOptions());
   const { isSyncing, sync } = useSyncAccounts();
   const { startChat } = useStartChat();
@@ -182,7 +211,7 @@ export const DashboardPage = () => {
           {balancesAt ? (
             <span>
               {m.dashboard_updated({
-                time: new Date(balancesAt).toLocaleTimeString(
+                time: instantOf(balancesAt).toLocaleString(
                   getLocale(),
                   TIME_FORMAT
                 ),
@@ -201,14 +230,10 @@ export const DashboardPage = () => {
         <DashboardGrid onAsk={startChat} today={today} widgets={widgets} />
       </AiUpdateScope>
       <div className="flex-1" />
-      {status.data ? (
-        <ChangeDashboardBar
-          conversationId={conversation?.id ?? null}
-          dashboardId={dashboardId}
-          key={dashboardId}
-          serverModel={status.data.serverModel}
-        />
-      ) : null}
+      <ChangeDashboardSlot
+        conversationId={conversation?.id ?? null}
+        dashboardId={dashboardId}
+      />
       <RenameDashboardDialog
         onOpenChange={setRenaming}
         onRename={(next) => rename.mutate({ dashboardId, title: next })}

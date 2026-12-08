@@ -11,6 +11,7 @@ import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
+import { localDateOf } from "@/shared/lib/date-boundary";
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -26,6 +27,7 @@ interface RecurringForecastChartProps {
 interface ForecastRow extends Record<string, unknown> {
   balanceMinor: number;
   balanceText: string;
+  // oxlint-disable-next-line systomic/prefer-temporal
   date: Date;
   dueLabels: string;
   dueText: string;
@@ -98,7 +100,7 @@ export const RecurringForecastChart = ({
   const rows: ForecastRow[] = points.map((point, index) => ({
     balanceMinor: point.balanceMinor,
     balanceText: formatCurrency(point.balanceMinor, currency),
-    date: point.date,
+    date: localDateOf(point.date),
     dueLabels: point.labels.join(" · "),
     dueText:
       point.dueMinor > 0
@@ -106,8 +108,7 @@ export const RecurringForecastChart = ({
             amount: formatCurrency(point.dueMinor, currency),
           })
         : "",
-    label:
-      index === 0 ? today : point.date.toLocaleDateString(locale, DAY_TICK),
+    label: index === 0 ? today : point.date.toLocaleString(locale, DAY_TICK),
   }));
 
   const labels = rows.map((row) => row.label);

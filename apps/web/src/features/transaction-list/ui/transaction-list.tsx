@@ -5,6 +5,7 @@ import { useId } from "react";
 
 import type { Transaction } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
+import type { ApiDayRange } from "@/shared/lib/date-boundary";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { ListSortToggle, useHoverIntent } from "@/shared/ui/list-controls";
 import { UnconvertedNote } from "@/shared/ui/unconverted-note";
@@ -66,7 +67,7 @@ export const TransactionList = ({
   isStale,
   onTransactionClick,
   grouping,
-}: {
+}: ApiDayRange & {
   accountId?: string;
   accounts: readonly AccountChoice[];
   emptyDescriptions?: Record<TransactionDirection, () => string>;
@@ -78,8 +79,6 @@ export const TransactionList = ({
   direction: TransactionDirection;
   onDirectionChange: (dir: TransactionDirection) => void;
   onDirectionIntent: (dir: TransactionDirection) => void;
-  from: Date;
-  to: Date;
   search: string;
   onSearchChange: (search: string) => void;
   filters: TransactionFilter[];

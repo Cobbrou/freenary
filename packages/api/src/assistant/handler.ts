@@ -6,6 +6,7 @@ import { convertToModelMessages, stepCountIs, streamText } from "ai";
 import { Data, Effect, Match } from "effect";
 import type { RequestLogger } from "evlog";
 import { createAILogger } from "evlog/ai";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { isJsonRequest } from "../lib/json-request";
@@ -296,7 +297,7 @@ export const handleAssistantChat = async ({
       assistantSystemPrompt(
         accounts,
         body.locale ?? "en",
-        body.today ?? new Date().toISOString().slice(0, 10),
+        body.today ?? Temporal.Now.plainDateISO("UTC").toString(),
         dashboards
       )
     ),

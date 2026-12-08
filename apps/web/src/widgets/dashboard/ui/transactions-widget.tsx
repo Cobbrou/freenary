@@ -2,6 +2,7 @@ import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import {
   TransactionDetailDrawer,
@@ -24,7 +25,7 @@ interface TransactionsWidgetProps {
   months: number;
   search?: string;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 const SKELETON_ROWS = 4;

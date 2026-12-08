@@ -94,8 +94,7 @@ export const SecurityTwoFactorDisableDialog = ({
                 <Button
                   loading={isSubmitting}
                   type="submit"
-                  variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  variant="destructive"
                 >
                   {m.settings_2fa_disable_confirm()}
                 </Button>

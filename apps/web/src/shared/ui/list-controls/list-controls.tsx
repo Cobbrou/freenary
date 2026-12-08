@@ -122,7 +122,7 @@ export const ListFilterChip = ({
   return (
     <button
       aria-label={m.budget_filter_remove({ label })}
-      className="group contents"
+      className="group contents cursor-pointer select-none"
       onClick={onRemove}
       type="button"
     >

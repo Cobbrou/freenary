@@ -1,11 +1,17 @@
 import prisma from "@freenary/db";
 import { Array as Arr } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { Converter } from "../fx/converter";
 import { cashFlowAccountsOf } from "../lib/account-types";
 import { countedWholeWhere } from "../lib/counted-transactions";
 import type { SpendingCategory } from "../lib/taxonomy";
 import { resolveCategorySlug } from "../lib/taxonomy";
+import {
+  dateFromInstant,
+  instantFromDate,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import type { Iso4217Currency, OutgoingNegativeMinorUnits } from "./types";
 
 export type RecurrenceKind = "behavioral" | "fixed";
@@ -29,8 +35,8 @@ export interface RecurringExpense {
   currency: Iso4217Currency;
   reportingAmountMinor: number | null;
   occurrences: number;
-  lastSeen: Date;
-  nextExpected: Date;
+  lastSeen: Temporal.Instant;
+  nextExpected: Temporal.Instant;
   amountSpread: number;
   intervalSpread: number;
   kind: RecurrenceKind;
@@ -61,7 +67,7 @@ export interface RecurrenceTransaction {
   category: string | null;
   counterpartyName: string | null;
   currency: Iso4217Currency;
-  date: Date;
+  date: Temporal.Instant;
   merchantKey: string | null;
   originalAmount?: number | null;
   originalCurrency?: string | null;
@@ -69,8 +75,8 @@ export interface RecurrenceTransaction {
 }
 
 export interface RecurrenceWindow {
-  from: Date;
-  to: Date;
+  from: Temporal.Instant;
+  to: Temporal.Instant;
 }
 
 export interface RecurringMonthTotals {
@@ -205,6 +211,13 @@ export const classifyRecurrence = ({
   return { confidence: confirmed ? "confirmed" : "likely", kind: "fixed" };
 };
 
+const isInWindow = (
+  tx: RecurrenceTransaction,
+  window: RecurrenceWindow
+): boolean =>
+  Temporal.Instant.compare(tx.date, window.from) >= 0 &&
+  Temporal.Instant.compare(tx.date, window.to) <= 0;
+
 const inWindowByMerchant = (
   transactions: RecurrenceTransaction[],
   window: RecurrenceWindow
@@ -212,11 +225,7 @@ const inWindowByMerchant = (
   const groups = new Map<string, RecurrenceTransaction[]>();
 
   for (const tx of transactions) {
-    if (
-      tx.merchantKey === null ||
-      tx.date < window.from ||
-      tx.date > window.to
-    ) {
+    if (tx.merchantKey === null || !isInWindow(tx, window)) {
       continue;
     }
 
@@ -241,7 +250,9 @@ const daysBetweenConsecutive = (
 
   for (const current of txs) {
     if (previous) {
-      const gapMs = current.date.getTime() - previous.date.getTime();
+      const gapMs =
+        current.date.epochMilliseconds - previous.date.epochMilliseconds;
+
       intervals.push(Math.round(gapMs / MS_PER_DAY));
     }
 
@@ -282,7 +293,7 @@ const recurringFrom = (
   merchantKey: string,
   merchantTxs: Arr.NonEmptyArray<RecurrenceTransaction>
 ): RecurringExpense | null => {
-  merchantTxs.sort((a, b) => a.date.getTime() - b.date.getTime());
+  merchantTxs.sort((a, b) => Temporal.Instant.compare(a.date, b.date));
 
   const txs = inLastCurrency(merchantTxs);
 
@@ -334,7 +345,9 @@ const recurringFrom = (
     lastSeen: lastTx.date,
     merchantKey,
     merchantName: lastTx.counterpartyName,
-    nextExpected: new Date(lastTx.date.getTime() + medianInterval * MS_PER_DAY),
+    nextExpected: lastTx.date.add({
+      milliseconds: medianInterval * MS_PER_DAY,
+    }),
     occurrences: txs.length,
     reportingAmountMinor: null,
     typicalAmountMinor: Math.round(median(amounts)),
@@ -367,18 +380,25 @@ export const recurringInWindow = (
   return detected;
 };
 
-export const cadenceWindow = (from: Date, to: Date): RecurrenceWindow => ({
-  from: new Date(from.getTime() - OBSERVATION_WINDOW_MS),
-  to: new Date(to.getTime() + OBSERVATION_WINDOW_MS),
+export const cadenceWindow = (
+  from: Temporal.Instant,
+  to: Temporal.Instant
+): RecurrenceWindow => ({
+  from: from.subtract({ milliseconds: OBSERVATION_WINDOW_MS }),
+  to: to.add({ milliseconds: OBSERVATION_WINDOW_MS }),
 });
 
-export const trailingYear = (to: Date = new Date()): RecurrenceWindow => ({
-  from: new Date(to.getTime() - OBSERVATION_WINDOW_MS),
+export const trailingYear = (
+  to: Temporal.Instant = Temporal.Now.instant()
+): RecurrenceWindow => ({
+  from: to.subtract({ milliseconds: OBSERVATION_WINDOW_MS }),
   to,
 });
 
-export const trailingCadence = (to: Date = new Date()): RecurrenceWindow => ({
-  from: new Date(to.getTime() - CADENCE_LOOKBACK_MS),
+export const trailingCadence = (
+  to: Temporal.Instant = Temporal.Now.instant()
+): RecurrenceWindow => ({
+  from: to.subtract({ milliseconds: CADENCE_LOOKBACK_MS }),
   to,
 });
 
@@ -388,9 +408,9 @@ const longestGapDays = (frequency: RecurrenceFrequency): number =>
 
 export const stillRecurring = (
   expense: RecurringExpense,
-  asOf: Date
+  asOf: Temporal.Instant
 ): boolean =>
-  asOf.getTime() - expense.lastSeen.getTime() <=
+  asOf.epochMilliseconds - expense.lastSeen.epochMilliseconds <=
   longestGapDays(expense.frequency) * MS_PER_DAY;
 
 export const recurringMonthsInWindow = (
@@ -403,7 +423,7 @@ export const recurringMonthsInWindow = (
   const months = new Map<string, RecurringMonthTotals>();
 
   for (const tx of transactions) {
-    if (tx.date < window.from || tx.date > window.to) {
+    if (!isInWindow(tx, window)) {
       continue;
     }
 
@@ -413,7 +433,12 @@ export const recurringMonthsInWindow = (
       continue;
     }
 
-    const month = `${tx.date.getFullYear()}-${String(tx.date.getMonth() + 1).padStart(2, "0")}`;
+    const month = tx.date
+      .toZonedDateTimeISO(Temporal.Now.timeZoneId())
+      .toPlainDate()
+      .toPlainYearMonth()
+      .toString();
+
     let totals = months.get(month);
 
     if (!totals) {
@@ -458,7 +483,7 @@ const outgoingInWindow = async (
     return [];
   }
 
-  return prisma.transaction.findMany({
+  const rows = await prisma.transaction.findMany({
     orderBy: { date: "asc" },
     select: {
       amount: true,
@@ -475,16 +500,21 @@ const outgoingInWindow = async (
       AND: [countedWholeWhere],
       accountId: { in: accounts.map((a) => a.id) },
       amount: { lt: 0 },
-      date: { gte: window.from, lte: window.to },
+      date: {
+        gte: dateFromInstant(window.from),
+        lte: dateFromInstant(window.to),
+      },
     },
   });
+
+  return rows.map((row) => ({ ...row, date: instantFromDate(row.date) }));
 };
 
 export const detectRecurring = async (
   userId: string,
   window: RecurrenceWindow,
   converter: Converter,
-  asOf: Date = new Date()
+  asOf: Temporal.Instant = Temporal.Now.instant()
 ): Promise<RecurringDetection> => {
   const transactions = await outgoingInWindow(userId, window);
   const expenses = recurringInWindow(transactions, window).map((expense) => ({
@@ -492,7 +522,7 @@ export const detectRecurring = async (
     reportingAmountMinor: converter.convert(
       expense.typicalAmountMinor,
       expense.currency,
-      asOf
+      plainDateOfInstant(asOf)
     ),
   }));
 
@@ -502,7 +532,10 @@ export const detectRecurring = async (
     window,
     expenses,
     (tx) => {
-      const amount = converter.amountOf(tx);
+      const amount = converter.amountOf({
+        ...tx,
+        date: plainDateOfInstant(tx.date),
+      });
 
       if (amount === null) {
         unconvertedCount += 1;

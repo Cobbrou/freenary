@@ -155,7 +155,7 @@ const PlannedRow = ({
         <span className="truncate">{categoryLabel(entry.category)}</span>
         <span
           className={cn(
-            "shrink-0 text-[10px]",
+            "shrink-0 text-[length:var(--fs-micro-compact,10px)]",
             isOverPlan ? "text-destructive" : "text-muted-foreground"
           )}
         >
@@ -170,7 +170,7 @@ const PlannedRow = ({
             })}
           {!hasPlanForCategory && m.budget_planned_unplanned()}
         </span>
-        <span className="ms-auto shrink-0 font-mono text-[11px] tabular-nums">
+        <span className="ms-auto shrink-0 font-mono text-[length:var(--fs-micro,11px)] tabular-nums">
           <span className={isOverPlan ? "text-destructive" : "text-foreground"}>
             {formatCurrency(entry.actual, currency)}
           </span>
@@ -223,7 +223,7 @@ export const BudgetVsActualChart = ({
 
   return (
     <div className="flex h-full flex-col gap-2">
-      <div className="text-muted-foreground flex justify-end gap-1 font-mono text-[10px]">
+      <div className="text-muted-foreground flex justify-end gap-1 font-mono text-[length:var(--fs-micro-compact,10px)]">
         <span>{m.budget_planned_column_actual()}</span>
         <span aria-hidden="true">/</span>
         <span>{m.budget_planned_column_planned()}</span>

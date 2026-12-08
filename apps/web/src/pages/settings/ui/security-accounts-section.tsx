@@ -26,6 +26,7 @@ import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { formatInstant } from "@/shared/lib/date-boundary";
 
 import { CREDENTIAL_PROVIDER_ID } from "../api/auth-queries";
 import type { LinkedAccount } from "../api/auth-queries";
@@ -158,10 +159,9 @@ const DisconnectProviderDialog = ({
           {m.settings_cancel()}
         </DialogClose>
         <Button
-          className="text-destructive hover:text-destructive"
           loading={isDisconnecting}
           onClick={onConfirm}
-          variant="ghost"
+          variant="destructive"
         >
           {m.settings_accounts_disconnect_confirm()}
         </Button>
@@ -240,7 +240,7 @@ export const SecurityAccountsSection = ({
                   <ItemTitle>{m.settings_accounts_password()}</ItemTitle>
                   <ItemDescription>
                     {m.settings_accounts_added({
-                      date: formatter.format(passwordAccount.createdAt),
+                      date: formatInstant(formatter, passwordAccount.createdAt),
                     })}
                   </ItemDescription>
                 </ItemContent>

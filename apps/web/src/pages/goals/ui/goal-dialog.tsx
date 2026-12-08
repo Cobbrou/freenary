@@ -298,7 +298,7 @@ export const GoalDialog = ({
       className="max-h-[calc(100dvh-4rem)] overflow-y-auto"
       size="lg"
     >
-      {open ? <GoalForm key={props.edited?.id ?? "new"} {...props} /> : null}
+      <GoalForm key={props.edited?.id ?? "new"} {...props} />
     </DialogContent>
   </Dialog>
 );

@@ -50,7 +50,8 @@ export const CATEGORY_CHIP_BOX = {
 
 export const ROW_ABOVE_HOVER_FILL = "relative z-10";
 
-export const CATEGORY_COUNT_TEXT = "text-muted-foreground text-[11px]";
+export const CATEGORY_COUNT_TEXT =
+  "text-muted-foreground text-[length:var(--fs-micro,11px)]";
 
 const BUILT_IN_ROW_NOT_INTERACTIVE = "text-muted-foreground";
 const BUILT_IN_SWATCH_NOT_INTERACTIVE = "opacity-60";

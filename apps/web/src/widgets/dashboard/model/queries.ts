@@ -2,26 +2,19 @@ import { CALENDAR_BUDGET_MONTH } from "@freenary/api/lib/budget-month";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { useQuery } from "@tanstack/react-query";
+import type { Temporal } from "temporal-polyfill";
 
 import { TRANSACTIONS_QUERY_KEY, useBudgetMonthRule } from "@/entities/budget";
 import { client, orpc } from "@/shared/api";
+import { endOfLocalDay, utcDayRangeOf } from "@/shared/lib/calendar-day";
+import { dateOf } from "@/shared/lib/date-boundary";
 
 import { dashboardMonths, lastMonths } from "./finance";
 import { widgetQuery } from "./widget-query";
 import type { WidgetQuery } from "./widget-query";
 
-const END_OF_DAY = { hours: 23, milliseconds: 999, minutes: 59, seconds: 59 };
-
-export const endOfDay = (today: Date): Date =>
-  new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-    END_OF_DAY.hours,
-    END_OF_DAY.minutes,
-    END_OF_DAY.seconds,
-    END_OF_DAY.milliseconds
-  );
+export const endOfDay = (today: Temporal.PlainDate) =>
+  dateOf(endOfLocalDay(today));
 
 export const useBudgetMonth = () => {
   const rule = useBudgetMonthRule();
@@ -44,7 +37,7 @@ export const useOverview = () =>
 export const useRecurring = () =>
   widgetQuery(useQuery(orpc.budget.getRecurring.queryOptions()));
 
-export const useMonthCashFlows = (today: Date) => {
+export const useMonthCashFlows = (today: Temporal.PlainDate) => {
   const { isKnown, rule } = useBudgetMonth();
   const { current, previous } = dashboardMonths(today, rule);
 
@@ -53,7 +46,7 @@ export const useMonthCashFlows = (today: Date) => {
       useQuery(
         orpc.budget.getCashFlow.queryOptions({
           enabled: isKnown,
-          input: current,
+          input: utcDayRangeOf(current),
         })
       )
     ),
@@ -61,7 +54,7 @@ export const useMonthCashFlows = (today: Date) => {
       useQuery(
         orpc.budget.getCashFlow.queryOptions({
           enabled: isKnown,
-          input: previous,
+          input: utcDayRangeOf(previous),
         })
       )
     ),
@@ -69,20 +62,26 @@ export const useMonthCashFlows = (today: Date) => {
   };
 };
 
-export const useMonthlyCashFlow = (today: Date, months: number) => {
+export const useMonthlyCashFlow = (
+  today: Temporal.PlainDate,
+  months: number
+) => {
   const { isKnown, rule } = useBudgetMonth();
 
   return widgetQuery(
     useQuery(
       orpc.budget.getCashFlow.queryOptions({
         enabled: isKnown,
-        input: { ...lastMonths(today, months, rule), grain: "month" },
+        input: {
+          ...utcDayRangeOf(lastMonths(today, months, rule)),
+          grain: "month",
+        },
       })
     )
   );
 };
 
-export const useMonthBreakdown = (today: Date) => {
+export const useMonthBreakdown = (today: Temporal.PlainDate) => {
   const { isKnown, rule } = useBudgetMonth();
 
   return widgetQuery(
@@ -90,7 +89,7 @@ export const useMonthBreakdown = (today: Date) => {
       orpc.budget.getSpendingBreakdown.queryOptions({
         enabled: isKnown,
         input: {
-          ...dashboardMonths(today, rule).current,
+          ...utcDayRangeOf(dashboardMonths(today, rule).current),
           aggregation: "total",
         },
       })
@@ -98,7 +97,7 @@ export const useMonthBreakdown = (today: Date) => {
   );
 };
 
-export const useMonthBudget = (today: Date) => {
+export const useMonthBudget = (today: Temporal.PlainDate) => {
   const { isKnown, rule } = useBudgetMonth();
 
   return {
@@ -107,7 +106,7 @@ export const useMonthBudget = (today: Date) => {
         orpc.budget.getBudgetVsActual.queryOptions({
           enabled: isKnown,
           input: {
-            ...dashboardMonths(today, rule).current,
+            ...utcDayRangeOf(dashboardMonths(today, rule).current),
             aggregation: "total",
           },
         })
@@ -117,7 +116,7 @@ export const useMonthBudget = (today: Date) => {
   };
 };
 
-export const useSpendingByWeek = (today: Date, weeks: number) =>
+export const useSpendingByWeek = (today: Temporal.PlainDate, weeks: number) =>
   widgetQuery(
     useQuery(
       orpc.budget.getSpendingByWeek.queryOptions({
@@ -126,7 +125,7 @@ export const useSpendingByWeek = (today: Date, weeks: number) =>
     )
   );
 
-export const useBalanceHistory = (today: Date, months: number) =>
+export const useBalanceHistory = (today: Temporal.PlainDate, months: number) =>
   widgetQuery(
     useQuery(
       orpc.portfolio.getBalanceHistory.queryOptions({
@@ -150,7 +149,7 @@ export const transactionFiltersOf = (
     : undefined;
 
 export const useWidgetTransactions = (
-  today: Date,
+  today: Temporal.PlainDate,
   { categories, count, months, search }: TransactionsWidgetFilter
 ) => {
   const { isKnown, rule } = useBudgetMonth();
@@ -161,7 +160,7 @@ export const useWidgetTransactions = (
       queryFn: () =>
         client.budget.getTransactions({
           filters: transactionFiltersOf(categories),
-          from: lastMonths(today, months, rule).from,
+          from: utcDayRangeOf(lastMonths(today, months, rule)).from,
           limit: count,
           search,
           sort: "date",
@@ -176,7 +175,7 @@ export const useWidgetTransactions = (
           months,
           rule,
           search,
-          today: today.toISOString(),
+          today: today.toString(),
         },
       ],
     })

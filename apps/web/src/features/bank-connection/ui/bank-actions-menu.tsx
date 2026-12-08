@@ -110,16 +110,14 @@ export const BankActionsMenu = ({
           />
         </DropdownContent>
       </DropdownMenu>
-      {isActive ? (
-        <EditAccessDialog
-          finalFocus={triggerRef}
-          institutionName={institutionName}
-          isRedirecting={isRedirecting}
-          onConfirm={onReconnect}
-          onOpenChange={closeDialogOnDismiss}
-          open={openDialog === "edit-access"}
-        />
-      ) : null}
+      <EditAccessDialog
+        finalFocus={triggerRef}
+        institutionName={institutionName}
+        isRedirecting={isRedirecting}
+        onConfirm={onReconnect}
+        onOpenChange={closeDialogOnDismiss}
+        open={isActive && openDialog === "edit-access"}
+      />
       <DisconnectBankDialog
         accountCount={connection.accounts.length}
         finalFocus={triggerRef}

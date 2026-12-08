@@ -57,7 +57,7 @@ const NavRow = ({ item, pathname }: { item: NavEntry; pathname: string }) => (
 
 const SearchTrigger = () => (
   <button
-    className="border-input bg-background text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex h-8 w-full items-center gap-2 rounded-md border ps-2.5 pe-1.5 text-sm outline-none focus-visible:ring-3"
+    className="border-input bg-background text-muted-foreground hover:bg-accent focus-visible:ring-ring/50 flex h-8 w-full cursor-pointer items-center gap-2 rounded-md border ps-2.5 pe-1.5 text-sm outline-none select-none focus-visible:ring-3"
     onClick={() => setCommandMenuOpen(true)}
     type="button"
   >

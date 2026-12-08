@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, expect, it, setSystemTime } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { m } from "@/paraglide/messages.js";
 
 import {
@@ -31,7 +33,9 @@ it("groups a bank date of the 1st under the 1st west of UTC", () => {
 
 it("labels today's bank date as today just after midnight in Paris", () => {
   process.env.TZ = "Europe/Paris";
-  setSystemTime(new Date("2026-10-25T23:30:00.000Z"));
+  setSystemTime(
+    Temporal.Instant.from("2026-10-25T23:30:00.000Z").epochMilliseconds
+  );
 
   const key = groupKey("2026-10-26T00:00:00.000Z", "day");
 

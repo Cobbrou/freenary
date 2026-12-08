@@ -1,9 +1,14 @@
 import type { BudgetMonthRule } from "@freenary/api/lib/budget-month";
-import {
-  budgetMonthOfBankDate,
-  budgetMonthOfDay,
-} from "@freenary/api/lib/budget-month";
+import { budgetMonthOfDay } from "@freenary/api/lib/budget-month";
 import { useCallback, useMemo } from "react";
+import { Temporal } from "temporal-polyfill";
+
+import {
+  bankDayOf,
+  todayLocal,
+  utcDayRangeOf,
+} from "@/shared/lib/calendar-day";
+import type { DateLike } from "@/shared/lib/date-boundary";
 
 import type { PeriodInput } from "../api/budget-queries";
 import { computeDateRange, isMultiMonth } from "./period";
@@ -19,25 +24,19 @@ export interface BudgetPeriodPatch {
 
 const CALENDAR_YEAR_END_MONTH = 11;
 
-const budgetMonthStartOf = (date: Date, rule: BudgetMonthRule) => {
-  const { month, year } = budgetMonthOfBankDate(date, rule);
+export interface DataBounds {
+  first: DateLike | null;
+  last: DateLike | null;
+}
 
-  return new Date(year, month, 1);
+const yearMonthOfDay = (day: Temporal.PlainDate, rule: BudgetMonthRule) => {
+  const { month, year } = budgetMonthOfDay(day, rule);
+
+  return Temporal.PlainYearMonth.from({ month: month + 1, year });
 };
 
-const currentBudgetMonthStart = (rule: BudgetMonthRule) => {
-  const today = new Date();
-  const { month, year } = budgetMonthOfDay(
-    {
-      date: today.getDate(),
-      month: today.getMonth(),
-      year: today.getFullYear(),
-    },
-    rule
-  );
-
-  return new Date(year, month, 1);
-};
+const budgetMonthStartOf = (date: DateLike, rule: BudgetMonthRule) =>
+  yearMonthOfDay(bankDayOf(date), rule);
 
 export const useBudgetPeriod = ({
   aggregation = BUDGET_SEARCH_DEFAULTS.agg,
@@ -49,7 +48,7 @@ export const useBudgetPeriod = ({
   year,
 }: {
   aggregation?: AggregationMode;
-  dateBounds?: { first: Date | null; last: Date | null };
+  dateBounds?: DataBounds;
   month?: number;
   onChange: (patch: BudgetPeriodPatch) => void;
   range?: TimeRange;
@@ -63,11 +62,11 @@ export const useBudgetPeriod = ({
   );
 
   const anchor = useMemo(() => {
-    const fallback = lastMonth ?? currentBudgetMonthStart(rule);
+    const fallback = lastMonth ?? yearMonthOfDay(todayLocal(), rule);
 
     return {
-      month: month ?? fallback.getMonth(),
-      year: year ?? fallback.getFullYear(),
+      month: month ?? fallback.month - 1,
+      year: year ?? fallback.year,
     };
   }, [lastMonth, month, rule, year]);
 
@@ -83,8 +82,8 @@ export const useBudgetPeriod = ({
         patch.month = CALENDAR_YEAR_END_MONTH;
         patch.year = anchor.year;
       } else if (lastMonth) {
-        const lastMonthIndex = lastMonth.getMonth();
-        const lastYear = lastMonth.getFullYear();
+        const lastMonthIndex = lastMonth.month - 1;
+        const lastYear = lastMonth.year;
         const isAnchorBeyondData =
           anchor.year > lastYear ||
           (anchor.year === lastYear && anchor.month > lastMonthIndex);
@@ -108,11 +107,13 @@ export const useBudgetPeriod = ({
   const periodForPatch = useCallback(
     (patch: BudgetPeriodPatch): PeriodInput => ({
       aggregation: patch.aggregation ?? aggregation,
-      ...computeDateRange(
-        patch.year ?? anchor.year,
-        patch.month ?? anchor.month,
-        patch.range ?? range,
-        rule
+      ...utcDayRangeOf(
+        computeDateRange(
+          patch.year ?? anchor.year,
+          patch.month ?? anchor.month,
+          patch.range ?? range,
+          rule
+        )
       ),
     }),
     [aggregation, anchor, range, rule]
@@ -129,14 +130,17 @@ export const useBudgetPeriod = ({
     [onChange]
   );
 
-  const { from, to } = useMemo(
+  const days = useMemo(
     () => computeDateRange(anchor.year, anchor.month, range, rule),
     [anchor, range, rule]
   );
 
+  const { from, to } = useMemo(() => utcDayRangeOf(days), [days]);
+
   return {
     aggregation,
     anchor,
+    days,
     firstMonth: dateBounds?.first
       ? budgetMonthStartOf(dateBounds.first, rule)
       : undefined,

@@ -115,7 +115,7 @@ const Banner = ({ latest }: { latest: string }) => {
           </div>
           <Button
             aria-label={m.update_banner_dismiss({ version: latest })}
-            className="focus-visible:ring-foreground ms-auto focus-visible:ring-2"
+            className="ms-auto"
             onClick={() => {
               focusPastTheBanner(reveal.current);
               dismissUpdate(latest);

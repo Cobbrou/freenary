@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import type { CodemodeToolOptions } from "../assistant/codemode";
 import { CODEMODE_TOOL_NAME } from "../assistant/tools";
+import { dateFromIsoString } from "../lib/temporal";
 import { createFreenaryMcpServer, MCP_TOOL_ANNOTATIONS } from "./server";
 import type { McpToolApi } from "./tools";
 import { mcpTools } from "./tools";
@@ -20,9 +21,9 @@ const ACCOUNTS = {
     },
   ],
   currency: "EUR",
-  firstTransactionDate: new Date("2026-01-01T00:00:00.000Z"),
+  firstTransactionDate: dateFromIsoString("2026-01-01T00:00:00.000Z"),
   hasAccounts: true,
-  lastTransactionDate: new Date("2026-03-31T00:00:00.000Z"),
+  lastTransactionDate: dateFromIsoString("2026-03-31T00:00:00.000Z"),
 };
 
 const notCalledHere = () =>
@@ -54,7 +55,7 @@ const OVERVIEW = {
   currency: "EUR",
   currentAccounts: {
     balanceMinor: 123_456,
-    balancesAt: new Date("2026-03-31T08:00:00.000Z"),
+    balancesAt: dateFromIsoString("2026-03-31T08:00:00.000Z"),
     currency: "EUR",
     unconvertedBalanceCount: 0,
   },
@@ -69,7 +70,7 @@ const OVERVIEW = {
   netWorth: {
     assetClasses: [{ amountMinor: 123_456, assetClass: "cash" as const }],
     assetsMinor: 123_456,
-    balancesAt: new Date("2026-03-31T08:00:00.000Z"),
+    balancesAt: dateFromIsoString("2026-03-31T08:00:00.000Z"),
     excludedAccountCount: 0,
     liabilitiesMinor: 0,
     netWorthMinor: 123_456,

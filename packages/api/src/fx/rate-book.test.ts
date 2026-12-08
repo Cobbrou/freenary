@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { REFERENCE_CURRENCY, rateBookOf } from "./rate-book";
 
-const FRIDAY = new Date("2026-05-01T00:00:00Z");
-const SATURDAY = new Date("2026-05-02T15:00:00Z");
-const MONDAY = new Date("2026-05-04T00:00:00Z");
+const FRIDAY = Temporal.PlainDate.from("2026-05-01");
+const SATURDAY = Temporal.PlainDate.from("2026-05-02");
+const MONDAY = Temporal.PlainDate.from("2026-05-04");
 
 const book = rateBookOf([
   { currency: "USD", date: MONDAY, ratePerEur: 1.2 },
@@ -18,21 +20,24 @@ const book = rateBookOf([
 describe("rateBookOf", () => {
   it("rates the euro at one on any day", () => {
     expect(REFERENCE_CURRENCY).toBe("EUR");
-    expect(book.rateOn("EUR", new Date("1990-01-01T00:00:00Z"))).toBe(1);
+    expect(book.rateOn("EUR", Temporal.PlainDate.from("1990-01-01"))).toBe(1);
   });
 
   it("uses the last rate published on or before the day", () => {
     expect(book.rateOn("USD", FRIDAY)).toBe(1.1);
     expect(book.rateOn("USD", SATURDAY)).toBe(1.1);
     expect(book.rateOn("USD", MONDAY)).toBe(1.2);
-    expect(book.rateOn("USD", new Date("2026-06-30T00:00:00Z"))).toBe(1.2);
+    expect(book.rateOn("USD", Temporal.PlainDate.from("2026-06-30"))).toBe(1.2);
   });
 
   it("has no rate before the first one or for an unknown currency", () => {
-    expect(book.rateOn("USD", new Date("2026-04-30T00:00:00Z"))).toBeNull();
+    expect(
+      book.rateOn("USD", Temporal.PlainDate.from("2026-04-30"))
+    ).toBeNull();
+
     expect(book.rateOn("SEK", MONDAY)).toBeNull();
     expect(
-      book.convert(1000, "USD", "EUR", new Date("2026-04-30T00:00:00Z"))
+      book.convert(1000, "USD", "EUR", Temporal.PlainDate.from("2026-04-30"))
     ).toBeNull();
 
     expect(book.convert(1000, "EUR", "SEK", MONDAY)).toBeNull();
@@ -65,7 +70,7 @@ describe("rateBookOf", () => {
   });
 
   it("dates the book by its latest rate", () => {
-    expect(book.latestDate).toEqual(MONDAY);
+    expect(book.latestDate?.equals(MONDAY)).toBe(true);
     expect(rateBookOf([]).latestDate).toBeNull();
   });
 });

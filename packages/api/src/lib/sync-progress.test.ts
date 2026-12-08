@@ -1,13 +1,19 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   SYNC_RUN_ABANDONED_AFTER_MS,
   syncOutcomeFrom,
   syncProgressFrom,
 } from "./sync-progress";
 import type { SyncRunRow } from "./sync-progress";
+import { dateFromInstant } from "./temporal";
 
-const NOW = new Date("2026-09-20T10:00:00.000Z");
+const NOW = Temporal.Instant.from("2026-09-20T10:00:00.000Z");
+
+const ago = (milliseconds: number) =>
+  dateFromInstant(NOW.subtract({ milliseconds }));
 
 const row = (overrides: Partial<SyncRunRow>): SyncRunRow => ({
   accountsDone: 1,
@@ -15,9 +21,9 @@ const row = (overrides: Partial<SyncRunRow>): SyncRunRow => ({
   categorised: 0,
   categorisedTotal: 0,
   phase: "IMPORTING",
-  startedAt: new Date(NOW.getTime() - 20_000),
+  startedAt: ago(20_000),
   transactionsImported: 42,
-  updatedAt: new Date(NOW.getTime() - 500),
+  updatedAt: ago(500),
   ...overrides,
 });
 
@@ -29,7 +35,7 @@ describe("syncProgressFrom", () => {
       categorised: 0,
       categorisedTotal: 0,
       phase: "importing",
-      startedAt: new Date(NOW.getTime() - 20_000),
+      startedAt: ago(20_000),
       transactionsImported: 42,
     });
   });
@@ -56,22 +62,20 @@ describe("syncProgressFrom", () => {
   });
 
   it("keeps reporting a run that wrote just inside the abandon window", () => {
-    const updatedAt = new Date(
-      NOW.getTime() - SYNC_RUN_ABANDONED_AFTER_MS + 1000
-    );
+    const updatedAt = ago(SYNC_RUN_ABANDONED_AFTER_MS - 1000);
 
     expect(syncProgressFrom(row({ updatedAt }), NOW)).not.toBeNull();
   });
 
   it("abandons a run whose process stopped writing", () => {
-    const updatedAt = new Date(NOW.getTime() - SYNC_RUN_ABANDONED_AFTER_MS);
+    const updatedAt = ago(SYNC_RUN_ABANDONED_AFTER_MS);
 
     expect(syncProgressFrom(row({ updatedAt }), NOW)).toBeNull();
   });
 });
 
 describe("syncOutcomeFrom", () => {
-  const startedAt = new Date(NOW.getTime() - 20_000);
+  const startedAt = NOW.subtract({ milliseconds: 20_000 });
 
   it("reports a run still going as running", () => {
     expect(
@@ -105,14 +109,14 @@ describe("syncOutcomeFrom", () => {
     expect(
       syncOutcomeFrom(
         { ...row({ phase: "FINISHED" }), failures: [] },
-        new Date(startedAt.getTime() - 1),
+        startedAt.subtract({ milliseconds: 1 }),
         NOW
       )
     ).toBe("lost");
   });
 
   it("loses a run whose process stopped writing", () => {
-    const updatedAt = new Date(NOW.getTime() - SYNC_RUN_ABANDONED_AFTER_MS);
+    const updatedAt = ago(SYNC_RUN_ABANDONED_AFTER_MS);
 
     expect(
       syncOutcomeFrom({ ...row({ updatedAt }), failures: null }, startedAt, NOW)

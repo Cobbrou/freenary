@@ -86,7 +86,7 @@ const BarEndLabels = ({ bars }: { bars: RankedBar[] }) => {
         return (
           entry && (
             <text
-              className="fill-muted-foreground font-mono text-[11px] tabular-nums"
+              className="fill-muted-foreground font-mono text-[length:var(--fs-micro,11px)] tabular-nums"
               dominantBaseline="central"
               key={name}
               x={(yScale(entry.value) ?? 0) + END_LABEL_INSET_PX}

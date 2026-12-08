@@ -46,11 +46,7 @@ export const TurnOffDialog = ({
         <DialogClose render={<Button variant="tertiary" />}>
           {m.settings_cancel()}
         </DialogClose>
-        <Button
-          className="text-destructive hover:text-destructive"
-          onClick={onConfirm}
-          variant="ghost"
-        >
+        <Button onClick={onConfirm} variant="destructive">
           {m.setup_turn_off()}
         </Button>
       </DialogFooter>

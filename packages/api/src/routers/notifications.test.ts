@@ -5,7 +5,13 @@ import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import type { RouterClient } from "@orpc/server";
 import { createRouterClient } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 
+import {
+  dateFromIsoString,
+  plainDateFromUtcDate,
+  utcDateFromPlainDate,
+} from "../lib/temporal";
 import { notifyTransactionsToCheck } from "../notifications/transactions-to-check";
 import { mockSessionCode } from "../providers/mock/session";
 import { contextOf } from "../testing";
@@ -13,7 +19,7 @@ import { appRouter } from "./index";
 
 type Client = RouterClient<typeof appRouter>;
 
-const BOOKED_ON = new Date("2026-10-01T00:00:00.000Z");
+const BOOKED_ON = dateFromIsoString("2026-10-01T00:00:00.000Z");
 
 const clientOf = (userId: string): Client =>
   createRouterClient(appRouter, { context: contextOf(userId) });
@@ -38,7 +44,7 @@ const createMember = async (name: string) => {
       institutionId: "mock-bank",
       institutionName: "Mock Bank",
       provider: "mock",
-      providerSessionId: mockSessionCode(BOOKED_ON),
+      providerSessionId: mockSessionCode(plainDateFromUtcDate(BOOKED_ON)),
       userId: id,
     },
     select: { accounts: { select: { id: true } } },
@@ -53,7 +59,7 @@ const createToCheck = async (accountId: string, day: number) => {
       accountId,
       amount: -1250,
       currency: "EUR",
-      date: new Date(Date.UTC(2026, 9, day)),
+      date: utcDateFromPlainDate(new Temporal.PlainDate(2026, 10, day)),
       description: `SHOP ${day}`,
       resolutionConfidence: 0.6,
       resolutionStage: "model",

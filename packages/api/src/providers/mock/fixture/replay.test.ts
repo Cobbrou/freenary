@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import { plainDateOfInstant } from "../../../lib/temporal";
 import {
   fixtureSessionCode,
   fixtureInstitutionOf,
@@ -79,13 +81,20 @@ beforeAll(() => {
 });
 
 const bookingDaysOf = (institutionId: string, today: string) =>
-  Option.match(fixtureConnection(institutionId, new Date(today), fixturesDir), {
-    onNone: () => [],
-    onSome: (connection) =>
-      fixtureTransactions(connection, "a1", "9999-12-31").map(
-        (transaction) => transaction.bookingDate
-      ),
-  });
+  Option.match(
+    fixtureConnection(
+      institutionId,
+      plainDateOfInstant(Temporal.Instant.from(today)),
+      fixturesDir
+    ),
+    {
+      onNone: () => [],
+      onSome: (connection) =>
+        fixtureTransactions(connection, "a1", "9999-12-31").map(
+          (transaction) => transaction.bookingDate
+        ),
+    }
+  );
 
 describe("shiftByMonths", () => {
   it("moves a day by whole months and keeps the time", () => {

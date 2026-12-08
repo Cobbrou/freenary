@@ -81,7 +81,7 @@ export const ProviderChoice = ({
               <input
                 checked={isChosen}
                 className={cn(
-                  "accent-primary size-4 shrink-0",
+                  "accent-primary relative size-4 shrink-0 cursor-pointer after:absolute after:-inset-1",
                   description === null ? undefined : "mt-0.5"
                 )}
                 name={groupName}

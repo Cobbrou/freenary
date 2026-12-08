@@ -1,12 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
 import { Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { mockSessionCode, openedOnOf } from "./session";
 
 describe("mock session code", () => {
   it("carries the day the consent was given", () => {
-    const code = mockSessionCode(new Date("2026-10-20T15:00:00Z"));
+    const code = mockSessionCode(Temporal.PlainDate.from("2026-10-20"));
 
     expect(openedOnOf(code)).toEqual(Option.some("2026-10-20"));
   });

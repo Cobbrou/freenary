@@ -19,6 +19,7 @@ import { TransactionAmount, transactionTitle } from "@/entities/budget";
 import { CategoryIcon, SpendingCategoryPicker } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { bankDayOf } from "@/shared/lib/calendar-day";
 
 import { useCategoryScope } from "../model/use-category-scope";
 import { useTransactionsToCheck } from "../model/use-transactions-to-check";
@@ -30,7 +31,6 @@ const SKELETON_ROWS = ["first", "second", "third", "fourth"] as const;
 const DAY_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "short",
-  timeZone: "UTC",
   weekday: "short",
 };
 
@@ -51,7 +51,7 @@ const ToCheckRow = ({
   transaction: TransactionToCheck;
 }) => {
   const title = transactionTitle(transaction);
-  const day = new Date(transaction.date).toLocaleDateString(
+  const day = bankDayOf(transaction.date).toLocaleString(
     getLocale(),
     DAY_FORMAT
   );
@@ -67,7 +67,7 @@ const ToCheckRow = ({
           className="size-8 [&_svg]:size-4.5"
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[13px] leading-[18px] font-medium break-words">
+          <span className="text-[length:var(--fs-body,13px)] leading-4.5 font-medium break-words">
             {title}
           </span>
           <span className="text-muted-foreground text-xs break-words">
@@ -81,7 +81,7 @@ const ToCheckRow = ({
         </div>
         <TransactionAmount
           amount={transaction.amount}
-          className="shrink-0 text-[13px] font-medium"
+          className="shrink-0 text-[length:var(--fs-body,13px)] font-medium"
           currency={transaction.currency}
         />
       </div>

@@ -9,13 +9,17 @@ interface SyncAccountsInput {
   force?: boolean;
 }
 
-const awaitSyncOutcome = (startedAt: Date) =>
+type SyncStart = NonNullable<
+  Awaited<ReturnType<typeof client.budget.syncAccounts>>["startedAt"]
+>;
+
+const awaitSyncOutcome = (startedAt: SyncStart) =>
   Effect.promise(() => client.budget.getSyncOutcome({ startedAt })).pipe(
     Effect.delay(SYNC_POLL_INTERVAL_MS),
     Effect.repeat({ until: (outcome) => outcome !== null })
   );
 
-const runToEnd = async (startedAt: Date | null) => {
+const runToEnd = async (startedAt: SyncStart | null) => {
   if (startedAt === null) {
     return { categorised: 0, failures: [], started: false, success: true };
   }

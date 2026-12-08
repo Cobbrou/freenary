@@ -1,3 +1,5 @@
+import { Temporal } from "temporal-polyfill";
+
 import type { Converter, Convertible } from "../fx/converter";
 import { PROVIDER_ACCOUNT_TYPES } from "../providers/types";
 import { ACCOUNT_TYPE_RULES } from "./account-types";
@@ -26,15 +28,16 @@ export interface GoalProgress {
 
 const MONTHS_PER_YEAR = 12;
 
-const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
-
-export const monthsUntil = (today: Date, targetDate: Date): number => {
+export const monthsUntil = (
+  today: Temporal.PlainDate,
+  targetDate: Temporal.PlainDate
+): number => {
   const months =
-    (targetDate.getUTCFullYear() - today.getUTCFullYear()) * MONTHS_PER_YEAR +
-    targetDate.getUTCMonth() -
-    today.getUTCMonth();
+    (targetDate.year - today.year) * MONTHS_PER_YEAR +
+    targetDate.month -
+    today.month;
 
-  return targetDate.getUTCDate() >= today.getUTCDate() ? months : months - 1;
+  return targetDate.day >= today.day ? months : months - 1;
 };
 
 export const goalProgressOf = ({
@@ -44,14 +47,16 @@ export const goalProgressOf = ({
   today,
 }: {
   savedMinor: number;
-  targetDate: Date | null;
+  targetDate: Temporal.PlainDate | null;
   targetMinor: number;
-  today: Date;
+  today: Temporal.PlainDate;
 }): GoalProgress => {
   const leftMinor = Math.max(0, targetMinor - savedMinor);
   const reached = leftMinor === 0;
   const overdue =
-    !reached && targetDate !== null && isoDay(targetDate) < isoDay(today);
+    !reached &&
+    targetDate !== null &&
+    Temporal.PlainDate.compare(targetDate, today) < 0;
 
   return {
     leftMinor,
@@ -68,7 +73,7 @@ export const goalProgressOf = ({
 export const accountsSavedMinor = (
   accounts: readonly HistoryAccount[],
   converter: Converter,
-  today: Date
+  today: Temporal.PlainDate
 ): number =>
   balanceHistory(accounts, [], converter, today, 0)?.[0]?.balanceMinor ?? 0;
 

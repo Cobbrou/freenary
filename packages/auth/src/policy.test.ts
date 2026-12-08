@@ -17,6 +17,7 @@ import {
   parseUserInput,
 } from "better-auth/db";
 import { emailOTP, testUtils } from "better-auth/plugins";
+import { Temporal } from "temporal-polyfill";
 
 import { auth } from "./index";
 import { betterAuthUserOf } from "./person-name";
@@ -27,7 +28,10 @@ import {
   USER_NAME_FIELDS,
 } from "./policy";
 
-const SIGNED_IN_AT = new Date("2026-10-01T08:00:00.000Z");
+const SIGNED_IN_AT = Temporal.Instant.from(
+  "2026-10-01T08:00:00.000Z"
+).epochMilliseconds;
+
 const REAUTH_WINDOW_MS = REAUTH_WINDOW_SECONDS * 1000;
 const EMAIL = "policy@example.test";
 
@@ -188,7 +192,7 @@ describe("REAUTH_PATHS", () => {
 
       const headers = await sessionHeaders();
 
-      setSystemTime(new Date(SIGNED_IN_AT.getTime() + REAUTH_WINDOW_MS));
+      setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS);
 
       expect(await answerOf(path, {}, headers)).toEqual({
         code: "SESSION_NOT_FRESH",
@@ -204,7 +208,7 @@ describe("REAUTH_PATHS", () => {
 
       const headers = await sessionHeaders();
 
-      setSystemTime(new Date(SIGNED_IN_AT.getTime() + REAUTH_WINDOW_MS - 1));
+      setSystemTime(SIGNED_IN_AT + REAUTH_WINDOW_MS - 1);
 
       const { code, status } = await answerOf(path, {}, headers);
 

@@ -1,3 +1,4 @@
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import {
@@ -11,8 +12,8 @@ export interface BudgetMonth {
 }
 
 export interface BudgetMonthRange {
-  from: Date;
-  to: Date;
+  from: Temporal.PlainDate;
+  to: Temporal.PlainDate;
 }
 
 export const BUDGET_MONTH_ANCHORS = [
@@ -81,6 +82,12 @@ const normalised = (year: number, month: number): BudgetMonth => {
   };
 };
 
+const calendarMonthOf = ({
+  month,
+  year,
+}: BudgetMonth): Temporal.PlainYearMonth =>
+  Temporal.PlainYearMonth.from({ month: month + 1, year });
+
 export const budgetMonthRuleOf = ({
   anchor,
   country,
@@ -105,9 +112,11 @@ export const shiftBudgetMonth = (
 export const budgetMonthStart = (
   { month, year }: BudgetMonth,
   rule: BudgetMonthRule
-): Date => {
+): Temporal.PlainDate => {
   if (rule.anchor === "LAST_DAY") {
-    return new Date(Date.UTC(year, month, 0));
+    const previous = calendarMonthOf(normalised(year, month - 1));
+
+    return previous.toPlainDate({ day: previous.daysInMonth });
   }
 
   if (rule.anchor === "LAST_WORKING_DAY") {
@@ -125,7 +134,9 @@ export const budgetMonthStart = (
   const startMonth =
     rule.startDay > LAST_START_DAY_INSIDE_ITS_MONTH ? month - 1 : month;
 
-  return new Date(Date.UTC(year, startMonth, rule.startDay));
+  return calendarMonthOf(normalised(year, startMonth)).toPlainDate({
+    day: rule.startDay,
+  });
 };
 
 export const budgetMonthRange = (
@@ -133,9 +144,7 @@ export const budgetMonthRange = (
   rule: BudgetMonthRule
 ): BudgetMonthRange => ({
   from: budgetMonthStart(month, rule),
-  to: new Date(
-    budgetMonthStart(shiftBudgetMonth(month, 1), rule).getTime() - 1
-  ),
+  to: budgetMonthStart(shiftBudgetMonth(month, 1), rule).subtract({ days: 1 }),
 });
 
 export const budgetMonthsRange = (
@@ -148,46 +157,32 @@ export const budgetMonthsRange = (
 });
 
 export const budgetMonthOfDay = (
-  day: { date: number; month: number; year: number },
+  day: Temporal.PlainDate,
   rule: BudgetMonthRule
 ): BudgetMonth => {
-  const instant = Date.UTC(day.year, day.month, day.date);
-  const calendar = normalised(day.year, day.month);
+  const calendar = { month: day.month - 1, year: day.year };
   const next = shiftBudgetMonth(calendar, 1);
 
-  if (instant >= budgetMonthStart(next, rule).getTime()) {
+  if (Temporal.PlainDate.compare(day, budgetMonthStart(next, rule)) >= 0) {
     return next;
   }
 
-  return instant >= budgetMonthStart(calendar, rule).getTime()
+  return Temporal.PlainDate.compare(day, budgetMonthStart(calendar, rule)) >= 0
     ? calendar
     : shiftBudgetMonth(calendar, -1);
 };
-
-export const budgetMonthOfBankDate = (
-  date: Date,
-  rule: BudgetMonthRule
-): BudgetMonth =>
-  budgetMonthOfDay(
-    {
-      date: date.getUTCDate(),
-      month: date.getUTCMonth(),
-      year: date.getUTCFullYear(),
-    },
-    rule
-  );
 
 export const budgetMonthKey = ({ month, year }: BudgetMonth): string =>
   `${year}-${String(month + 1).padStart(2, "0")}`;
 
 export const budgetMonthKeysBetween = (
-  from: Date,
-  to: Date,
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate,
   rule: BudgetMonthRule
 ): string[] => {
   const keys: string[] = [];
-  const last = budgetMonthOfBankDate(to, rule);
-  let cursor = budgetMonthOfBankDate(from, rule);
+  const last = budgetMonthOfDay(to, rule);
+  let cursor = budgetMonthOfDay(from, rule);
 
   while (
     cursor.year < last.year ||

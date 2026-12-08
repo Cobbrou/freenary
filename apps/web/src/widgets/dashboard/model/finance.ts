@@ -9,14 +9,15 @@ import type {
   BudgetMonthRule,
 } from "@freenary/api/lib/budget-month";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
+import { Temporal } from "temporal-polyfill";
 
 import { reportingTotalOf, upcomingPayments } from "@/entities/recurring";
 import type { RecurringData, UpcomingPayment } from "@/entities/recurring";
 import { dayDelta } from "@/shared/lib/calendar-day";
 
 export interface MonthRange {
-  from: Date;
-  to: Date;
+  from: Temporal.PlainDate;
+  to: Temporal.PlainDate;
 }
 
 export interface PacePoint {
@@ -38,7 +39,7 @@ export interface AvailableToSpend {
   balanceMinor: number;
   billCount: number;
   billsMinor: number;
-  monthEnd: Date;
+  monthEnd: Temporal.PlainDate;
   unconvertedBillCount: number;
 }
 
@@ -59,33 +60,23 @@ export interface CashFlow {
   unconvertedCount: number;
 }
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const DAY_LABEL_LENGTH = 10;
 
 const UNSORTED: SpendingCategory = "uncategorised";
 
 export const UPCOMING_ROWS_SHOWN = 5;
 
-const budgetMonthOfToday = (today: Date, rule: BudgetMonthRule): BudgetMonth =>
-  budgetMonthOfDay(
-    {
-      date: today.getDate(),
-      month: today.getMonth(),
-      year: today.getFullYear(),
-    },
-    rule
-  );
+const budgetMonthOfToday = (
+  today: Temporal.PlainDate,
+  rule: BudgetMonthRule
+): BudgetMonth => budgetMonthOfDay(today, rule);
 
-const daysIn = ({ from, to }: MonthRange): number =>
-  Math.round((to.getTime() + 1 - from.getTime()) / MS_PER_DAY);
+const daysIn = ({ from, to }: MonthRange): number => dayDelta(from, to) + 1;
 
-const utcDayOf = (today: Date): number =>
-  Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-
-const localLastDayOf = ({ to }: MonthRange): Date =>
-  new Date(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
-
-export const dashboardMonths = (today: Date, rule: BudgetMonthRule) => {
+export const dashboardMonths = (
+  today: Temporal.PlainDate,
+  rule: BudgetMonthRule
+): { current: MonthRange; previous: MonthRange } => {
   const current = budgetMonthOfToday(today, rule);
 
   return {
@@ -102,10 +93,9 @@ const runningTotals = (
   const byDay = Array.from({ length: days }, () => 0);
 
   for (const period of periods) {
-    const index = Math.round(
-      (new Date(period.label.slice(0, DAY_LABEL_LENGTH)).getTime() -
-        range.from.getTime()) /
-        MS_PER_DAY
+    const index = dayDelta(
+      range.from,
+      Temporal.PlainDate.from(period.label.slice(0, DAY_LABEL_LENGTH))
     );
 
     if (index >= 0 && index < days) {
@@ -125,16 +115,14 @@ const runningTotals = (
 export const spendingPace = (
   current: CashFlowPeriod[],
   previous: CashFlowPeriod[],
-  today: Date,
+  today: Temporal.PlainDate,
   rule: BudgetMonthRule
 ): SpendingPace => {
   const months = dashboardMonths(today, rule);
   const previousDays = daysIn(months.previous);
   const currentTotals = runningTotals(current, months.current);
   const previousTotals = runningTotals(previous, months.previous);
-  const dayOfMonth =
-    Math.round((utcDayOf(today) - months.current.from.getTime()) / MS_PER_DAY) +
-    1;
+  const dayOfMonth = dayDelta(months.current.from, today) + 1;
 
   const previousAt = (day: number) =>
     previousTotals[Math.min(day, previousDays) - 1] ?? 0;
@@ -156,7 +144,7 @@ export const spendingPace = (
 
 export const commitmentsDue = (
   recurring: RecurringData,
-  today: Date,
+  today: Temporal.PlainDate,
   horizonDays: number
 ): UpcomingPayment[] =>
   upcomingPayments(
@@ -167,7 +155,7 @@ export const commitmentsDue = (
 
 export const availableToSpend = (
   recurring: RecurringData,
-  today: Date,
+  today: Temporal.PlainDate,
   rule: BudgetMonthRule
 ): AvailableToSpend | null => {
   const balanceMinor = recurring.availableBalanceMinor;
@@ -176,7 +164,7 @@ export const availableToSpend = (
     return null;
   }
 
-  const monthEnd = localLastDayOf(dashboardMonths(today, rule).current);
+  const monthEnd = dashboardMonths(today, rule).current.to;
   const bills = reportingTotalOf(
     commitmentsDue(recurring, today, dayDelta(today, monthEnd))
   );
@@ -285,14 +273,16 @@ export const stackedWeeks = (
 };
 
 export const lastMonths = (
-  today: Date,
+  today: Temporal.PlainDate,
   months: number,
   rule: BudgetMonthRule
 ): MonthRange =>
   budgetMonthsRange(budgetMonthOfToday(today, rule), months, rule);
 
-export const daysLeftInMonth = (today: Date, rule: BudgetMonthRule): number =>
-  dayDelta(today, localLastDayOf(dashboardMonths(today, rule).current));
+export const daysLeftInMonth = (
+  today: Temporal.PlainDate,
+  rule: BudgetMonthRule
+): number => dayDelta(today, dashboardMonths(today, rule).current.to);
 
 export interface BudgetLine {
   actual: number;

@@ -1,6 +1,5 @@
 import {
   assistantSystemPrompt,
-  localDay,
   promptDashboards,
 } from "@freenary/api/assistant/prompt";
 import { assistantTools } from "@freenary/api/assistant/tools";
@@ -20,6 +19,7 @@ import type { ZodType } from "zod";
 import { z } from "zod";
 
 import type { client as apiClient } from "@/shared/api";
+import { todayLocal } from "@/shared/lib/calendar-day";
 
 import { browserLanguageModel, CONTEXT_WINDOW_SIZE } from "./engine";
 import { fitHistory, messageChars, promptBudgetChars } from "./history";
@@ -116,7 +116,7 @@ export const createBrowserChatTransport = ({
     const instructions = assistantSystemPrompt(
       accounts,
       locale(),
-      localDay(new Date()),
+      todayLocal().toString(),
       dashboards
     );
 

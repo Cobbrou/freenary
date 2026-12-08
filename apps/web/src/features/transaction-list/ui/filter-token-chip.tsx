@@ -40,7 +40,7 @@ export const FilterTokenChip = ({
     {onRemove && (
       <button
         aria-label={removeLabel}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex h-full items-center px-1.5 outline-none focus-visible:ring-2 focus-visible:ring-inset"
+        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 flex h-full cursor-pointer items-center px-1.5 outline-none select-none focus-visible:ring-2 focus-visible:ring-inset"
         onClick={onRemove}
         type="button"
       >

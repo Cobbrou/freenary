@@ -1,8 +1,10 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import type { UIMessage } from "ai";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
+import { dateFromInstant } from "../lib/temporal";
 import { conversationTitle, questionText } from "./conversation-title";
 
 export interface AppendTurnOptions {
@@ -83,7 +85,7 @@ export const appendTurn = async (
 
   await prisma.$transaction(async (tx) => {
     await tx.conversation.update({
-      data: { updatedAt: new Date() },
+      data: { updatedAt: dateFromInstant(Temporal.Now.instant()) },
       where: { id: conversationId },
     });
 

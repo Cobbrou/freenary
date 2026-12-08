@@ -16,6 +16,8 @@ This page lists the rules the repository's configuration files enforce on the co
 | Oxfmt      | `0.65.0`       | `devDependencies` in `package.json` |
 | oxslop     | `^0.1.1`       | `devDependencies` in `package.json` |
 | Outtrue    | `^0.5.0`       | `devDependencies` in `package.json` |
+| systomic   | `0.4.0`        | `devDependencies` in `package.json` |
+| Stylelint  | `18.2.0`       | `devDependencies` in `package.json` |
 | Lefthook   | `2.1.10`       | `devDependencies` in `package.json` |
 | Effect     | `4.0.0-rc.115` | workspace catalog in `package.json` |
 | Zod        | `^4.6.7`       | workspace catalog in `package.json` |
@@ -32,6 +34,10 @@ Effect is a dependency of the root, `packages/api`, `packages/auth`, `packages/e
 - Turns on every rule of `outtrue/configs/recommended.json` (the `design-system/*` rules) as an error, with `src/components` as each package's primitives folder. Existing violations are recorded per file in `lint/design-system-baseline.json` through `withBaseline`: a file over or under its count fails. After fixing violations, regenerate it with `OUTTRUE_BASELINE=off bunx oxlint -f json . | bunx outtrue-baseline lint/design-system-baseline.json`.
 - Turns on every rule of `@interfere/landmines/configs/recommended.json` as an error. These rules refuse test doubles, assertions inside branches, fixed sleeps, retries and raised timeouts, dynamic imports and processes started inside a test body, and mutation of imported module state. Load a module or start a process in `beforeAll`, and pass test values through a function's options.
 - Ignores `packages/ui/**`, `apps/web/src/paraglide/**` and the agent folders (`.claude`, `.cursor`, `.agents` and others).
+- Turns on every rule of the [systomic](https://systomic.dev) presets `systomic/configs/recommended.json` and `systomic/configs/suggestions.json` (the `systomic/*` rules), at the severity each preset sets, with no baseline. Two rules take options:
+  - `systomic/prefer-temporal` with `source: "temporal-polyfill"`: code imports `Temporal` from `temporal-polyfill` rather than reading the global.
+  - `systomic/letter-spacing` with `trackings: { tight: "-0.02em" }`, the value `packages/ui/src/styles/globals.css` gives `--tracking-tight`.
+- `settings.systomic` names `@freenary/ui` as the design-system package and lists the stylesheets the class-reading rules load: `src/app/styles/*.css` and `../../packages/ui/src/styles/globals.css`, relative to each package.
 - In `apps/web/**`, `no-restricted-imports` refuses `@freenary/api` imports except `import type` and these modules: `assistant/prompt`, `assistant/tools`, `assistant/turn`, `assistant/ui`, `dashboards/widgets`, `lib/aggregation`, `lib/budget-month`, `lib/budget-profile`, `lib/categories`, `lib/exclusion-scope`, `lib/money`, `lib/public-holidays`, `lib/taxonomy`, `lib/transaction-filters`. The message is: "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else."
 - In `**/*.test.ts` and `**/*.test.tsx`, `oxslop/require-safety-comment-for-type-assertion` is off.
 
@@ -53,6 +59,10 @@ Effect is a dependency of the root, `packages/api`, `packages/auth`, `packages/e
 | `oxslop/no-emoji` | Emoji in code, strings and comments. |
 
 The full list is in `node_modules/oxslop/presets/all.json`.
+
+## Stylesheets: `stylelint.config.mjs`
+
+Extends `systomic/configs/stylelint.mjs`, the CSS counterparts of the systomic rules (`focus-visible`, `origin-aware-scale`, `input-font-size`, `animation-duration`, `dropdown-scroll-padding`, `concentric-radius`, `hit-slop`, `letter-spacing`, `max-blur`, `prefer-dvh`, `prefer-transition`). `bun run check` runs it on `apps/*/src/**/*.css` and `packages/*/src/**/*.css`.
 
 ## Format: `oxfmt.config.ts`
 
@@ -125,6 +135,13 @@ The code has no `Effect.gen`, `Effect.runSync`, `Layer`, `Context` services, `Ef
 - Oxlint ignores `packages/ui/**`. Its `check-types` script runs three TypeScript configs: `tsconfig.json`, `tsconfig.test.json` and `tsconfig.strict.json`.
 - `apps/web/src/shared/ui` holds the components that belong to the web app, such as `wizard/`, `sankey-chart/` and `theme-switcher.tsx`. The `@shadcn/lint` plugin treats imports matching `^@/shared/ui(/|$)` as component imports.
 - The primitives carry English accessible names. `UiLabelsProvider` from `@freenary/ui/lib/labels` overrides them: `apps/web/src/app/routes/__root.tsx` passes `uiLabels()` from `apps/web/src/app/ui-labels.ts`, built from `ui_*` messages. The root also sets `SizeProvider` (`defaultSize="compact"`).
+- A JSDoc block above some primitives declares their contract for the systomic rules, which read it at every call site:
+
+| Tag | Rule | Components |
+| --- | --- | --- |
+| `@systomic-parts` | `systomic/required-parts` | `Dialog`, `Sheet`, `Drawer`, `Popover`, `Select`, `Combobox`, `Accordion` |
+| `@systomic-inside` | `systomic/required-parent` | `AccordionTrigger`, `AccordionContent` (in `AccordionItem`); `FieldLabel`, `FieldDescription`, `FieldError` (in `Field` or `FieldSet`) |
+| `@systomic-allow className` / `style` | `systomic/component-overrides` | `Button`, `Card`, `Input`, `Badge`, `DialogContent`, `SheetContent`, `PopoverContent`, `DropdownContent`: layout classes (margin, position, size, flex and grid placement) plus the extra classes each lists; no `style` |
 
 Both `components.json` files (the shadcn CLI configuration) use style `base-mira`, base color `neutral`, CSS variables and icon library `lucide`:
 
@@ -156,4 +173,4 @@ Icons come from `kubai-icons-react/line`. The shadcn CLI has no Kubai option, so
 
 ## Commit hooks
 
-`lefthook.yml` declares a `pre-commit` hook with four jobs run in order (`oxlint` with `--fix`, `oxfmt` with `--write`, `env-sync` and `docs-reference`; the last two regenerate files when their sources are staged) and a `post-merge` hook (`bun-install`) that runs `bun install` when `bun.lock` changes. Details are in [Run the checks](../how-to/contribute/run-checks.md#the-commit-hooks).
+`lefthook.yml` declares a `pre-commit` hook with five jobs run in order (`oxlint` with `--fix`, `oxfmt` with `--write`, `stylelint` with `--fix` on CSS files, `env-sync` and `docs-reference`; the last two regenerate files when their sources are staged) and a `post-merge` hook (`bun-install`) that runs `bun install` when `bun.lock` changes. Details are in [Run the checks](../how-to/contribute/run-checks.md#the-commit-hooks).

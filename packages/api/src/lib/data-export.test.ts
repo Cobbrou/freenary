@@ -1,11 +1,14 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   dataExportSchema,
   exportHolding,
   exportTransaction,
 } from "./data-export";
 import type { StoredTransaction } from "./data-export";
+import { dateFromInstant } from "./temporal";
 
 const storedTransaction = (
   overrides: Partial<StoredTransaction>
@@ -19,14 +22,14 @@ const storedTransaction = (
   categoryOverride: false,
   channel: "card",
   counterpartyName: "MONOPRIX",
-  createdAt: new Date("2026-03-02T08:00:00.000Z"),
+  createdAt: dateFromInstant(Temporal.Instant.from("2026-03-02T08:00:00.000Z")),
   creditorAccountIban: null,
   creditorAgentBic: null,
   creditorCountry: null,
   creditorIdentifications: null,
   creditorTown: null,
   currency: "EUR",
-  date: new Date("2026-03-01T00:00:00.000Z"),
+  date: dateFromInstant(Temporal.Instant.from("2026-03-01T00:00:00.000Z")),
   debtorAccountIban: null,
   description: "CB MONOPRIX",
   exchangeFeeMinor: null,
@@ -50,7 +53,7 @@ const storedTransaction = (
   status: "BOOK",
   transactionDate: null,
   transactionPath: "card",
-  valueDate: new Date("2026-03-02T00:00:00.000Z"),
+  valueDate: dateFromInstant(Temporal.Instant.from("2026-03-02T00:00:00.000Z")),
   ...overrides,
 });
 
@@ -100,7 +103,9 @@ describe("exportHolding", () => {
         unitValue: { toString: () => "520.120000" },
         unrealisedGainMinor: 1200,
         valuationMinor: 650_150,
-        valuedAt: new Date("2026-03-05T00:00:00.000Z"),
+        valuedAt: dateFromInstant(
+          Temporal.Instant.from("2026-03-05T00:00:00.000Z")
+        ),
       })
     ).toEqual({
       code: "LU1681043599",

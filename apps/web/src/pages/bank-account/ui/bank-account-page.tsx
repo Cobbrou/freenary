@@ -206,9 +206,9 @@ const AccountTransactions = ({
       <h2 className="text-sm font-medium" id="account-transactions-title">
         {m.nav_budget_transactions()}
       </h2>
-      {list.isStale ? (
-        <output className="sr-only">{m.budget_view_updating()}</output>
-      ) : null}
+      <output className="sr-only">
+        {list.isStale ? m.budget_view_updating() : null}
+      </output>
       <TransactionList
         {...list}
         accountId={accountId}

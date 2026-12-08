@@ -2,6 +2,7 @@ import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { cn } from "@freenary/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
+import type { Temporal } from "temporal-polyfill";
 
 import { CategoryIcon, categoryLabel } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
@@ -21,7 +22,7 @@ import {
 
 interface BudgetsWidgetProps {
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 const SKELETON_ROWS = 4;

@@ -70,7 +70,9 @@ export const ClaimStep = ({
       ) : null}
 
       {!tokenRequired && isInvalid ? (
-        <FieldError id={errorId}>{error}</FieldError>
+        <Field data-invalid>
+          <FieldError id={errorId}>{error}</FieldError>
+        </Field>
       ) : null}
 
       <div className="flex justify-end">

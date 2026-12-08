@@ -1,3 +1,5 @@
+import { Temporal } from "temporal-polyfill";
+
 import type { Converter } from "../fx/converter";
 import { signedBalanceOf } from "./account-types";
 import { balancesOf } from "./accounts-summary";
@@ -15,7 +17,7 @@ export interface HistoryTransaction {
   accountId: string;
   amount: number;
   currency: string;
-  date: Date;
+  date: Temporal.PlainDate;
 }
 
 export interface BalancePoint {
@@ -29,27 +31,18 @@ interface Ledger {
   sign: number;
 }
 
-const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
-
 const ledgerKey = (accountId: string, currency: string) =>
   `${accountId}\u001F${currency}`;
 
-export const monthEndsBefore = (today: Date, months: number): Date[] =>
-  Array.from(
-    { length: months },
-    (_, index) =>
-      new Date(
-        Date.UTC(
-          today.getUTCFullYear(),
-          today.getUTCMonth() - months + index + 1,
-          0,
-          23,
-          59,
-          59,
-          999
-        )
-      )
-  );
+export const monthEndsBefore = (
+  today: Temporal.PlainDate,
+  months: number
+): Temporal.PlainDate[] =>
+  Array.from({ length: months }, (_, index) => {
+    const month = today.toPlainYearMonth().subtract({ months: months - index });
+
+    return month.toPlainDate({ day: month.daysInMonth });
+  });
 
 const ledgersOf = (accounts: readonly HistoryAccount[]) => {
   const ledgers = new Map<string, Ledger>();
@@ -73,7 +66,7 @@ export const balanceHistory = (
   accounts: readonly HistoryAccount[],
   transactions: readonly HistoryTransaction[],
   converter: Converter,
-  today: Date,
+  today: Temporal.PlainDate,
   months: number
 ): BalancePoint[] | null => {
   const ledgers = ledgersOf(accounts);
@@ -82,7 +75,7 @@ export const balanceHistory = (
     return null;
   }
 
-  const pointAt = (date: Date, rewind: boolean): BalancePoint => {
+  const pointAt = (date: Temporal.PlainDate, rewind: boolean): BalancePoint => {
     const byCurrency = new Map<string, number>();
 
     for (const ledger of ledgers.values()) {
@@ -97,7 +90,11 @@ export const balanceHistory = (
         ledgerKey(transaction.accountId, transaction.currency)
       );
 
-      if (rewind && ledger && transaction.date > date) {
+      if (
+        rewind &&
+        ledger &&
+        Temporal.PlainDate.compare(transaction.date, date) > 0
+      ) {
         byCurrency.set(
           ledger.currency,
           (byCurrency.get(ledger.currency) ?? 0) -
@@ -112,7 +109,7 @@ export const balanceHistory = (
       balanceMinor += converter.convert(nativeMinor, currency, date) ?? 0;
     }
 
-    return { balanceMinor, date: isoDay(date) };
+    return { balanceMinor, date: date.toString() };
   };
 
   return [
@@ -126,7 +123,7 @@ export const balanceHistory = (
 export const unconvertedHistoryCurrencies = (
   accounts: readonly HistoryAccount[],
   converter: Converter,
-  today: Date
+  today: Temporal.PlainDate
 ): string[] => {
   const currencies = new Set<string>();
 

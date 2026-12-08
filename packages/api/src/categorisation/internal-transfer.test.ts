@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { rateBookOf } from "../fx/rate-book";
+import {
+  dateFromIsoString,
+  instantOfPlainDate,
+  plainDateOfInstant,
+} from "../lib/temporal";
 import {
   generateAccounts,
   generateTransactions,
@@ -39,7 +46,7 @@ const leg = (id: string, accountId: string, amount: number) => ({
   accountId,
   amount,
   currency: "EUR",
-  date: new Date("2026-05-02T00:00:00Z"),
+  date: Temporal.Instant.from("2026-05-02T00:00:00Z"),
   id,
 });
 
@@ -88,11 +95,15 @@ describe("transferLegUpdates", () => {
   });
 });
 
-const MAY_SECOND = new Date("2026-05-02T00:00:00Z");
+const MAY_SECOND = Temporal.Instant.from("2026-05-02T00:00:00Z");
 const HOUR_MS = 60 * 60 * 1000;
 
 const dollarRates = rateBookOf([
-  { currency: "USD", date: new Date("2026-05-01T00:00:00Z"), ratePerEur: 1.1 },
+  {
+    currency: "USD",
+    date: Temporal.PlainDate.from("2026-05-01"),
+    ratePerEur: 1.1,
+  },
 ]);
 
 const foreignLeg = (
@@ -268,7 +279,7 @@ describe("transferCandidateOf", () => {
 });
 
 describe("pairedLegs on the mock bank", () => {
-  const today = new Date("2026-03-31T10:00:00Z");
+  const today = Temporal.Instant.from("2026-03-31T10:00:00Z");
   const session = "mock_2026-03-01_0f8b6c1e-2d4a-4b7e-9c3f-5a6b7c8d9e0f";
   const accounts = generateAccounts(session, today);
 
@@ -285,7 +296,7 @@ describe("pairedLegs on the mock bank", () => {
           amount: tx.amountMinor,
           creditorAccountIban: tx.creditorIban ?? null,
           currency: tx.currency,
-          date: new Date(tx.bookingDate),
+          date: instantOfPlainDate(Temporal.PlainDate.from(tx.bookingDate)),
           debtorAccountIban: tx.debtorIban ?? null,
           id: tx.providerTransactionId,
         },
@@ -338,7 +349,10 @@ describe("pairedLegs on the mock bank", () => {
 describe("transferCandidatesWhere", () => {
   it("leaves out the transactions the member decided and the ones already paired, but keeps the ones marked by their counterparty alone", () => {
     expect(
-      transferCandidatesWhere(["checking"], new Date("2026-05-02T00:00:00Z"))
+      transferCandidatesWhere(
+        ["checking"],
+        Temporal.Instant.from("2026-05-02T00:00:00Z")
+      )
     ).toEqual({
       OR: [
         { isInternalTransfer: false },
@@ -346,7 +360,7 @@ describe("transferCandidatesWhere", () => {
       ],
       accountId: { in: ["checking"] },
       categoryOverride: false,
-      date: { gte: new Date("2026-04-28T00:00:00Z") },
+      date: { gte: dateFromIsoString("2026-04-28T00:00:00Z") },
     });
   });
 
@@ -374,7 +388,7 @@ describe("pairedLegs across currencies", () => {
       [
         foreignLeg("eur-out", "multi", -10_000, "EUR"),
         foreignLeg("usd-in", "multi", 10_900, "USD", {
-          date: new Date(MAY_SECOND.getTime() + HOUR_MS),
+          date: MAY_SECOND.add({ milliseconds: HOUR_MS }),
         }),
       ],
       dollarRates
@@ -418,7 +432,7 @@ describe("pairedLegs across currencies", () => {
         [
           foreignLeg("eur-out", "checking", -10_000, "EUR"),
           foreignLeg("usd-in", "dollars", 11_000, "USD", {
-            date: new Date(MAY_SECOND.getTime() + 25 * HOUR_MS),
+            date: MAY_SECOND.add({ milliseconds: 25 * HOUR_MS }),
           }),
         ],
         dollarRates
@@ -559,7 +573,7 @@ describe("pairedLegs between two banks", () => {
           named("out", "checking", -2000, null),
           named("in", "livret", 2000, null, {
             counterpartyIban: CHECKING_IBAN,
-            date: new Date(MAY_SECOND.getTime() + 3 * DAY_MS),
+            date: MAY_SECOND.add({ milliseconds: 3 * DAY_MS }),
           }),
         ])
       )
@@ -571,7 +585,7 @@ describe("pairedLegs between two banks", () => {
       pairedLegs([
         foreignLeg("out", "checking", -2000, "EUR"),
         foreignLeg("in", "livret", 2000, "EUR", {
-          date: new Date(MAY_SECOND.getTime() + 3 * DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: 3 * DAY_MS }),
         }),
       ])
     ).toEqual([]);
@@ -582,7 +596,7 @@ describe("pairedLegs between two banks", () => {
       [
         named("out", "checking", -2000, "MARIUS NOUCHET"),
         named("in", "livret", 2000, null, {
-          date: new Date(MAY_SECOND.getTime() + DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: DAY_MS }),
         }),
       ],
       memberOwn
@@ -708,7 +722,7 @@ describe("ownerNamesConfirmedBy", () => {
 });
 
 describe("own accounts on the mock bank", () => {
-  const today = new Date("2026-03-31T10:00:00Z");
+  const today = Temporal.Instant.from("2026-03-31T10:00:00Z");
   const session = "mock_2026-03-01_0f8b6c1e-2d4a-4b7e-9c3f-5a6b7c8d9e0f";
   const accounts = generateAccounts(session, today);
   const linked = accountsByIbanOf(
@@ -734,7 +748,7 @@ describe("own accounts on the mock bank", () => {
             tx.amountMinor < 0 ? tx.creditorName : tx.debtorName,
           creditorAccountIban: tx.creditorIban ?? null,
           currency: tx.currency,
-          date: new Date(tx.bookingDate),
+          date: instantOfPlainDate(Temporal.PlainDate.from(tx.bookingDate)),
           debtorAccountIban: tx.debtorIban ?? null,
           id: tx.providerTransactionId,
         },
@@ -765,7 +779,7 @@ describe("own accounts on the mock bank", () => {
 
     expect(
       elsewhere.map(({ leg: detected }) =>
-        detected.date.toISOString().slice(0, 10)
+        plainDateOfInstant(detected.date).toString()
       )
     ).toEqual(["2026-01-18", "2026-02-18", "2026-03-18"]);
   });
@@ -825,11 +839,11 @@ describe("transfers into a linked savings account whose bank names nothing", () 
       savedBy([
         linkedLeg("to-livret", "checking", -20_000),
         linkedLeg("livret-in", "livret", 20_000, {
-          date: new Date(MAY_SECOND.getTime() + DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: DAY_MS }),
         }),
         linkedLeg("to-pea", "checking", -50_000),
         linkedLeg("pea-in", "pea", 50_000, {
-          date: new Date(MAY_SECOND.getTime() + 3 * DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: 3 * DAY_MS }),
         }),
       ])
     ).toEqual(
@@ -863,14 +877,14 @@ describe("transfers into a linked savings account whose bank names nothing", () 
       pairedLegs([
         linkedLeg("out", "checking", -20_000),
         linkedLeg("livret-in", "livret", 20_000, {
-          date: new Date(MAY_SECOND.getTime() + 5 * DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: 5 * DAY_MS }),
         }),
       ])
     ).toEqual([]);
   });
 
   it("pairs a deposit the Livret A books days later by the day the transfer was made", () => {
-    const madeOn = new Date("2026-10-07T00:00:00Z");
+    const madeOn = Temporal.Instant.from("2026-10-07T00:00:00Z");
 
     expect(
       savedBy([
@@ -879,7 +893,7 @@ describe("transfers into a linked savings account whose bank names nothing", () 
           transactionDate: madeOn,
         }),
         linkedLeg("livret-in", "livret", 80_000, {
-          date: new Date("2026-10-16T00:00:00Z"),
+          date: Temporal.Instant.from("2026-10-16T00:00:00Z"),
           transactionDate: madeOn,
         }),
       ])
@@ -891,7 +905,7 @@ describe("transfers into a linked savings account whose bank names nothing", () 
       pairedLegs([
         linkedLeg("out", "checking", -20_000, { transactionDate: null }),
         linkedLeg("livret-in", "livret", 20_000, {
-          date: new Date(MAY_SECOND.getTime() + 9 * DAY_MS),
+          date: MAY_SECOND.add({ milliseconds: 9 * DAY_MS }),
           transactionDate: null,
         }),
       ])
@@ -903,10 +917,10 @@ describe("transfers into a linked savings account whose bank names nothing", () 
       pairIds(
         pairedLegs([
           linkedLeg("out", "checking", -20_000, {
-            transactionDate: new Date(MAY_SECOND.getTime() - 9 * DAY_MS),
+            transactionDate: MAY_SECOND.subtract({ milliseconds: 9 * DAY_MS }),
           }),
           linkedLeg("livret-in", "livret", 20_000, {
-            date: new Date(MAY_SECOND.getTime() + DAY_MS),
+            date: MAY_SECOND.add({ milliseconds: DAY_MS }),
           }),
         ])
       )
@@ -918,12 +932,12 @@ describe("transfers into a linked savings account whose bank names nothing", () 
       pairIds(
         pairedLegs([
           linkedLeg("earlier", "checking", -20_000, {
-            date: new Date(MAY_SECOND.getTime() - 3 * DAY_MS),
+            date: MAY_SECOND.subtract({ milliseconds: 3 * DAY_MS }),
             transactionDate: null,
           }),
           linkedLeg("closest", "checking", -20_000, { transactionDate: null }),
           linkedLeg("livret-in", "livret", 20_000, {
-            date: new Date(MAY_SECOND.getTime() + DAY_MS),
+            date: MAY_SECOND.add({ milliseconds: DAY_MS }),
             transactionDate: null,
           }),
         ])

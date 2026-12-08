@@ -38,6 +38,10 @@ interface InputProps extends Omit<
   size?: SizeVariant;
 }
 
+/**
+ * @systomic-allow className layout tabular-nums
+ * @systomic-allow style none
+ */
 const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, size, type = "text", style, onChange, ...props }, ref) => {
     const shape = useShape();

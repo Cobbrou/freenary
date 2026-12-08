@@ -14,6 +14,10 @@ pre-commit:
     - name: oxfmt
       run: bun oxfmt --write {staged_files}
       stage_fixed: true
+    - name: stylelint
+      glob: "*.css"
+      run: bun stylelint --fix {staged_files}
+      stage_fixed: true
     - name: env-sync
       # The schema is the only authored source: .env.example and
       # docs/reference/configuration.md are generated from it. stage_fixed

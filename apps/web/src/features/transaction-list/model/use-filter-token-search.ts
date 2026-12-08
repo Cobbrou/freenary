@@ -7,6 +7,7 @@ import type { FocusEvent, KeyboardEvent } from "react";
 
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
+import type { ApiDayRange } from "@/shared/lib/date-boundary";
 import { parseAmountBound } from "@/shared/lib/text";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useSettledText } from "@/shared/ui/list-controls";
@@ -35,18 +36,16 @@ import type { AccountChoice, FilterSuggestion } from "./filter-suggestions";
 import { searchKey, withoutFilterAt } from "./filter-tokens";
 import type { TransactionDirection } from "./list-search";
 
-export interface FilterTokenSearchOptions {
+export interface FilterTokenSearchOptions extends ApiDayRange {
   accountId?: string;
   accounts: readonly AccountChoice[];
   currency: string;
   direction: TransactionDirection;
   filters: TransactionFilter[];
-  from: Date;
   onClear: () => void;
   onFiltersChange: (filters: TransactionFilter[]) => void;
   onSearchChange: (search: string) => void;
   search: string;
-  to: Date;
 }
 
 const COMPANY_SETTLE_MS = 250;

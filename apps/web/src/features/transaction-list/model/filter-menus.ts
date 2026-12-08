@@ -3,6 +3,7 @@ import type {
   ExclusionTransactionFilter,
   TransactionFilter,
 } from "@freenary/api/lib/transaction-filters";
+import { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -113,27 +114,28 @@ export const recentMonths = ({
   locale,
 }: {
   current: { month: number; year: number } | null;
-  first: Date | undefined;
-  last: Date;
+  first: Temporal.PlainYearMonth | undefined;
+  last: Temporal.PlainYearMonth;
   locale: string;
 }): MonthChoice[] =>
   Array.from({ length: MONTHS_LISTED }, (_, back) => {
-    const date = new Date(last.getFullYear(), last.getMonth() - back, 1);
+    const listed = last.subtract({ months: back });
 
-    return first !== undefined && date < first
+    return first !== undefined &&
+      Temporal.PlainYearMonth.compare(listed, first) < 0
       ? []
       : [
           {
             isCurrent:
               current !== null &&
-              current.year === date.getFullYear() &&
-              current.month === date.getMonth(),
-            label: date.toLocaleDateString(locale, {
+              current.year === listed.year &&
+              current.month === listed.month - 1,
+            label: listed.toPlainDate({ day: 1 }).toLocaleString(locale, {
               month: "long",
               year: "numeric",
             }),
-            month: date.getMonth(),
-            year: date.getFullYear(),
+            month: listed.month - 1,
+            year: listed.year,
           },
         ];
   }).flat();

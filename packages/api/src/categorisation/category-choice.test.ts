@@ -6,6 +6,7 @@ import type { Prisma } from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { createRouterClient } from "@orpc/server";
 
+import { dateFromIsoString } from "../lib/temporal";
 import { appRouter } from "../routers/index";
 import { contextOf } from "../testing";
 
@@ -21,7 +22,7 @@ const transferLeg = (day: string) => ({
   amount: -20_000,
   counterpartyName: "AMANDINE LAURENT",
   currency: "EUR",
-  date: new Date(`2026-10-${day}T10:00:00.000Z`),
+  date: dateFromIsoString(`2026-10-${day}T10:00:00.000Z`),
   description: "VIR AMANDINE LAURENT",
   isInternalTransfer: true,
   merchantKey: TRANSFER_KEY,
@@ -34,7 +35,7 @@ const seedMerchant = async (
     {
       amount: -2500,
       currency: "EUR",
-      date: new Date("2026-10-05T10:00:00.000Z"),
+      date: dateFromIsoString("2026-10-05T10:00:00.000Z"),
       description: "CARREFOUR CITY",
       merchantKey: MERCHANT_KEY,
       resolvedCategory: "groceries",
@@ -42,7 +43,7 @@ const seedMerchant = async (
     {
       amount: -4200,
       currency: "EUR",
-      date: new Date("2026-10-06T10:00:00.000Z"),
+      date: dateFromIsoString("2026-10-06T10:00:00.000Z"),
       description: "CARREFOUR MARKET",
       merchantKey: MERCHANT_KEY,
       resolvedCategory: "groceries",

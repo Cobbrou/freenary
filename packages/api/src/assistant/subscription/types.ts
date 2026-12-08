@@ -1,5 +1,6 @@
 import type { LanguageModel, streamText, Instructions, ToolSet } from "ai";
 import { Data } from "effect";
+import type { Temporal } from "temporal-polyfill";
 
 import { REASONING_EFFORTS } from "./providers";
 import type { ReasoningEffort } from "./providers";
@@ -12,7 +13,7 @@ export interface TokenSet {
   readonly accountEmail: string | null;
   readonly accountSubject: string | null;
   readonly clientId: string | null;
-  readonly expiresAt: Date;
+  readonly expiresAt: Temporal.Instant;
   readonly idToken: string | null;
   readonly refreshToken: string;
   readonly scopes: readonly string[];

@@ -104,10 +104,10 @@ const BreakdownCenter = ({
     className="pointer-events-none absolute inset-0 flex items-center justify-center"
   >
     <div className="flex max-w-20 flex-col items-center gap-0.5 text-center">
-      <span className="text-foreground font-mono text-[11px] font-medium tabular-nums">
+      <span className="text-foreground font-mono text-[length:var(--fs-micro,11px)] font-medium tabular-nums">
         {formatCurrency(hovered?.amount ?? total, currency)}
       </span>
-      <span className="text-muted-foreground max-w-full truncate text-[10px] leading-tight">
+      <span className="text-muted-foreground max-w-full truncate text-[length:var(--fs-micro-compact,10px)] leading-tight">
         {hovered
           ? `${hovered.style.label} · ${sharePercent(hovered.amount, total)}%`
           : m.chart_total()}
@@ -146,7 +146,7 @@ const LegendChip = ({
         {...PRESS_MOTION}
         aria-pressed={isSelected}
         className={cn(
-          "flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[11px]",
+          "flex items-center gap-1.5 rounded-md px-1.5 py-0.5 font-mono text-[length:var(--fs-micro,11px)]",
           onToggle && "hover:text-foreground cursor-pointer",
           isSelected ? "text-foreground" : "text-muted-foreground"
         )}
@@ -160,7 +160,7 @@ const LegendChip = ({
         type="button"
       >
         <span
-          className="size-2 rounded-[1px]"
+          className="rounded-px size-2"
           style={{ backgroundColor: color }}
         />
         <span>{label}</span>
@@ -245,6 +245,7 @@ export const SpendingBreakdownChart = ({
           {slices.map((slice, index) =>
             onSelect ? (
               <g
+                className="cursor-pointer select-none"
                 key={sliceKey(slice)}
                 onClick={() => onSelect(sliceSelection(slice))}
               >

@@ -1,3 +1,5 @@
+import { Temporal } from "temporal-polyfill";
+
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { formatCurrency } from "@/shared/lib/format-currency";
@@ -6,12 +8,11 @@ import type { SavingsGoal } from "../api/savings-goal-queries";
 
 const TARGET_MONTH_FORMAT: Intl.DateTimeFormatOptions = {
   month: "long",
-  timeZone: "UTC",
   year: "numeric",
 };
 
 export const formatTargetDate = (isoDay: string): string =>
-  new Date(`${isoDay}T00:00:00Z`).toLocaleDateString(
+  Temporal.PlainDate.from(isoDay).toLocaleString(
     getLocale(),
     TARGET_MONTH_FORMAT
   );

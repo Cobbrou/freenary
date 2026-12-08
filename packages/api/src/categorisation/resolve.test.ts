@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import type { SpendingCategory } from "../lib/taxonomy";
 import type {
   CachedClassification,
@@ -28,7 +30,9 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const STALE_ABSTENTION: CachedClassification = {
   category: null,
-  classifiedAt: new Date(Date.now() - DAYS_BEFORE_A_RETRY * MS_PER_DAY),
+  classifiedAt: Temporal.Now.instant().subtract({
+    milliseconds: DAYS_BEFORE_A_RETRY * MS_PER_DAY,
+  }),
   confidence: null,
 };
 
@@ -230,7 +234,7 @@ const memoryStore = (): ClassificationStore & {
   rows: Map<string, ClassificationRecord>;
 } => {
   const rows = new Map<string, ClassificationRecord>();
-  const times = new Map<string, Date>();
+  const times = new Map<string, Temporal.Instant>();
 
   return {
     failedAt: new Map(),
@@ -241,7 +245,7 @@ const memoryStore = (): ClassificationStore & {
         row
           ? {
               category: row.category,
-              classifiedAt: times.get(signature) ?? new Date(),
+              classifiedAt: times.get(signature) ?? Temporal.Now.instant(),
               confidence: row.confidence,
             }
           : null
@@ -250,7 +254,7 @@ const memoryStore = (): ClassificationStore & {
     rows,
     save: (signature, record) => {
       rows.set(signature, record);
-      times.set(signature, new Date());
+      times.set(signature, Temporal.Now.instant());
 
       return Promise.resolve();
     },
@@ -801,7 +805,7 @@ describe("categoriseBatch", () => {
       find: () =>
         Promise.resolve({
           category: "uncategorised" as const,
-          classifiedAt: new Date(),
+          classifiedAt: Temporal.Now.instant(),
           confidence: 0.9,
         }),
     };

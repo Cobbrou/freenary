@@ -1,7 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { converterOf } from "../fx/converter";
 import { rateBookOf } from "../fx/rate-book";
+import { plainDateOfInstant } from "../lib/temporal";
 import type { RecurrenceTransaction, RecurringExpense } from "./recurrence";
 import {
   REGULAR_INTERVAL_SPREAD,
@@ -17,6 +20,22 @@ import {
   trailingYear,
 } from "./recurrence";
 
+const localDate = (
+  year: number,
+  monthIndex: number,
+  day: number
+): Temporal.Instant =>
+  new Temporal.PlainDate(year, 1, 1)
+    .add({ days: day - 1, months: monthIndex })
+    .toZonedDateTime(Temporal.Now.timeZoneId())
+    .toInstant();
+
+const localMonthOf = (instant: Temporal.Instant) => {
+  const day = instant.toZonedDateTimeISO(Temporal.Now.timeZoneId());
+
+  return { monthIndex: day.month - 1, year: day.year };
+};
+
 describe("RecurringExpense", () => {
   it("defines the expected shape", () => {
     const expense: RecurringExpense = {
@@ -28,10 +47,12 @@ describe("RecurringExpense", () => {
       intervalDays: 30,
       intervalSpread: 0,
       kind: "fixed",
-      lastSeen: new Date(),
+      lastSeen: Temporal.Now.instant(),
       merchantKey: "edf",
       merchantName: "EDF",
-      nextExpected: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      nextExpected: Temporal.Now.instant().add({
+        milliseconds: 30 * 24 * 60 * 60 * 1000,
+      }),
       occurrences: 12,
       reportingAmountMinor: 8500,
       typicalAmountMinor: 8500,
@@ -59,7 +80,7 @@ const WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 
 const monthlySeries = (
   merchantKey: string,
-  first: Date,
+  first: Temporal.Instant,
   occurrences: number
 ): RecurrenceTransaction[] =>
   Array.from({ length: occurrences }, (_, index) => ({
@@ -67,18 +88,22 @@ const monthlySeries = (
     category: "bills-utilities",
     counterpartyName: merchantKey,
     currency: "EUR",
-    date: new Date(first.getFullYear(), first.getMonth() + index, 5),
+    date: localDate(
+      localMonthOf(first).year,
+      localMonthOf(first).monthIndex + index,
+      5
+    ),
     merchantKey,
     resolvedCategory: null,
   }));
 
 describe("recurringInWindow", () => {
-  const asOf = new Date(2026, 8, 15);
-  const window = { from: new Date(asOf.getTime() - WINDOW_MS), to: asOf };
+  const asOf = localDate(2026, 8, 15);
+  const window = { from: asOf.subtract({ milliseconds: WINDOW_MS }), to: asOf };
 
   it("detects a merchant recurring inside the window", () => {
     const detected = recurringInWindow(
-      monthlySeries("netflix", new Date(2025, 9, 5), 6),
+      monthlySeries("netflix", localDate(2025, 9, 5), 6),
       window
     );
 
@@ -90,7 +115,7 @@ describe("recurringInWindow", () => {
 
   it("excludes a merchant that stopped recurring before the window", () => {
     const detected = recurringInWindow(
-      monthlySeries("old-gym", new Date(2024, 1, 5), 12),
+      monthlySeries("old-gym", localDate(2024, 1, 5), 12),
       window
     );
 
@@ -100,9 +125,9 @@ describe("recurringInWindow", () => {
   it("excludes occurrences after the window's end", () => {
     const detected = recurringInWindow(
       [
-        ...monthlySeries("old-gym", new Date(2024, 1, 5), 12),
-        ...monthlySeries("netflix", new Date(2025, 9, 5), 6),
-        ...monthlySeries("new-gym", new Date(2026, 9, 5), 4),
+        ...monthlySeries("old-gym", localDate(2024, 1, 5), 12),
+        ...monthlySeries("netflix", localDate(2025, 9, 5), 6),
+        ...monthlySeries("new-gym", localDate(2026, 9, 5), 4),
       ],
       window
     );
@@ -112,14 +137,17 @@ describe("recurringInWindow", () => {
 });
 
 describe("cadenceWindow", () => {
-  const from = new Date(2026, 5, 1);
-  const to = new Date(2026, 5, 30);
+  const from = localDate(2026, 5, 1);
+  const to = localDate(2026, 5, 30);
 
   it("reaches a year either side of the period", () => {
     const window = cadenceWindow(from, to);
 
-    expect(window.from.getTime()).toBe(from.getTime() - WINDOW_MS);
-    expect(window.to.getTime()).toBe(to.getTime() + WINDOW_MS);
+    expect(window.from.epochMilliseconds).toBe(
+      from.epochMilliseconds - WINDOW_MS
+    );
+
+    expect(window.to.epochMilliseconds).toBe(to.epochMilliseconds + WINDOW_MS);
   });
 
   it("classifies the first month of a history from the months after it", () => {
@@ -135,7 +163,7 @@ describe("cadenceWindow", () => {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const yearly = (date: Date): RecurrenceTransaction => ({
+const yearly = (date: Temporal.Instant): RecurrenceTransaction => ({
   amount: -6990,
   category: null,
   counterpartyName: "AMAZON PRIME",
@@ -146,10 +174,10 @@ const yearly = (date: Date): RecurrenceTransaction => ({
 });
 
 describe("trailingCadence", () => {
-  const asOf = new Date("2026-10-26T12:00:00Z");
+  const asOf = Temporal.Instant.from("2026-10-26T12:00:00Z");
   const payments = [
-    yearly(new Date("2025-10-20T00:00:00Z")),
-    yearly(new Date("2026-10-20T00:00:00Z")),
+    yearly(Temporal.Instant.from("2025-10-20T00:00:00Z")),
+    yearly(Temporal.Instant.from("2026-10-20T00:00:00Z")),
   ];
 
   it("detects a yearly payment the trailing year cuts in half", () => {
@@ -164,11 +192,13 @@ describe("trailingCadence", () => {
     const window = trailingCadence(asOf);
 
     expect(window.to).toBe(asOf);
-    expect(window.from.getTime()).toBe(asOf.getTime() - 790 * DAY_MS);
+    expect(window.from.epochMilliseconds).toBe(
+      asOf.epochMilliseconds - 790 * DAY_MS
+    );
   });
 
   it("keeps a yearly payment listed until its next renewal is due", () => {
-    const beforeRenewal = new Date("2027-10-01T12:00:00Z");
+    const beforeRenewal = Temporal.Instant.from("2027-10-01T12:00:00Z");
 
     const detected = recurringInWindow(
       payments,
@@ -182,7 +212,7 @@ describe("trailingCadence", () => {
   });
 
   it("drops a yearly payment once its renewal is missed", () => {
-    const missedRenewal = new Date("2027-11-25T12:00:00Z");
+    const missedRenewal = Temporal.Instant.from("2027-11-25T12:00:00Z");
 
     const detected = recurringInWindow(
       payments,
@@ -197,22 +227,22 @@ describe("trailingCadence", () => {
 
 describe("stillRecurring", () => {
   const [gym] = recurringInWindow(
-    monthlySeries("gym", new Date(2026, 0, 5), 6),
-    trailingCadence(new Date(2026, 5, 30))
+    monthlySeries("gym", localDate(2026, 0, 5), 6),
+    trailingCadence(localDate(2026, 5, 30))
   );
 
   it("keeps a monthly payment within a month of its last charge", () => {
-    expect(gym && stillRecurring(gym, new Date(2026, 5, 30))).toBe(true);
+    expect(gym && stillRecurring(gym, localDate(2026, 5, 30))).toBe(true);
   });
 
   it("drops a monthly payment that stopped", () => {
-    expect(gym && stillRecurring(gym, new Date(2026, 8, 15))).toBe(false);
+    expect(gym && stillRecurring(gym, localDate(2026, 8, 15))).toBe(false);
   });
 });
 
 const monthlyAmounts = (
   merchantKey: string,
-  first: Date,
+  first: Temporal.Instant,
   amounts: number[]
 ): RecurrenceTransaction[] =>
   amounts.map((amount, index) => ({
@@ -220,14 +250,18 @@ const monthlyAmounts = (
     category: "bills-utilities",
     counterpartyName: merchantKey,
     currency: "EUR",
-    date: new Date(first.getFullYear(), first.getMonth() + index, 5),
+    date: localDate(
+      localMonthOf(first).year,
+      localMonthOf(first).monthIndex + index,
+      5
+    ),
     merchantKey,
     resolvedCategory: null,
   }));
 
 const weeklyAmounts = (
   merchantKey: string,
-  first: Date,
+  first: Temporal.Instant,
   amounts: number[]
 ): RecurrenceTransaction[] =>
   amounts.map((amount, index) => ({
@@ -235,7 +269,7 @@ const weeklyAmounts = (
     category: "restaurants",
     counterpartyName: merchantKey,
     currency: "EUR",
-    date: new Date(first.getTime() + index * 7 * DAY_MS),
+    date: first.add({ milliseconds: index * 7 * DAY_MS }),
     merchantKey,
     resolvedCategory: null,
   }));
@@ -324,12 +358,12 @@ describe("classifyRecurrence", () => {
 });
 
 describe("recurringInWindow classification", () => {
-  const asOf = new Date(2026, 8, 15);
-  const window = { from: new Date(asOf.getTime() - WINDOW_MS), to: asOf };
+  const asOf = localDate(2026, 8, 15);
+  const window = { from: asOf.subtract({ milliseconds: WINDOW_MS }), to: asOf };
 
   it("confirms a monthly charge with an identical amount", () => {
     const [detected] = recurringInWindow(
-      monthlySeries("netflix", new Date(2025, 9, 5), 6),
+      monthlySeries("netflix", localDate(2025, 9, 5), 6),
       window
     );
 
@@ -342,7 +376,7 @@ describe("recurringInWindow classification", () => {
     const [detected] = recurringInWindow(
       monthlyAmounts(
         "edf",
-        new Date(2025, 9, 5),
+        localDate(2025, 9, 5),
         [1275, 1725, 1275, 1725, 1275, 1725]
       ),
       window
@@ -357,7 +391,7 @@ describe("recurringInWindow classification", () => {
     const [detected] = recurringInWindow(
       weeklyAmounts(
         "boulangerie",
-        new Date(2026, 1, 2),
+        localDate(2026, 1, 2),
         [600, 2400, 600, 2400, 600, 2400, 600, 2400]
       ),
       window
@@ -377,7 +411,7 @@ describe("recurringInWindow classification", () => {
         category: "bills-utilities",
         counterpartyName: "landlord",
         currency: "EUR",
-        date: new Date(2025, 9 + index, day),
+        date: localDate(2025, 9 + index, day),
         merchantKey: "landlord",
         resolvedCategory: null,
       })),
@@ -397,7 +431,7 @@ describe("recurringInWindow classification", () => {
 const unmatched = (
   merchantKey: string | null,
   amount: number,
-  date: Date
+  date: Temporal.Instant
 ): RecurrenceTransaction => ({
   amount: -amount,
   category: "shopping",
@@ -409,19 +443,19 @@ const unmatched = (
 });
 
 describe("recurringMonthsInWindow", () => {
-  const asOf = new Date(2026, 8, 15);
-  const window = { from: new Date(asOf.getTime() - WINDOW_MS), to: asOf };
+  const asOf = localDate(2026, 8, 15);
+  const window = { from: asOf.subtract({ milliseconds: WINDOW_MS }), to: asOf };
 
   const transactions = [
-    ...monthlySeries("netflix", new Date(2025, 11, 5), 6),
+    ...monthlySeries("netflix", localDate(2025, 11, 5), 6),
     ...weeklyAmounts(
       "boulangerie",
-      new Date(2026, 1, 2),
+      localDate(2026, 1, 2),
       [600, 2400, 600, 2400, 600, 2400, 600, 2400]
     ),
-    unmatched(null, 999, new Date(2026, 1, 10)),
-    unmatched("one-off", 111, new Date(2026, 1, 12)),
-    unmatched(null, 5000, new Date(2024, 4, 1)),
+    unmatched(null, 999, localDate(2026, 1, 10)),
+    unmatched("one-off", 111, localDate(2026, 1, 12)),
+    unmatched(null, 5000, localDate(2024, 4, 1)),
   ];
 
   const months = recurringMonthsInWindow(
@@ -456,7 +490,7 @@ describe("recurringMonthsInWindow", () => {
 });
 
 const subscriptionCharge = (
-  date: Date,
+  date: Temporal.Instant,
   amount: number,
   original: { amount: number; currency: string } | null
 ): RecurrenceTransaction => ({
@@ -472,7 +506,7 @@ const subscriptionCharge = (
 });
 
 describe("stableAmounts", () => {
-  const may = new Date(2026, 4, 5);
+  const may = localDate(2026, 4, 5);
 
   it("reads the amounts the merchant charged when all share one original currency", () => {
     expect(
@@ -503,14 +537,14 @@ describe("stableAmounts", () => {
 });
 
 describe("recurringInWindow in a foreign currency", () => {
-  const asOf = new Date(2026, 8, 15);
-  const window = { from: new Date(asOf.getTime() - WINDOW_MS), to: asOf };
+  const asOf = localDate(2026, 8, 15);
+  const window = { from: asOf.subtract({ milliseconds: WINDOW_MS }), to: asOf };
   const bookedInEuros = [840, 990, 850, 1000, 860, 980];
 
   it("confirms a dollar subscription billed in euros that move with the rate", () => {
     const [detected] = recurringInWindow(
       bookedInEuros.map((amount, index) =>
-        subscriptionCharge(new Date(2025, 9 + index, 5), amount, {
+        subscriptionCharge(localDate(2025, 9 + index, 5), amount, {
           amount: 1000,
           currency: "USD",
         })
@@ -526,7 +560,7 @@ describe("recurringInWindow in a foreign currency", () => {
   it("only reaches likely without the original amounts", () => {
     const [detected] = recurringInWindow(
       bookedInEuros.map((amount, index) =>
-        subscriptionCharge(new Date(2025, 9 + index, 5), amount, null)
+        subscriptionCharge(localDate(2025, 9 + index, 5), amount, null)
       ),
       window
     );
@@ -536,7 +570,7 @@ describe("recurringInWindow in a foreign currency", () => {
   });
 
   it("keeps only the charges in the currency of the last one", () => {
-    const charges = monthlySeries("netflix", new Date(2025, 9, 5), 6).map(
+    const charges = monthlySeries("netflix", localDate(2025, 9, 5), 6).map(
       (charge, index) => (index < 2 ? { ...charge, currency: "GBP" } : charge)
     );
 
@@ -548,39 +582,45 @@ describe("recurringInWindow in a foreign currency", () => {
 });
 
 describe("recurringMonthsInWindow with a converter", () => {
-  const asOf = new Date(2026, 8, 15);
-  const window = { from: new Date(asOf.getTime() - WINDOW_MS), to: asOf };
+  const asOf = localDate(2026, 8, 15);
+  const window = { from: asOf.subtract({ milliseconds: WINDOW_MS }), to: asOf };
   const dollars = converterOf(
     "EUR",
     rateBookOf([
       {
         currency: "USD",
-        date: new Date("2026-01-01T00:00:00Z"),
+        date: Temporal.PlainDate.from("2026-01-01"),
         ratePerEur: 1.25,
       },
     ])
   );
 
-  const inDollars = (amount: number, date: Date): RecurrenceTransaction => ({
+  const inDollars = (
+    amount: number,
+    date: Temporal.Instant
+  ): RecurrenceTransaction => ({
     ...unmatched("shop", amount, date),
     currency: "USD",
   });
 
-  const inPounds = (amount: number, date: Date): RecurrenceTransaction => ({
+  const inPounds = (
+    amount: number,
+    date: Temporal.Instant
+  ): RecurrenceTransaction => ({
     ...unmatched("shop", amount, date),
     currency: "GBP",
   });
 
   const transactions = [
-    unmatched("bakery", 1000, new Date(2026, 2, 3)),
-    inDollars(2500, new Date(2026, 2, 10)),
-    inPounds(4000, new Date(2026, 2, 12)),
+    unmatched("bakery", 1000, localDate(2026, 2, 3)),
+    inDollars(2500, localDate(2026, 2, 10)),
+    inPounds(4000, localDate(2026, 2, 12)),
   ];
 
   it("adds each transaction as the converter values it and skips what it cannot", () => {
     expect(
       recurringMonthsInWindow(transactions, window, [], (tx) =>
-        dollars.amountOf(tx)
+        dollars.amountOf({ ...tx, date: plainDateOfInstant(tx.date) })
       )
     ).toEqual([
       {

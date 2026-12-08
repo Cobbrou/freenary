@@ -14,6 +14,7 @@ import {
   SettingsIcon,
 } from "kubai-icons-react/line";
 import { useMemo } from "react";
+import { Temporal } from "temporal-polyfill";
 
 import {
   accountName,
@@ -34,6 +35,7 @@ import { getLocale } from "@/paraglide/runtime.js";
 import { client, orpc } from "@/shared/api";
 import { OPERATOR_SETTINGS_SECTIONS, SETTINGS_SECTIONS } from "@/shared/config";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
+import { dateOf, instantOf } from "@/shared/lib/date-boundary";
 import { formatCurrency } from "@/shared/lib/format-currency";
 import { kubaiIcon } from "@/shared/lib/kubai-icon";
 import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
@@ -74,7 +76,7 @@ const SEARCH_DEBOUNCE_MS = 250;
 
 const TRANSACTIONS_SHOWN = 5;
 
-const EARLIEST_BANK_DATE = new Date(0);
+const EARLIEST_BANK_DATE = dateOf(Temporal.Instant.fromEpochMilliseconds(0));
 
 const DAY_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
@@ -124,7 +126,7 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
         limit: TRANSACTIONS_SHOWN,
         search,
         sort: "date",
-        to: new Date(),
+        to: dateOf(Temporal.Now.instant()),
       }),
     queryKey: ["command-menu", "transactions", search],
   });
@@ -182,7 +184,7 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
       ...transactionRows.map((transaction) => ({
         amount: formatCurrency(transaction.amount, transaction.currency),
         description: [
-          new Date(transaction.date).toLocaleDateString(locale, DAY_FORMAT),
+          instantOf(transaction.date).toLocaleString(locale, DAY_FORMAT),
           categoryLabel(transaction.category),
         ].join(" · "),
         group: m.command_menu_group_transactions(),

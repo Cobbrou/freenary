@@ -48,11 +48,7 @@ export const SwitchProviderDialog = ({
         <DialogClose render={<Button variant="tertiary" />}>
           {m.settings_cancel()}
         </DialogClose>
-        <Button
-          className="text-destructive hover:text-destructive"
-          onClick={onConfirm}
-          variant="ghost"
-        >
+        <Button onClick={onConfirm} variant="destructive">
           {m.settings_integrations_switch_confirm()}
         </Button>
       </DialogFooter>

@@ -137,6 +137,7 @@ function collectSelectItems(
   return out;
 }
 
+/** @systomic-parts SelectTrigger SelectContent */
 function Select({
   children,
   value,

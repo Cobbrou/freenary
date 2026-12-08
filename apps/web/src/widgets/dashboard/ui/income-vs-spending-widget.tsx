@@ -5,6 +5,7 @@ import { ChartTooltip } from "@freenary/ui/components/charts/tooltip";
 import type { TooltipRow } from "@freenary/ui/components/charts/tooltip";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useState } from "react";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { m } from "@/paraglide/messages.js";
@@ -27,7 +28,7 @@ import {
 interface IncomeVsSpendingWidgetProps {
   months: number;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }
 
 interface MonthRow extends Record<string, unknown> {
@@ -53,12 +54,12 @@ const tooltipSchema = z.object({
   ),
 });
 
-const monthOf = (label: string): Date => new Date(`${label}-01T00:00:00`);
+const monthOf = (label: string) => Temporal.PlainDate.from(`${label}-01`);
 
 const toRows = ({ currency, periods }: CashFlow): MonthRow[] =>
   periods.map((period) => ({
     incoming: period.incoming,
-    label: monthOf(period.label).toLocaleDateString(getLocale(), MONTH_LABEL),
+    label: monthOf(period.label).toLocaleString(getLocale(), MONTH_LABEL),
     outgoing: period.outgoing,
     tooltipRows: [
       {
@@ -78,7 +79,7 @@ const LegendDot = ({ color, label }: { color: string; label: string }) => (
   <li className="text-muted-foreground flex items-center gap-1.5 text-xs">
     <span
       aria-hidden="true"
-      className="size-2 shrink-0 rounded-[2px]"
+      className="size-2 shrink-0 rounded-xs"
       style={{ backgroundColor: color }}
     />
     {label}

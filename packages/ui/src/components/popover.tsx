@@ -4,6 +4,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@freenary/ui/lib/utils";
 import * as React from "react";
 
+/** @systomic-parts PopoverTrigger|anchor PopoverContent */
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />;
 }
@@ -12,6 +13,10 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
+/**
+ * @systomic-allow className layout p-* gap-* overflow-*
+ * @systomic-allow style none
+ */
 function PopoverContent({
   className,
   align = "center",

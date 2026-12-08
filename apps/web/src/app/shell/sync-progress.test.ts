@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
+import { dateOf } from "@/shared/lib/date-boundary";
+
 import { syncProgressShape } from "./sync-progress";
 import type { SyncProgress } from "./sync-progress";
 
@@ -9,7 +13,7 @@ const progress = (overrides: Partial<SyncProgress>): SyncProgress => ({
   categorised: 0,
   categorisedTotal: 0,
   phase: "importing",
-  startedAt: new Date(0),
+  startedAt: dateOf(Temporal.Instant.fromEpochMilliseconds(0)),
   transactionsImported: 0,
   ...overrides,
 });

@@ -3,6 +3,7 @@ import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
+import type { Temporal } from "temporal-polyfill";
 
 import {
   CategoryIcon,
@@ -114,7 +115,7 @@ const CategoryRow = ({
     <li>
       {onAsk ? (
         <button
-          className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-start transition-colors duration-100 outline-none focus-visible:ring-3"
+          className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+var(--spacing)*4)] cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-start transition-colors duration-100 outline-none select-none focus-visible:ring-3"
           onClick={() =>
             onAsk(
               m.widget_ask_category({
@@ -221,7 +222,7 @@ export const TopCategoriesWidget = ({
   count: number;
   onAsk?: (question: string) => void;
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
 }) => {
   const query = useMonthBreakdown(today);
 

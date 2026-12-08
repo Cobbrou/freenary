@@ -14,6 +14,7 @@ import { Skeleton } from "@freenary/ui/components/skeleton";
 import { BellIcon, BellOffIcon } from "kubai-icons-react/line";
 import { useId, useRef, useState } from "react";
 import type { Ref } from "react";
+import type { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import { useNow } from "@/shared/lib/calendar-day";
@@ -40,7 +41,7 @@ const GroupList = ({
   onOpen,
 }: {
   group: NotificationGroup;
-  now: Date;
+  now: Temporal.ZonedDateTime;
   onDismiss: (notification: NotificationEntry) => void;
   onOpen: (notification: NotificationEntry) => void;
 }) => {
@@ -49,13 +50,13 @@ const GroupList = ({
   return (
     <section aria-labelledby={labelId} className="flex flex-col">
       <h3
-        className="bg-popover text-muted-foreground sticky top-0 z-10 flex gap-1.5 px-2.5 pt-2 pb-0.5 text-[11px] leading-[14px] font-normal"
+        className="bg-popover text-muted-foreground sticky top-0 z-10 flex gap-1.5 px-2.5 pt-2 pb-0.5 text-[length:var(--fs-micro,11px)] leading-3.5 font-normal"
         id={labelId}
       >
         {group.isRead
           ? m.notifications_group_read()
           : m.notifications_group_unread()}
-        <span className="opacity-70">{group.total}</span>
+        <span className="tabular-nums opacity-70">{group.total}</span>
       </h3>
       <ul className="flex flex-col">
         {group.rows.map((row) =>
@@ -141,7 +142,7 @@ const PanelBody = ({
         >
           <BellOffIcon className="size-4" />
         </span>
-        <p className="text-foreground text-[13px] font-medium">
+        <p className="text-foreground text-[length:var(--fs-body,13px)] font-medium">
           {m.notifications_empty_title()}
         </p>
         <p className="text-muted-foreground text-xs">
@@ -153,7 +154,7 @@ const PanelBody = ({
 
   return (
     <div
-      className="flex max-h-[min(520px,calc(100svh-6rem))] flex-col overflow-y-auto overscroll-contain px-1 pt-0.5 pb-1"
+      className="flex max-h-[min(var(--spacing)*130,100svh-var(--spacing)*24)] flex-col overflow-y-auto overscroll-contain px-1 pt-0.5 pb-1"
       ref={listRef}
     >
       {groupsOf(center.notifications).map((group) => (
@@ -251,7 +252,7 @@ export const NotificationCenter = ({
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-90 max-w-[calc(100vw-1rem)] gap-0 overflow-hidden rounded-xl p-0"
+          className="w-90 max-w-[calc(100vw-1rem)] gap-0 overflow-hidden p-0"
           ref={popupRef}
           side="right"
           sideOffset={24}

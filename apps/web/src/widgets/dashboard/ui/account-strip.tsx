@@ -18,7 +18,7 @@ import { WidgetError } from "./widget-card";
 const SKELETON_TILES = 3;
 
 const TILE_CLASS =
-  "bg-surface-1 shadow-surface-1 hover:bg-surface-2 focus-visible:ring-ring/50 flex w-40 shrink-0 snap-start flex-col gap-3 rounded-xl border border-transparent p-3 transition-colors duration-100 outline-none focus-visible:ring-[3px]";
+  "bg-surface-1 shadow-surface-1 hover:bg-surface-2 focus-visible:ring-ring/50 flex w-40 shrink-0 snap-start flex-col gap-3 rounded-xl border border-transparent p-3 transition-colors duration-100 outline-none focus-visible:ring-3";
 
 const AccountTile = ({
   account,

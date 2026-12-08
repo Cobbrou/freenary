@@ -3,12 +3,14 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
+import { Temporal } from "temporal-polyfill";
 
+import { dateFromIsoString } from "../lib/temporal";
 import { incomeSummaryOf } from "../routers/notifications";
 import { notifyIncomeReceived } from "./income-received";
 import { NOTIFICATION_TYPES } from "./types";
 
-const SYNC_STARTED_AT = new Date("2026-11-30T08:00:00.000Z");
+const SYNC_STARTED_AT = Temporal.Instant.from("2026-11-30T08:00:00.000Z");
 
 beforeAll(async () => {
   await startTestDatabase();
@@ -48,7 +50,7 @@ const memberWith = async (
               ...transaction,
               counterpartyName: `Payer ${index}`,
               currency: "EUR",
-              date: new Date("2026-11-30T00:00:00.000Z"),
+              date: dateFromIsoString("2026-11-30T00:00:00.000Z"),
               description: `PAYMENT ${index}`,
             })),
           },
@@ -111,7 +113,10 @@ describe("notifyIncomeReceived", () => {
 
     expect(await notifyIncomeReceived(excluded, SYNC_STARTED_AT)).toBeNull();
     expect(
-      await notifyIncomeReceived(earlier, new Date(Date.now() + 60_000))
+      await notifyIncomeReceived(
+        earlier,
+        Temporal.Now.instant().add({ milliseconds: 60_000 })
+      )
     ).toBeNull();
   });
 });

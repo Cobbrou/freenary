@@ -5,6 +5,7 @@ import { BarXAxis } from "@freenary/ui/components/charts/bar-x-axis";
 import { ChartTooltip } from "@freenary/ui/components/charts/tooltip";
 import type { TooltipRow } from "@freenary/ui/components/charts/tooltip";
 import { Skeleton } from "@freenary/ui/components/skeleton";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { categoryChartColor, categoryLabel } from "@/entities/category";
@@ -27,7 +28,7 @@ import {
 
 interface SpendingByWeekWidgetProps {
   title?: string;
-  today: Date;
+  today: Temporal.PlainDate;
   weeks: number;
 }
 
@@ -53,7 +54,7 @@ const tooltipSchema = z.object({
   ),
 });
 
-const weekStart = (iso: string): Date => new Date(`${iso}T00:00:00`);
+const weekStart = (iso: string) => Temporal.PlainDate.from(iso);
 
 const toRows = (
   { categories, weeks }: StackedWeeks,
@@ -61,7 +62,7 @@ const toRows = (
 ): WeekRow[] =>
   weeks.map((week) => ({
     [OTHER_KEY]: week.otherMinor,
-    label: weekStart(week.start).toLocaleDateString(getLocale(), WEEK_LABEL),
+    label: weekStart(week.start).toLocaleString(getLocale(), WEEK_LABEL),
     tooltipRows: [
       ...categories.flatMap((category) => {
         const amount = week.amounts[category] ?? 0;
@@ -111,7 +112,7 @@ const Legend = ({
       >
         <span
           aria-hidden="true"
-          className="size-2 shrink-0 rounded-[2px]"
+          className="size-2 shrink-0 rounded-xs"
           style={{ backgroundColor: categoryChartColor(category) }}
         />
         {categoryLabel(category)}
@@ -121,7 +122,7 @@ const Legend = ({
       <li className="text-muted-foreground flex items-center gap-1.5 text-xs">
         <span
           aria-hidden="true"
-          className="size-2 shrink-0 rounded-[2px]"
+          className="size-2 shrink-0 rounded-xs"
           style={{ backgroundColor: OTHER_COLOR }}
         />
         {m.widget_spending_other()}

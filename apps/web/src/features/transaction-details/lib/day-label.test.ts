@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { bankDayLabel } from "./day-label";
 
-const TODAY = new Date(2026, 10, 10, 15);
+const TODAY = Temporal.PlainDate.from("2026-11-10");
 
 describe("bankDayLabel", () => {
   it("names today and yesterday", () => {

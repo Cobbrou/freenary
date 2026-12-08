@@ -86,16 +86,17 @@ export const AssistantTranscript = ({
         </div>
       </div>
       {!atBottom && (
-        <Button
-          aria-label={scrollLabel}
-          className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full"
-          onClick={catchUp}
-          size="icon"
-          type="button"
-          variant="tertiary"
-        >
-          <ArrowDownIcon />
-        </Button>
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
+          <Button
+            aria-label={scrollLabel}
+            onClick={catchUp}
+            size="icon"
+            type="button"
+            variant="tertiary"
+          >
+            <ArrowDownIcon />
+          </Button>
+        </div>
       )}
     </div>
   );

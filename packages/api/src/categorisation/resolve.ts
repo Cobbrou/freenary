@@ -1,4 +1,5 @@
 import { Data, Effect, Match, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import type { SpendingCategory } from "../lib/taxonomy";
 import {
@@ -498,7 +499,9 @@ const consultClassifier = Effect.fnUntraced(function* consultClassifier(
   const abstainedRecently =
     !phase.askedForByUser &&
     cached !== null &&
-    Date.now() - cached.classifiedAt.getTime() < ABSTENTION_RETRY_AFTER_MS;
+    Temporal.Now.instant().epochMilliseconds -
+      cached.classifiedAt.epochMilliseconds <
+      ABSTENTION_RETRY_AFTER_MS;
 
   if (abstainedRecently) {
     return { kind: "silent" } satisfies ProviderOutcome;

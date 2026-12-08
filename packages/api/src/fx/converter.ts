@@ -1,18 +1,24 @@
+import type { Temporal } from "temporal-polyfill";
+
 import type { RateBook } from "./rate-book";
 
 export interface Convertible {
   amount: number;
   currency: string;
-  date: Date;
+  date: Temporal.PlainDate;
   originalAmount?: number | null;
   originalCurrency?: string | null;
 }
 
 export interface Converter {
   amountOf: (transaction: Convertible) => number | null;
-  convert: (amountMinor: number, from: string, date: Date) => number | null;
+  convert: (
+    amountMinor: number,
+    from: string,
+    date: Temporal.PlainDate
+  ) => number | null;
   currency: string;
-  ratesAsOf: Date | null;
+  ratesAsOf: Temporal.PlainDate | null;
 }
 
 export interface Converted<T> {

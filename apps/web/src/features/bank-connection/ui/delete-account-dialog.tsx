@@ -32,8 +32,7 @@ export const DeleteAccountDialog = ({
           aria-label={m.bank_account_delete_aria_label({
             account: accountName,
           })}
-          className="text-destructive hover:text-destructive"
-          variant="tertiary"
+          variant="destructive"
         />
       }
     >
@@ -54,12 +53,7 @@ export const DeleteAccountDialog = ({
         <DialogClose render={<Button variant="tertiary" />}>
           {m.bank_account_delete_cancel()}
         </DialogClose>
-        <Button
-          className="text-destructive hover:text-destructive"
-          loading={isDeleting}
-          onClick={onConfirm}
-          variant="ghost"
-        >
+        <Button loading={isDeleting} onClick={onConfirm} variant="destructive">
           {m.bank_account_delete()}
         </Button>
       </DialogFooter>

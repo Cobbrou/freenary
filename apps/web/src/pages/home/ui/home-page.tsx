@@ -7,7 +7,7 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { orpc } from "@/shared/api";
 import { authClient, firstNameOf } from "@/shared/auth";
-import { startOfDay, useNow } from "@/shared/lib/calendar-day";
+import { useNow } from "@/shared/lib/calendar-day";
 import { NoBankAccount } from "@/shared/ui/no-bank-account";
 import { AccountStrip, DashboardGrid } from "@/widgets/dashboard";
 
@@ -22,7 +22,7 @@ const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long" };
 
 export const HomePage = () => {
   const now = useNow();
-  const today = startOfDay(now);
+  const today = now.toPlainDate();
   const { data: session } = authClient.useSession();
   const overview = useQuery(orpc.portfolio.getOverview.queryOptions());
   const dashboards = useQuery(dashboardsQueryOptions());
@@ -47,7 +47,7 @@ export const HomePage = () => {
           className="font-heading text-2xl font-semibold tracking-tight text-balance"
           suppressHydrationWarning
         >
-          {greetingFor(now.getHours(), firstName)}
+          {greetingFor(now.hour, firstName)}
         </h1>
         <HomeAskForm isStarting={isStarting} onAsk={startChat} />
         <HomeToCheckCta />
@@ -65,7 +65,9 @@ export const HomePage = () => {
           </h2>
           <span className="text-muted-foreground text-xs">
             {m.home_overview_hint({
-              month: now.toLocaleDateString(getLocale(), MONTH_FORMAT),
+              month: now
+                .toPlainDate()
+                .toLocaleString(getLocale(), MONTH_FORMAT),
             })}
           </span>
         </div>

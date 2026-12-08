@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import { OWN_COUNTERPARTY_STAGE } from "../categorisation/own-counterparty";
 import { AUTO_BAND_MIN_CONFIDENCE } from "../categorisation/resolve";
@@ -9,6 +10,7 @@ import type {
   ResolutionStage,
 } from "../categorisation/types";
 import { CASH_FLOW_ACCOUNT_TYPES } from "../lib/account-types";
+import { dateFromInstant, instantFromDate } from "../lib/temporal";
 import { NOTIFICATION_TYPES } from "./types";
 
 const CLASSIFIER_STAGES = [
@@ -28,13 +30,16 @@ export const TO_CHECK_WINDOW_DAYS = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const isRecent = (date: Date, now: Date): boolean =>
-  date.getTime() >= now.getTime() - TO_CHECK_WINDOW_DAYS * DAY_MS;
+const isRecent = (date: Temporal.Instant, now: Temporal.Instant): boolean =>
+  Temporal.Instant.compare(
+    date,
+    now.subtract({ milliseconds: TO_CHECK_WINDOW_DAYS * DAY_MS })
+  ) >= 0;
 
 export const lowConfidenceTransactionIds = (
-  transactions: readonly { date: Date; id: string }[],
+  transactions: readonly { date: Temporal.Instant; id: string }[],
   resolutions: readonly (ResolutionResult | undefined)[],
-  now: Date = new Date()
+  now: Temporal.Instant = Temporal.Now.instant()
 ): string[] =>
   transactions.flatMap((transaction, index) => {
     const resolution = resolutions[index];
@@ -73,11 +78,11 @@ export const stillToCheck: Prisma.TransactionWhereInput = {
 
 export const UNKNOWN_DESTINATION_GRACE_DAYS = 16;
 
-const daysBefore = (date: Date, days: number): Date =>
-  new Date(date.getTime() - days * DAY_MS);
+const daysBefore = (instant: Temporal.Instant, days: number) =>
+  dateFromInstant(instant.subtract({ milliseconds: days * DAY_MS }));
 
 const turnedDueSince = (
-  checkedAt: Date | null
+  checkedAt: Temporal.Instant | null
 ): Prisma.TransactionWhereInput[] =>
   checkedAt === null
     ? []
@@ -89,15 +94,15 @@ const turnedDueSince = (
                 gt: daysBefore(checkedAt, UNKNOWN_DESTINATION_GRACE_DAYS),
               },
             },
-            { createdAt: { gt: checkedAt } },
+            { createdAt: { gt: dateFromInstant(checkedAt) } },
           ],
         },
       ];
 
 const unknownDestinationsDueWhere = (
   userId: string,
-  now: Date,
-  checkedAt: Date | null
+  now: Temporal.Instant,
+  checkedAt: Temporal.Instant | null
 ): Prisma.TransactionWhereInput => {
   const due = {
     gte: daysBefore(now, TO_CHECK_WINDOW_DAYS),
@@ -184,18 +189,20 @@ export const raiseTransactionsToCheck = (
 
 const lastUnknownDestinationsCheck = async (
   userId: string
-): Promise<Date | null> => {
+): Promise<Temporal.Instant | null> => {
   const run = await prisma.syncRun.findUnique({
     select: { unknownDestinationsCheckedAt: true },
     where: { userId },
   });
 
-  return run?.unknownDestinationsCheckedAt ?? null;
+  const checkedAt = run?.unknownDestinationsCheckedAt;
+
+  return checkedAt ? instantFromDate(checkedAt) : null;
 };
 
 const raiseDueUnknownDestinations = async (
   userId: string,
-  now: Date
+  now: Temporal.Instant
 ): Promise<void> => {
   const checkedAt = await lastUnknownDestinationsCheck(userId);
   const due = await prisma.transaction.findMany({
@@ -209,14 +216,14 @@ const raiseDueUnknownDestinations = async (
   );
 
   await prisma.syncRun.updateMany({
-    data: { unknownDestinationsCheckedAt: now },
+    data: { unknownDestinationsCheckedAt: dateFromInstant(now) },
     where: { userId },
   });
 };
 
 export const raiseUnknownDestinations = (
   userId: string,
-  now: Date = new Date()
+  now: Temporal.Instant = Temporal.Now.instant()
 ): Effect.Effect<void> =>
   Effect.tryPromise(() => raiseDueUnknownDestinations(userId, now)).pipe(
     Effect.matchEffect({

@@ -1,4 +1,10 @@
-import { dayDelta, recentDateLabel } from "@/shared/lib/calendar-day";
+import type { Temporal } from "temporal-polyfill";
+
+import {
+  dayDelta,
+  localDayOf,
+  recentDateLabel,
+} from "@/shared/lib/calendar-day";
 
 const TIME_FORMAT: Intl.DateTimeFormatOptions = {
   hour: "numeric",
@@ -6,10 +12,14 @@ const TIME_FORMAT: Intl.DateTimeFormatOptions = {
 };
 
 export const notificationTimeLabel = (
-  createdAt: Date,
-  now: Date,
+  createdAt: Temporal.Instant,
+  now: Temporal.ZonedDateTime,
   locale: string
-): string =>
-  dayDelta(now, createdAt) === 0
-    ? createdAt.toLocaleTimeString(locale, TIME_FORMAT)
-    : recentDateLabel(createdAt, now, locale);
+): string => {
+  const day = localDayOf(createdAt);
+  const today = now.toPlainDate();
+
+  return dayDelta(today, day) === 0
+    ? createdAt.toLocaleString(locale, TIME_FORMAT)
+    : recentDateLabel(day, today, locale);
+};

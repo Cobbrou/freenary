@@ -5,6 +5,7 @@ import type { Prisma, TransactionClient } from "@freenary/db";
 import { env } from "@freenary/env/server";
 import { ORPCError } from "@orpc/server";
 import { Data, Effect, Option } from "effect";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { LOCALE } from "../assistant/turn";
@@ -34,6 +35,7 @@ import {
   releasePairedTransfers,
 } from "../lib/remove-bank-accounts";
 import { reopenConnection } from "../lib/reopen-connection";
+import { dateFromInstant } from "../lib/temporal";
 import { MANUAL_PROVIDER_ID } from "../providers/manual";
 import { getDefaultProvider, getProvider } from "../providers/registry";
 import type {
@@ -94,19 +96,21 @@ const readConnectionState = (
 };
 
 const issueStateNonce = async (userId: string): Promise<string> => {
-  const now = new Date();
+  const now = Temporal.Now.instant();
   const nonce = randomUUID();
 
   await prisma.$transaction([
     prisma.verification.deleteMany({
       where: {
-        expiresAt: { lte: now },
+        expiresAt: { lte: dateFromInstant(now) },
         identifier: BANK_CONNECTION_STATE_IDENTIFIER,
       },
     }),
     prisma.verification.create({
       data: {
-        expiresAt: new Date(now.getTime() + BANK_CONNECTION_STATE_TTL_MS),
+        expiresAt: dateFromInstant(
+          now.add({ milliseconds: BANK_CONNECTION_STATE_TTL_MS })
+        ),
         id: nonce,
         identifier: BANK_CONNECTION_STATE_IDENTIFIER,
         value: userId,
@@ -123,7 +127,7 @@ const claimStateNonce = async (
 ): Promise<boolean> => {
   const { count } = await prisma.verification.deleteMany({
     where: {
-      expiresAt: { gt: new Date() },
+      expiresAt: { gt: dateFromInstant(Temporal.Now.instant()) },
       id: nonce,
       identifier: BANK_CONNECTION_STATE_IDENTIFIER,
       value: userId,
@@ -151,7 +155,7 @@ type ExchangedConnection = Prisma.BankConnectionGetPayload<{
 interface Exchanged {
   readonly connection: ExchangedConnection;
   readonly leftOutAccountIds: readonly string[];
-  readonly syncStartedAt: Date | null;
+  readonly syncStartedAt: Temporal.Instant | null;
 }
 
 const exchangeOnce = exchangeOnceWith<Exchanged>();
@@ -173,7 +177,7 @@ const findExchanged = async (
 const startFirstSync = (
   userId: string,
   connectionId: string
-): Promise<Date | null> =>
+): Promise<Temporal.Instant | null> =>
   Effect.runPromise(
     Effect.tryPromise({
       catch: (cause) => new FirstSyncNotStarted({ cause }),
@@ -523,7 +527,7 @@ export const bankConnectionRouter = {
         leftOutAccountIds: [...leftOutAccountIds],
         returnTo: connectionState.returnTo,
         sessionId: connection.providerSessionId,
-        syncStartedAt,
+        syncStartedAt: syncStartedAt && dateFromInstant(syncStartedAt),
       };
     }),
 

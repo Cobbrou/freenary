@@ -1,10 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { convertRows, converterOf } from "./converter";
 import { rateBookOf } from "./rate-book";
 
-const MAY_FIRST = new Date("2026-05-01T00:00:00Z");
-const MAY_FIFTH = new Date("2026-05-05T00:00:00Z");
+const MAY_FIRST = Temporal.PlainDate.from("2026-05-01");
+const MAY_FIFTH = Temporal.PlainDate.from("2026-05-05");
 
 const euros = converterOf(
   "EUR",
@@ -57,7 +59,7 @@ describe("converterOf", () => {
       euros.amountOf({
         amount: -1100,
         currency: "USD",
-        date: new Date("2026-04-01T00:00:00Z"),
+        date: Temporal.PlainDate.from("2026-04-01"),
       })
     ).toBeNull();
   });
@@ -65,7 +67,7 @@ describe("converterOf", () => {
   it("converts a bare amount and carries its currency and rate date", () => {
     expect(euros.convert(2200, "USD", MAY_FIFTH)).toBe(2000);
     expect(euros.currency).toBe("EUR");
-    expect(euros.ratesAsOf).toEqual(MAY_FIRST);
+    expect(euros.ratesAsOf?.equals(MAY_FIRST)).toBe(true);
   });
 });
 

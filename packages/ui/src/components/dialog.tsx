@@ -88,6 +88,7 @@ const DialogExitContext = createContext<{
   alert: boolean;
 } | null>(null);
 
+/** @systomic-parts DialogContent DialogTitle */
 function Dialog({
   children,
   open: openProp,
@@ -209,6 +210,10 @@ interface DialogContentProps extends HTMLAttributes<HTMLDivElement> {
   finalFocus?: DialogPrimitive.Popup.Props["finalFocus"];
 }
 
+/**
+ * @systomic-allow className layout p-* overflow-*
+ * @systomic-allow style none
+ */
 const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
   (
     {

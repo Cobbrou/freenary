@@ -1,3 +1,5 @@
+import { Temporal } from "temporal-polyfill";
+
 import {
   CATEGORY_GROUP_FALLBACKS,
   CATEGORY_GROUP_OF,
@@ -5,6 +7,7 @@ import {
   resolveCategorySlug,
 } from "./taxonomy";
 import type { CategoryGroup, SpendingCategory } from "./taxonomy";
+import { plainDateOfInstant } from "./temporal";
 
 export interface CategoryRef {
   categorySlug: string | null;
@@ -19,9 +22,6 @@ const GROUP_OUTSIDE_THE_TAXONOMY = "spending" satisfies CategoryGroup;
 
 const AVERAGE_MONTH_MS = 30.436875 * 24 * 60 * 60 * 1000;
 const MONTHS_PER_YEAR = 12;
-
-const daysInUtcMonth = (year: number, month: number): number =>
-  new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
 
 export const groupOfCategoryRef = (ref: CategoryRef): CategoryGroup => {
   const slug = ref.categorySlug ? resolveCategorySlug(ref.categorySlug) : null;
@@ -41,31 +41,45 @@ export const categoryOfCategoryRef = (ref: CategoryRef): SpendingCategory => {
   return slug ?? CATEGORY_GROUP_FALLBACKS[groupOfCategoryRef(ref)];
 };
 
-export const monthSpan = (from: Date, to: Date): number =>
-  Math.max(1, Math.round((to.getTime() - from.getTime()) / AVERAGE_MONTH_MS));
+export const monthSpan = (
+  from: Temporal.Instant,
+  to: Temporal.Instant
+): number =>
+  Math.max(
+    1,
+    Math.round(
+      (to.epochMilliseconds - from.epochMilliseconds) / AVERAGE_MONTH_MS
+    )
+  );
 
-export const incomeMonthCount = (from: Date, to: Date): number => {
-  if (to.getTime() <= from.getTime()) {
+export const incomeMonthCount = (
+  from: Temporal.Instant,
+  to: Temporal.Instant
+): number => {
+  if (Temporal.Instant.compare(to, from) <= 0) {
     return 1;
   }
 
+  const fromDay = plainDateOfInstant(from);
+  const toDay = plainDateOfInstant(to);
+
   const monthDiff =
-    (to.getUTCFullYear() - from.getUTCFullYear()) * MONTHS_PER_YEAR +
-    (to.getUTCMonth() - from.getUTCMonth());
+    (toDay.year - fromDay.year) * MONTHS_PER_YEAR +
+    (toDay.month - fromDay.month);
 
-  const anchorDay = Math.min(
-    from.getUTCDate(),
-    daysInUtcMonth(to.getUTCFullYear(), to.getUTCMonth())
-  );
+  const anchorDay = Math.min(fromDay.day, toDay.daysInMonth);
 
-  const completedCycles =
-    to.getUTCDate() < anchorDay ? monthDiff - 1 : monthDiff;
+  const completedCycles = toDay.day < anchorDay ? monthDiff - 1 : monthDiff;
 
   return Math.max(1, completedCycles + 1);
 };
 
-export const periodMonthCount = (from: Date, to: Date, now: Date): number => {
-  const elapsedEnd = to.getTime() < now.getTime() ? to : now;
+export const periodMonthCount = (
+  from: Temporal.Instant,
+  to: Temporal.Instant,
+  now: Temporal.Instant
+): number => {
+  const elapsedEnd = Temporal.Instant.compare(to, now) < 0 ? to : now;
 
   return monthSpan(from, elapsedEnd);
 };

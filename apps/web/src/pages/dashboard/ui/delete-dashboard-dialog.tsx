@@ -38,12 +38,7 @@ export const DeleteDashboardDialog = ({
         <DialogClose render={<Button variant="tertiary" />}>
           {m.settings_cancel()}
         </DialogClose>
-        <Button
-          className="text-destructive hover:text-destructive"
-          loading={isDeleting}
-          onClick={onConfirm}
-          variant="ghost"
-        >
+        <Button loading={isDeleting} onClick={onConfirm} variant="destructive">
           {m.dashboard_delete_confirm()}
         </Button>
       </DialogFooter>

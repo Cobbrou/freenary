@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import prisma, { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
 import { MAX_ACCOUNT_NAME_LENGTH } from "../lib/account-name";
 import { countedAccountsOf } from "../lib/account-types";
-import { balancesOf } from "../lib/accounts-summary";
+import { balancesOf, withBalanceInstants } from "../lib/accounts-summary";
 import {
   balanceHistory,
   monthEndsBefore,
@@ -19,6 +20,12 @@ import {
   holdingsSummaryOf,
   netWorthOf,
 } from "../lib/net-worth";
+import {
+  dateFromInstant,
+  plainDateFromUtcDate,
+  ratesAsOfIso,
+  utcDateFromPlainDate,
+} from "../lib/temporal";
 import { userConverter } from "../lib/user-currency";
 import { MANUAL_PROVIDER_ID, MANUAL_SESSION_ID } from "../providers/manual";
 import { PROVIDER_ACCOUNT_TYPES } from "../providers/types";
@@ -33,7 +40,7 @@ const storeManualBalance = async (
   currency: string,
   balanceMinor: number
 ) => {
-  const balanceAt = new Date();
+  const balanceAt = dateFromInstant(Temporal.Now.instant());
 
   await prisma.bankAccount.update({
     data: { balanceAt, balanceMinor },
@@ -129,7 +136,8 @@ export const portfolioRouter = {
     )
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
-      const [firstMonthEnd] = monthEndsBefore(input.today, input.months);
+      const today = plainDateFromUtcDate(input.today);
+      const [firstMonthEnd] = monthEndsBefore(today, input.months);
 
       const [accounts, transactions, converter] = await Promise.all([
         prisma.bankAccount.findMany({
@@ -146,26 +154,35 @@ export const portfolioRouter = {
           select: { accountId: true, amount: true, currency: true, date: true },
           where: {
             account: countedAccountsOf(userId),
-            date: { gt: firstMonthEnd },
+            date: {
+              gte:
+                firstMonthEnd &&
+                utcDateFromPlainDate(firstMonthEnd.add({ days: 1 })),
+            },
           },
         }),
-        userConverter(userId, firstMonthEnd ?? input.today, input.today),
+        userConverter(userId, firstMonthEnd ?? today, today),
       ]);
+
+      const heldAccounts = accounts.map(withBalanceInstants);
 
       return {
         currency: converter.currency,
         points: balanceHistory(
-          accounts,
-          transactions,
+          heldAccounts,
+          transactions.map((transaction) => ({
+            ...transaction,
+            date: plainDateFromUtcDate(transaction.date),
+          })),
           converter,
-          input.today,
+          today,
           input.months
         ),
-        ratesAsOf: converter.ratesAsOf?.toISOString() ?? null,
+        ratesAsOf: ratesAsOfIso(converter.ratesAsOf),
         unconvertedCurrencies: unconvertedHistoryCurrencies(
-          accounts,
+          heldAccounts,
           converter,
-          input.today
+          today
         ),
       };
     }),
@@ -173,8 +190,8 @@ export const portfolioRouter = {
   getOverview: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;
 
-    const now = new Date();
-    const [accounts, holdings, converter] = await Promise.all([
+    const now = Temporal.Now.plainDateISO("UTC");
+    const [storedAccounts, holdings, converter] = await Promise.all([
       prisma.bankAccount.findMany({
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: {
@@ -205,6 +222,10 @@ export const portfolioRouter = {
       userConverter(userId, now, now),
     ]);
 
+    const accounts = storedAccounts.map(withBalanceInstants);
+    const currentAccounts = currentAccountsOf(accounts, converter, now);
+    const netWorth = netWorthOf(accounts, converter, now);
+
     return {
       accounts: accounts.map((account) => ({
         balanceMinor: account.balanceMinor,
@@ -229,16 +250,24 @@ export const portfolioRouter = {
         type: account.type,
       })),
       currency: converter.currency,
-      currentAccounts: currentAccountsOf(accounts, converter, now),
+      currentAccounts: {
+        ...currentAccounts,
+        balancesAt:
+          currentAccounts.balancesAt &&
+          dateFromInstant(currentAccounts.balancesAt),
+      },
       holdings: holdingsSummaryOf(holdings, converter, now),
-      netWorth: netWorthOf(accounts, converter, now),
-      ratesAsOf: converter.ratesAsOf?.toISOString() ?? null,
+      netWorth: {
+        ...netWorth,
+        balancesAt: netWorth.balancesAt && dateFromInstant(netWorth.balancesAt),
+      },
+      ratesAsOf: ratesAsOfIso(converter.ratesAsOf),
     };
   }),
 
   listHoldings: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;
-    const now = new Date();
+    const now = Temporal.Now.plainDateISO("UTC");
     const [holdings, converter] = await Promise.all([
       prisma.holding.findMany({
         orderBy: [{ valuationMinor: "desc" }, { id: "asc" }],
@@ -271,7 +300,7 @@ export const portfolioRouter = {
         quantity: holding.quantity.toString(),
         unitCost: holding.unitCost?.toString() ?? null,
       })),
-      ratesAsOf: converter.ratesAsOf?.toISOString() ?? null,
+      ratesAsOf: ratesAsOfIso(converter.ratesAsOf),
     };
   }),
 

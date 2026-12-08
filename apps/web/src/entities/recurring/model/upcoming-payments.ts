@@ -1,12 +1,9 @@
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import type { AppRouter } from "@freenary/api/routers/index";
 import type { InferRouterOutputs } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 
-import {
-  addDays,
-  dayDelta,
-  localDayOfBankDate,
-} from "@/shared/lib/calendar-day";
+import { bankDayOf, dayDelta } from "@/shared/lib/calendar-day";
 import { readableName } from "@/shared/lib/text";
 
 export type RecurringData =
@@ -23,7 +20,7 @@ export interface UpcomingPayment {
   category: SpendingCategory;
   confidence: RecurrenceConfidence;
   currency: string;
-  date: Date;
+  date: Temporal.PlainDate;
   daysAway: number;
   id: string;
   kind: RecurrenceKind;
@@ -48,15 +45,15 @@ export const merchantLabel = (item: RecurringItem): string =>
   readableName(item.merchantName ?? item.merchantKey);
 
 const rollForwardToNextSlot = (
-  expected: Date,
+  expected: Temporal.PlainDate,
   cadenceDays: number,
-  asOf: Date
-): Date => {
+  asOf: Temporal.PlainDate
+): Temporal.PlainDate => {
   let when = expected;
   let steps = 0;
 
   while (dayDelta(asOf, when) < 0 && steps < MAX_PROJECTED_OCCURRENCES) {
-    when = addDays(when, cadenceDays);
+    when = when.add({ days: cadenceDays });
     steps += 1;
   }
 
@@ -65,18 +62,19 @@ const rollForwardToNextSlot = (
 
 export const upcomingPayments = (
   items: RecurringItem[],
-  asOf: Date,
+  asOf: Temporal.PlainDate,
   horizonDays: number
 ): UpcomingPayment[] => {
   const payments: UpcomingPayment[] = [];
 
   for (const item of items) {
     const cadenceDays = usableCadenceDays(item);
-    const expected = localDayOfBankDate(item.nextExpected);
 
-    if (cadenceDays === NO_USABLE_CADENCE || Number.isNaN(expected.getTime())) {
+    if (cadenceDays === NO_USABLE_CADENCE) {
       continue;
     }
+
+    const expected = bankDayOf(item.nextExpected);
 
     let when = rollForwardToNextSlot(expected, cadenceDays, asOf);
     let daysAway = dayDelta(asOf, when);
@@ -101,13 +99,15 @@ export const upcomingPayments = (
         reportingAmountMinor: item.reportingAmountMinor,
       });
 
-      when = addDays(when, cadenceDays);
+      when = when.add({ days: cadenceDays });
       daysAway = dayDelta(asOf, when);
       emitted += 1;
     }
   }
 
-  return payments.toSorted((a, b) => a.date.getTime() - b.date.getTime());
+  return payments.toSorted((a, b) =>
+    Temporal.PlainDate.compare(a.date, b.date)
+  );
 };
 
 export const reportingTotalOf = (

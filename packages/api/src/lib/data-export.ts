@@ -267,13 +267,16 @@ export type StoredTransaction = Omit<
   | "date"
   | "transactionDate"
   | "valueDate"
-> & {
-  createdAt: Date;
-  creditorIdentifications: Prisma.JsonValue;
-  date: Date;
-  transactionDate: Date | null;
-  valueDate: Date | null;
-};
+> &
+  Prisma.TransactionGetPayload<{
+    select: {
+      createdAt: true;
+      creditorIdentifications: true;
+      date: true;
+      transactionDate: true;
+      valueDate: true;
+    };
+  }>;
 
 export type StoredHolding = Omit<
   ExportedHolding,
@@ -282,11 +285,11 @@ export type StoredHolding = Omit<
   quantity: StoredDecimal;
   unitCost: StoredDecimal | null;
   unitValue: StoredDecimal | null;
-  valuedAt: Date | null;
-};
+} & Prisma.HoldingGetPayload<{ select: { valuedAt: true } }>;
 
-const isoOrNull = (value: Date | null): string | null =>
-  value === null ? null : value.toISOString();
+const isoOrNull = (
+  value: { toISOString: () => string } | null
+): string | null => (value === null ? null : value.toISOString());
 
 export const exportTransaction = (
   row: StoredTransaction

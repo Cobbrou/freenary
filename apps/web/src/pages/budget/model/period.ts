@@ -5,8 +5,10 @@ import {
 } from "@freenary/api/lib/budget-month";
 import type {
   BudgetMonth,
+  BudgetMonthRange,
   BudgetMonthRule,
 } from "@freenary/api/lib/budget-month";
+import { Temporal } from "temporal-polyfill";
 
 import { m } from "@/paraglide/messages.js";
 import type { Locale } from "@/paraglide/runtime.js";
@@ -28,10 +30,7 @@ const MONTHS_IN_RANGE = {
   "3M": 3,
 } satisfies Record<TimeRange, number>;
 
-const SHORT_MONTH: Intl.DateTimeFormatOptions = {
-  month: "short",
-  timeZone: "UTC",
-};
+const SHORT_MONTH: Intl.DateTimeFormatOptions = { month: "short" };
 
 export const TIME_RANGES: TimeRange[] = ["1M", "3M", "1Y"];
 
@@ -42,26 +41,28 @@ export const isMultiMonth = (range: TimeRange) => range !== "1M";
 
 export const rangeMonths = (range: TimeRange): number => MONTHS_IN_RANGE[range];
 
-export const formatMonthYear = (date: Date, locale: Locale): string =>
-  date.toLocaleDateString(locale, {
-    month: "long",
-    timeZone: "UTC",
-    year: "numeric",
-  });
+export const formatMonthYear = (
+  day: Temporal.PlainDate,
+  locale: Locale
+): string => day.toLocaleString(locale, { month: "long", year: "numeric" });
 
-const formatShortMonthSpan = (from: Date, to: Date, locale: Locale): string => {
-  const fromMonth = from.toLocaleDateString(locale, SHORT_MONTH);
-  const toMonth = to.toLocaleDateString(locale, SHORT_MONTH);
-  const fromYear = from.getUTCFullYear();
-  const toYear = to.getUTCFullYear();
+const formatShortMonthSpan = (
+  from: Temporal.PlainDate,
+  to: Temporal.PlainDate,
+  locale: Locale
+): string => {
+  const fromMonth = from.toLocaleString(locale, SHORT_MONTH);
+  const toMonth = to.toLocaleString(locale, SHORT_MONTH);
+  const fromYear = from.year;
+  const toYear = to.year;
 
   return fromYear === toYear
     ? `${fromMonth} – ${toMonth} ${toYear}`
     : `${fromMonth} ${fromYear} – ${toMonth} ${toYear}`;
 };
 
-const firstDayOf = ({ month, year }: BudgetMonth): Date =>
-  new Date(Date.UTC(year, month, 1));
+const firstDayOf = ({ month, year }: BudgetMonth): Temporal.PlainDate =>
+  Temporal.PlainDate.from({ day: 1, month: month + 1, year });
 
 export const formatPeriodLabel = (
   anchor: BudgetMonth,
@@ -88,4 +89,5 @@ export const computeDateRange = (
   month: number,
   range: TimeRange,
   rule: BudgetMonthRule
-) => budgetMonthsRange({ month, year }, rangeMonths(range), rule);
+): BudgetMonthRange =>
+  budgetMonthsRange({ month, year }, rangeMonths(range), rule);

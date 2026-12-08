@@ -38,7 +38,7 @@ export const NotFound = () => {
         >
           <motion.p
             aria-hidden="true"
-            className="text-primary text-[7rem] leading-none font-bold sm:text-[9rem]"
+            className="text-primary text-[length:calc(var(--spacing)*28)] leading-none font-bold sm:text-[length:calc(var(--spacing)*36)]"
             variants={BLOCK_VARIANTS}
           >
             404

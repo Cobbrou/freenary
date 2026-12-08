@@ -1,6 +1,7 @@
 import { isCalendarBudgetMonth } from "@freenary/api/lib/budget-month";
 import type {
   BudgetMonth,
+  BudgetMonthRange,
   BudgetMonthRule,
 } from "@freenary/api/lib/budget-month";
 import { Button } from "@freenary/ui/components/button";
@@ -13,10 +14,12 @@ import {
   SelectTrigger,
 } from "@freenary/ui/components/select";
 import { ChevronLeftIcon, ChevronRightIcon } from "kubai-icons-react/line";
+import { Temporal } from "temporal-polyfill";
 
 import { formatBudgetMonthSpan } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
+import { localDateOf, localDayOfDate } from "@/shared/lib/date-boundary";
 import { useHoverIntent } from "@/shared/ui/list-controls";
 import { ValueTabs } from "@/shared/ui/value-tabs";
 
@@ -29,11 +32,13 @@ import {
 } from "../model/period";
 import type { AggregationMode, TimeRange } from "../model/period";
 
+const lastDayOf = (month: Temporal.PlainYearMonth) =>
+  month.toPlainDate({ day: month.daysInMonth });
+
 export const PeriodNavigator = ({
   aggregation,
   anchor,
-  from,
-  to,
+  days,
   range,
   rule,
   firstMonth,
@@ -46,27 +51,28 @@ export const PeriodNavigator = ({
 }: {
   aggregation: AggregationMode;
   anchor: BudgetMonth;
-  from: Date;
-  to: Date;
+  days: BudgetMonthRange;
   range: TimeRange;
   rule: BudgetMonthRule;
-  firstMonth?: Date;
-  lastMonth?: Date;
+  firstMonth?: Temporal.PlainYearMonth;
+  lastMonth?: Temporal.PlainYearMonth;
   onAggregationChange: (mode: AggregationMode) => void;
   onRangeChange: (range: TimeRange) => void;
   onRangeIntent: (range: TimeRange) => void;
   onMonthChange: (year: number, month: number) => void;
   onMonthIntent: (year: number, month: number) => void;
 }) => {
-  const anchorMonth = anchor.month;
   const anchorYear = anchor.year;
-  const lastDayOfAnchorMonth = new Date(anchorYear, anchorMonth + 1, 0);
-  const lastDataDay = lastMonth
-    ? new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0)
-    : undefined;
+  const anchorMonth = Temporal.PlainYearMonth.from({
+    month: anchor.month + 1,
+    year: anchorYear,
+  });
 
-  const firstYear = firstMonth?.getFullYear() ?? anchorYear;
-  const lastYear = lastMonth?.getFullYear() ?? anchorYear;
+  const lastDayOfAnchorMonth = lastDayOf(anchorMonth);
+  const lastDataDay = lastMonth ? lastDayOf(lastMonth) : undefined;
+
+  const firstYear = firstMonth?.year ?? anchorYear;
+  const lastYear = lastMonth?.year ?? anchorYear;
   const selectableYears = Array.from(
     {
       length:
@@ -78,22 +84,30 @@ export const PeriodNavigator = ({
   const step = rangeMonths(range);
 
   const navigate = (direction: number) => {
-    const stepped = new Date(anchorYear, anchorMonth + direction * step, 1);
+    const stepped = anchorMonth.add({ months: direction * step });
 
-    onMonthChange(stepped.getFullYear(), stepped.getMonth());
+    onMonthChange(stepped.year, stepped.month - 1);
   };
 
   const stepIntent = useHoverIntent<number>((direction) => {
-    const stepped = new Date(anchorYear, anchorMonth + direction * step, 1);
+    const stepped = anchorMonth.add({ months: direction * step });
 
-    onMonthIntent(stepped.getFullYear(), stepped.getMonth());
+    onMonthIntent(stepped.year, stepped.month - 1);
   });
 
   const canGoBack =
-    !firstMonth || new Date(anchorYear, anchorMonth - step, 1) >= firstMonth;
+    !firstMonth ||
+    Temporal.PlainYearMonth.compare(
+      anchorMonth.subtract({ months: step }),
+      firstMonth
+    ) >= 0;
 
   const canGoForward =
-    !lastMonth || new Date(anchorYear, anchorMonth + 1, 1) <= lastMonth;
+    !lastMonth ||
+    Temporal.PlainYearMonth.compare(
+      anchorMonth.add({ months: 1 }),
+      lastMonth
+    ) <= 0;
 
   return (
     <div className="flex items-center justify-between">
@@ -132,17 +146,25 @@ export const PeriodNavigator = ({
             aria-label={m.budget_period_pick_label()}
             calendarProps={{
               disabled: [
-                ...(firstMonth ? [{ before: firstMonth }] : []),
-                ...(lastDataDay ? [{ after: lastDataDay }] : []),
+                ...(firstMonth
+                  ? [
+                      {
+                        before: localDateOf(firstMonth.toPlainDate({ day: 1 })),
+                      },
+                    ]
+                  : []),
+                ...(lastDataDay ? [{ after: localDateOf(lastDataDay) }] : []),
               ],
             }}
             clearable={false}
             onValueChange={(date) => {
               if (date) {
-                onMonthChange(date.getFullYear(), date.getMonth());
+                const picked = localDayOfDate(date);
+
+                onMonthChange(picked.year, picked.month - 1);
               }
             }}
-            value={lastDayOfAnchorMonth}
+            value={localDateOf(lastDayOfAnchorMonth)}
             variant="ghost"
           />
         )}
@@ -158,7 +180,7 @@ export const PeriodNavigator = ({
         </Button>
         {isCalendarBudgetMonth(rule) ? null : (
           <span className="text-muted-foreground text-xs tabular-nums">
-            {formatBudgetMonthSpan({ from, to }, getLocale())}
+            {formatBudgetMonthSpan(days, getLocale())}
           </span>
         )}
       </div>

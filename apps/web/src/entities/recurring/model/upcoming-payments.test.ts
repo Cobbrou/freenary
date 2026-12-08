@@ -1,11 +1,19 @@
 import { afterAll, describe, expect, it } from "bun:test";
 
-import { localDayOfBankDate } from "@/shared/lib/calendar-day";
+import { Temporal } from "temporal-polyfill";
+
+import { bankDayOf, localDayOf } from "@/shared/lib/calendar-day";
 
 import { reportingTotalOf, upcomingPayments } from "./upcoming-payments";
 import type { RecurringItem } from "./upcoming-payments";
 
 const HORIZON_DAYS = 30;
+
+const day = (value: string) => Temporal.PlainDate.from(value);
+
+const NANOSECONDS_PER_MINUTE = 60_000_000_000;
+
+const bankDate = (value: string) => `${value}T00:00:00.000Z`;
 
 const item = (overrides: Partial<RecurringItem> = {}): RecurringItem => ({
   amountSpread: 0,
@@ -26,21 +34,21 @@ const item = (overrides: Partial<RecurringItem> = {}): RecurringItem => ({
 });
 
 describe("upcomingPayments", () => {
-  const asOf = new Date(2026, 8, 8);
+  const asOf = day("2026-09-08");
 
   it("rolls a next date already behind today onto its next slot rather than reporting it as due now", () => {
     const staleNextExpected = item({
-      nextExpected: new Date(2026, 7, 3).toISOString(),
+      nextExpected: bankDate("2026-08-03"),
     });
 
     const [first] = upcomingPayments([staleNextExpected], asOf, HORIZON_DAYS);
 
-    expect(first?.date).toEqual(new Date(2026, 9, 2));
+    expect(first?.date.toString()).toBe("2026-10-02");
     expect(first?.daysAway).toBe(24);
   });
 
   it("counts a payment due today as zero days away", () => {
-    const today = item({ nextExpected: new Date(2026, 8, 8).toISOString() });
+    const today = item({ nextExpected: bankDate("2026-09-08") });
 
     expect(upcomingPayments([today], asOf, HORIZON_DAYS)[0]?.daysAway).toBe(0);
   });
@@ -49,7 +57,7 @@ describe("upcomingPayments", () => {
     const weekly = item({
       frequency: "weekly",
       intervalDays: 7,
-      nextExpected: new Date(2026, 8, 9).toISOString(),
+      nextExpected: bankDate("2026-09-09"),
     });
 
     expect(
@@ -58,10 +66,10 @@ describe("upcomingPayments", () => {
   });
 
   it("excludes an occurrence past the horizon and keeps one on it", () => {
-    const onEdge = item({ nextExpected: new Date(2026, 9, 8).toISOString() });
+    const onEdge = item({ nextExpected: bankDate("2026-10-08") });
     const beyond = item({
       merchantKey: "gym",
-      nextExpected: new Date(2026, 9, 9).toISOString(),
+      nextExpected: bankDate("2026-10-09"),
     });
 
     expect(upcomingPayments([onEdge, beyond], asOf, HORIZON_DAYS)).toHaveLength(
@@ -70,11 +78,11 @@ describe("upcomingPayments", () => {
   });
 
   it("orders occurrences from several patterns by date", () => {
-    const later = item({ nextExpected: new Date(2026, 8, 20).toISOString() });
+    const later = item({ nextExpected: bankDate("2026-09-20") });
     const sooner = item({
       merchantKey: "rent",
       merchantName: "Landlord",
-      nextExpected: new Date(2026, 8, 10).toISOString(),
+      nextExpected: bankDate("2026-09-10"),
     });
 
     expect(
@@ -86,7 +94,7 @@ describe("upcomingPayments", () => {
     const stalledAYearBackOnAFiveDayCadence = item({
       frequency: "weekly",
       intervalDays: 5,
-      nextExpected: new Date(2025, 8, 15).toISOString(),
+      nextExpected: bankDate("2025-09-15"),
     });
 
     expect(
@@ -96,7 +104,7 @@ describe("upcomingPayments", () => {
 });
 
 describe("reportingTotalOf", () => {
-  const asOf = new Date(2026, 8, 8);
+  const asOf = day("2026-09-08");
 
   it("adds each payment in the reporting currency and counts the ones without a rate", () => {
     const upcoming = upcomingPayments(
@@ -142,17 +150,22 @@ describe("bank dates west and east of UTC", () => {
   });
 
   it.each([
-    ["America/Martinique", "2026-09-08T14:00:00.000Z", 240],
-    ["Europe/Paris", "2026-09-08T08:00:00.000Z", -120],
+    ["America/Martinique", "2026-09-08T14:00:00.000Z", -240],
+    ["Europe/Paris", "2026-09-08T08:00:00.000Z", 120],
   ])(
     "counts a payment due today as zero days away in %s",
     (timeZone, asOf, offsetMinutes) => {
       process.env.TZ = timeZone;
 
-      expect(new Date(asOf).getTimezoneOffset()).toBe(offsetMinutes);
-      expect(localDayOfBankDate(dueToday.nextExpected).getDate()).toBe(8);
+      const now = Temporal.Instant.from(asOf);
+
+      expect(now.toZonedDateTimeISO(timeZone).offsetNanoseconds).toBe(
+        offsetMinutes * NANOSECONDS_PER_MINUTE
+      );
+
+      expect(bankDayOf(dueToday.nextExpected).day).toBe(8);
       expect(
-        upcomingPayments([dueToday], new Date(asOf), HORIZON_DAYS)[0]?.daysAway
+        upcomingPayments([dueToday], localDayOf(now), HORIZON_DAYS)[0]?.daysAway
       ).toBe(0);
     }
   );
@@ -165,12 +178,12 @@ describe("bank dates west and east of UTC", () => {
       nextExpected: "2026-03-26T00:00:00.000Z",
     });
 
-    const upcoming = upcomingPayments([weekly], new Date(2026, 2, 26), 14);
+    const upcoming = upcomingPayments([weekly], day("2026-03-26"), 14);
 
-    expect(upcoming.map((p) => p.date)).toEqual([
-      new Date(2026, 2, 26),
-      new Date(2026, 3, 2),
-      new Date(2026, 3, 9),
+    expect(upcoming.map((p) => p.date.toString())).toEqual([
+      "2026-03-26",
+      "2026-04-02",
+      "2026-04-09",
     ]);
 
     expect(upcoming.map((p) => p.daysAway)).toEqual([0, 7, 14]);

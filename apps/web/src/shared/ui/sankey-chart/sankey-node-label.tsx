@@ -99,7 +99,7 @@ const NodeLabel = ({
     return (
       <g opacity={opacity}>
         <text
-          className="fill-foreground stroke-card text-[11px] font-medium"
+          className="fill-foreground stroke-card text-[length:var(--fs-micro,11px)] font-medium"
           dominantBaseline="central"
           strokeLinejoin="round"
           strokeWidth={3}
@@ -111,7 +111,7 @@ const NodeLabel = ({
           {truncate(node.name, placement.maxChars)}
         </text>
         <text
-          className="fill-muted-foreground stroke-card text-[10px]"
+          className="fill-muted-foreground stroke-card text-[length:var(--fs-micro-compact,10px)]"
           dominantBaseline="central"
           strokeLinejoin="round"
           strokeWidth={3}
@@ -134,7 +134,7 @@ const NodeLabel = ({
 
   return (
     <text
-      className="fill-foreground stroke-card text-[11px]"
+      className="fill-foreground stroke-card text-[length:var(--fs-micro,11px)]"
       dominantBaseline="central"
       opacity={opacity}
       strokeLinejoin="round"

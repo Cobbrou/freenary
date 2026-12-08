@@ -217,6 +217,7 @@ function toValues(v: string | readonly string[] | undefined): string[] {
   return v === "" ? [] : [v as string];
 }
 
+/** @systomic-parts ComboboxInput|ComboboxChips ComboboxContent */
 function Combobox<
   T extends ComboboxItemData = ComboboxItemData,
   Multiple extends boolean = false,

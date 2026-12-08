@@ -1,5 +1,6 @@
 import prisma, { minorUnitsOf } from "@freenary/db";
 import type { Prisma } from "@freenary/db";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import type {
@@ -14,7 +15,7 @@ import type { AggregationMode } from "./aggregation";
 import {
   budgetMonthKey,
   budgetMonthKeysBetween,
-  budgetMonthOfBankDate,
+  budgetMonthOfDay,
 } from "./budget-month";
 import type { BudgetMonthRule } from "./budget-month";
 import type { PlannedLine } from "./budget-planned";
@@ -34,6 +35,12 @@ import {
   SPENDING_CATEGORIES,
 } from "./taxonomy";
 import type { CategoryGroup, SpendingCategory } from "./taxonomy";
+import {
+  dateFromInstant,
+  instantFromDate,
+  plainDateFromUtcDate,
+  plainDateOfInstant,
+} from "./temporal";
 import { effectiveCategory } from "./transaction-category";
 import { userBudgetMonthRule } from "./user-budget-month";
 import { userConverter } from "./user-currency";
@@ -42,7 +49,7 @@ import { weekStartOf } from "./weekly-spending";
 interface OutgoingRow {
   amount: number;
   category: string | null;
-  date: Date;
+  date: Temporal.PlainDate;
   merchantKey: string | null;
   resolvedCategory: string | null;
 }
@@ -116,7 +123,7 @@ const foldIntoBudgetMonths = (
 
   for (const day of days) {
     const label = budgetMonthKey(
-      budgetMonthOfBankDate(new Date(`${day.label}T00:00:00.000Z`), rule)
+      budgetMonthOfDay(Temporal.PlainDate.from(day.label), rule)
     );
 
     const month = months.get(label) ?? { incoming: 0, label, outgoing: 0 };
@@ -148,16 +155,17 @@ const cashFlowGrainFor = (spanDays: number): CashFlowGrainName => {
   return "month";
 };
 
-const isoDayOf = (date: Date): string => date.toISOString().slice(0, 10);
-
 export const cashFlowPeriodsOf = (
-  rows: readonly { amount: number; date: Date }[],
+  rows: readonly { amount: number; date: Temporal.PlainDate }[],
   grain: Exclude<CashFlowGrainName, "month">
 ): CashFlowRow[] => {
   const byLabel = new Map<string, CashFlowRow>();
 
   for (const row of rows) {
-    const label = isoDayOf(grain === "day" ? row.date : weekStartOf(row.date));
+    const label = (
+      grain === "day" ? row.date : weekStartOf(row.date)
+    ).toString();
+
     const period = byLabel.get(label) ?? { incoming: 0, label, outgoing: 0 };
 
     if (row.amount > 0) {
@@ -184,13 +192,15 @@ export const periodInput = z.object({
 
 interface BucketedPeriod {
   aggregation: AggregationMode;
-  from: Date;
+  from: Temporal.Instant;
   rule: BudgetMonthRule;
-  to: Date;
+  to: Temporal.Instant;
 }
 
-const budgetMonthBucketKey = (date: Date, rule: BudgetMonthRule) =>
-  budgetMonthKey(budgetMonthOfBankDate(date, rule));
+const budgetMonthBucketKey = (
+  date: Temporal.PlainDate,
+  rule: BudgetMonthRule
+) => budgetMonthKey(budgetMonthOfDay(date, rule));
 
 const median = (values: number[]): number => {
   const sorted = values.toSorted((a, b) => a - b);
@@ -231,11 +241,16 @@ const aggregateMonthly = <K>(
   return aggregated;
 };
 
-const aggregateAmounts = <T extends { amount: number; date: Date }, K>(
+const aggregateAmounts = <
+  T extends { amount: number; date: Temporal.PlainDate },
+  K,
+>(
   transactions: T[],
   keyOf: (tx: T) => K,
   { aggregation, from, rule, to }: BucketedPeriod,
-  rowsMarkingActiveMonths: readonly { date: Date }[] = transactions
+  rowsMarkingActiveMonths: readonly {
+    date: Temporal.PlainDate;
+  }[] = transactions
 ): Map<K, number> => {
   if (aggregation === "total") {
     const totals = new Map<K, number>();
@@ -267,21 +282,23 @@ const aggregateAmounts = <T extends { amount: number; date: Date }, K>(
     series.set(month, (series.get(month) ?? 0) + Math.abs(tx.amount));
   }
 
-  const activeMonths = budgetMonthKeysBetween(from, to, rule).filter((month) =>
-    monthsWithTransactions.has(month)
-  );
+  const activeMonths = budgetMonthKeysBetween(
+    plainDateOfInstant(from),
+    plainDateOfInstant(to),
+    rule
+  ).filter((month) => monthsWithTransactions.has(month));
 
   return aggregateMonthly(monthly, activeMonths, aggregation);
 };
 
 export const countedTransactionsWhere = (
   userId: string,
-  from: Date,
-  to: Date
+  from: Temporal.Instant,
+  to: Temporal.Instant
 ): Prisma.TransactionWhereInput => ({
   AND: [countedInFiguresWhere],
   account: cashFlowAccountsOf(userId),
-  date: { gte: from, lte: to },
+  date: { gte: dateFromInstant(from), lte: dateFromInstant(to) },
 });
 
 export const statRowOf = (row: StoredStatRow): StoredStatRow => {
@@ -303,8 +320,8 @@ export const statRowOf = (row: StoredStatRow): StoredStatRow => {
 
 const countedRows = async (
   userId: string,
-  from: Date,
-  to: Date,
+  from: Temporal.Instant,
+  to: Temporal.Instant,
   converter: Converter,
   outgoingOnly: boolean
 ): Promise<ConvertedRows<PeriodRow>> => {
@@ -320,7 +337,9 @@ const countedRows = async (
   });
 
   const { rows, unconvertedCount } = convertRows(
-    stored.map(statRowOf),
+    stored.map((row) =>
+      statRowOf({ ...row, date: plainDateFromUtcDate(row.date) })
+    ),
     converter
   );
 
@@ -339,8 +358,8 @@ const countedRows = async (
 
 export const outgoingRows = (
   userId: string,
-  from: Date,
-  to: Date,
+  from: Temporal.Instant,
+  to: Temporal.Instant,
   converter: Converter
 ): Promise<ConvertedRows<OutgoingRow>> =>
   countedRows(userId, from, to, converter, true);
@@ -436,7 +455,10 @@ export const convertedTotals = async (
     unconvertedCount: 0,
   };
 
-  const converted = convertRows(foreign, converter);
+  const converted = convertRows(
+    foreign.map((row) => ({ ...row, date: plainDateFromUtcDate(row.date) })),
+    converter
+  );
 
   for (const row of converted.rows) {
     if (row.amount > 0) {
@@ -474,22 +496,31 @@ export const budgetLinesOf = (userId: string): Promise<BudgetLineRow[]> =>
 
 export const periodRows = (
   userId: string,
-  from: Date,
-  to: Date,
+  from: Temporal.Instant,
+  to: Temporal.Instant,
   converter: Converter
 ): Promise<ConvertedRows<PeriodRow>> =>
   countedRows(userId, from, to, converter, false);
 
 export const cashFlow = async (
   userId: string,
-  { from, grain, to }: { from: Date; grain?: CashFlowGrainName; to: Date }
+  {
+    from,
+    grain,
+    to,
+  }: { from: Temporal.Instant; grain?: CashFlowGrainName; to: Temporal.Instant }
 ) => {
   const spanDays = Math.ceil(
-    (to.getTime() - from.getTime()) / MILLISECONDS_PER_DAY
+    (to.epochMilliseconds - from.epochMilliseconds) / MILLISECONDS_PER_DAY
   );
 
   const resolvedGrain = grain ?? cashFlowGrainFor(spanDays);
-  const converter = await userConverter(userId, from, to);
+  const converter = await userConverter(
+    userId,
+    plainDateOfInstant(from),
+    plainDateOfInstant(to)
+  );
+
   const [counted, rule] = await Promise.all([
     periodRows(userId, from, to, converter),
     userBudgetMonthRule(userId),
@@ -520,10 +551,10 @@ export const merchantTotals = async (
   }: {
     accountId?: string;
     direction?: keyof typeof AMOUNT_SIGN_PREDICATE;
-    from: Date;
+    from: Temporal.Instant;
     limit: number;
     search?: string;
-    to: Date;
+    to: Temporal.Instant;
   }
 ) => {
   const signPredicate = direction ? AMOUNT_SIGN_PREDICATE[direction] : "";
@@ -552,14 +583,14 @@ export const merchantTotals = async (
 
   const amountsSql = `SELECT
       lower(COALESCE(t."counterpartyName", t."normalisedDescriptor")) AS key,
-      t."amount"::float8 AS "amount", t."currency", t."date", t."originalAmount"::float8 AS "originalAmount", t."originalCurrency"
+      t."amount"::float8 AS "amount", t."currency", to_char(t."date", 'YYYY-MM-DD') AS "day", t."originalAmount"::float8 AS "originalAmount", t."originalCurrency"
     ${merchantFilter}
       AND lower(COALESCE(t."counterpartyName", t."normalisedDescriptor")) = ANY($6::text[])`;
 
   const filterParams = [
     userId,
-    from,
-    to,
+    dateFromInstant(from),
+    dateFromInstant(to),
     search === undefined ? null : escapeLikePattern(search),
     accountId ?? null,
   ];
@@ -570,14 +601,14 @@ export const merchantTotals = async (
       ...filterParams,
       limit
     ),
-    userConverter(userId, from, to),
+    userConverter(userId, plainDateOfInstant(from), plainDateOfInstant(to)),
   ]);
 
   const amounts = await prisma.$queryRawUnsafe<
     {
       amount: number;
       currency: string;
-      date: Date;
+      day: string;
       key: string;
       originalAmount: number | null;
       originalCurrency: string | null;
@@ -589,7 +620,13 @@ export const merchantTotals = async (
   );
 
   const totals = new Map<string, number>();
-  const converted = convertRows(amounts, converter);
+  const converted = convertRows(
+    amounts.map(({ day, ...row }) => ({
+      ...row,
+      date: Temporal.PlainDate.from(day),
+    })),
+    converter
+  );
 
   for (const row of converted.rows) {
     totals.set(row.key, (totals.get(row.key) ?? 0) + Math.abs(row.amount));
@@ -621,7 +658,13 @@ export const budgetVsActualOf = (
 ) => {
   const outgoings = outgoingBudgetLines(lines);
   const planScaleMonths =
-    aggregation === "total" ? periodMonthCount(from, to, new Date()) : 1;
+    aggregation === "total"
+      ? periodMonthCount(
+          instantFromDate(from),
+          instantFromDate(to),
+          Temporal.Now.instant()
+        )
+      : 1;
 
   const planned = plannedByCategory(outgoings, planScaleMonths);
   const categories = SPENDING_CATEGORIES.flatMap((category) => {
@@ -661,16 +704,13 @@ export const fixedVsVariableOf = (
   return { fixed, variable: total - fixed };
 };
 
-const calendarMonthKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-export const trailingCalendarMonthKeys = (to: Date): string[] => {
+export const trailingCalendarMonthKeys = (to: Temporal.Instant): string[] => {
   const keys: string[] = [];
+  const last = to.toZonedDateTimeISO(Temporal.Now.timeZoneId()).toPlainDate();
+  const lastMonth = last.toPlainYearMonth();
 
   for (let back = RECURRING_MONTHS - 1; back >= 0; back -= 1) {
-    keys.push(
-      calendarMonthKey(new Date(to.getFullYear(), to.getMonth() - back, 1))
-    );
+    keys.push(lastMonth.subtract({ months: back }).toString());
   }
 
   return keys;

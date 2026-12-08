@@ -5,7 +5,9 @@ import type { Prisma } from "@freenary/db";
 import { env } from "@freenary/env/server";
 import { seal, unseal } from "@freenary/instance-config/seal";
 import { Effect, Result } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import { dateFromInstant, instantFromDate } from "../../lib/temporal";
 import { anthropicSubscription } from "./anthropic";
 import { openaiSubscription } from "./openai";
 import { failureOf, subscriptionExpired, subscriptionMissing } from "./types";
@@ -103,7 +105,7 @@ const sealedTokens = (
   accountEmail: tokens.accountEmail,
   accountSubject: tokens.accountSubject,
   clientId: tokens.clientId,
-  expiresAt: tokens.expiresAt,
+  expiresAt: dateFromInstant(tokens.expiresAt),
   idToken:
     tokens.idToken === null
       ? null
@@ -118,7 +120,7 @@ const subscriptionKey = (userId: string, provider: SubscriptionProviderId) => ({
 
 interface StoredRow {
   readonly tokens: TokenSet;
-  readonly updatedAt: Date;
+  readonly updatedAt: Temporal.Instant;
 }
 
 const modelLists = new Map<
@@ -145,12 +147,16 @@ export const removeSubscription = async (
 const removeExpired = async (
   userId: string,
   provider: SubscriptionProviderId,
-  updatedAt: Date
+  updatedAt: Temporal.Instant
 ): Promise<boolean> => {
   modelLists.delete(cacheKey(userId, provider));
 
   const { count } = await prisma.assistantSubscription.deleteMany({
-    where: { provider: DB_PROVIDER[provider], updatedAt, userId },
+    where: {
+      provider: DB_PROVIDER[provider],
+      updatedAt: dateFromInstant(updatedAt),
+      userId,
+    },
   });
 
   return count > 0;
@@ -204,7 +210,7 @@ const storedRow = async (
       : openField(provider, userId, "id", row.idToken);
 
   if (accessToken === null || refreshToken === null) {
-    if (await removeExpired(userId, provider, row.updatedAt)) {
+    if (await removeExpired(userId, provider, instantFromDate(row.updatedAt))) {
       throw subscriptionExpired();
     }
 
@@ -217,12 +223,12 @@ const storedRow = async (
       accountEmail: row.accountEmail,
       accountSubject: row.accountSubject,
       clientId: row.clientId,
-      expiresAt: row.expiresAt,
+      expiresAt: instantFromDate(row.expiresAt),
       idToken,
       refreshToken,
       scopes: row.scopes,
     },
-    updatedAt: row.updatedAt,
+    updatedAt: instantFromDate(row.updatedAt),
   };
 };
 
@@ -277,8 +283,9 @@ export const saveSubscription = async (
   });
 };
 
-const isFresh = (tokens: TokenSet, now: number): boolean =>
-  tokens.expiresAt.getTime() - now > REFRESH_MARGIN_MS;
+const isFresh = (tokens: TokenSet, now: Temporal.Instant): boolean =>
+  tokens.expiresAt.epochMilliseconds - now.epochMilliseconds >
+  REFRESH_MARGIN_MS;
 
 const refreshStored = async (
   userId: string,
@@ -287,7 +294,7 @@ const refreshStored = async (
 ): Promise<StoredRow> => {
   const latest = await replacementRow(userId, provider);
 
-  if (isFresh(latest.tokens, Date.now())) {
+  if (isFresh(latest.tokens, Temporal.Now.instant())) {
     return latest;
   }
 
@@ -302,12 +309,15 @@ const refreshStored = async (
       })
   );
 
-  const updatedAt = new Date();
+  const updatedAt = Temporal.Now.instant();
   const { count } = await prisma.assistantSubscription.updateMany({
-    data: { ...sealedTokens(userId, provider, renewed), updatedAt },
+    data: {
+      ...sealedTokens(userId, provider, renewed),
+      updatedAt: dateFromInstant(updatedAt),
+    },
     where: {
       provider: DB_PROVIDER[provider],
-      updatedAt: latest.updatedAt,
+      updatedAt: dateFromInstant(latest.updatedAt),
       userId,
     },
   });
@@ -326,7 +336,7 @@ const currentRow = async (
 ): Promise<StoredRow> => {
   const stored = await replacementRow(userId, provider);
 
-  if (isFresh(stored.tokens, Date.now())) {
+  if (isFresh(stored.tokens, Temporal.Now.instant())) {
     return stored;
   }
 

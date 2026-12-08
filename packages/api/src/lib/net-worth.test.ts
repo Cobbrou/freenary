@@ -1,11 +1,14 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import { converterOf } from "../fx/converter";
 import { rateBookOf } from "../fx/rate-book";
 import { currentAccountsOf, holdingsSummaryOf, netWorthOf } from "./net-worth";
+import { plainDateOfInstant } from "./temporal";
 
-const MAY_FIRST = new Date("2026-05-01T08:00:00Z");
-const MAY_SECOND = new Date("2026-05-02T08:00:00Z");
+const MAY_FIRST = Temporal.Instant.from("2026-05-01T08:00:00Z");
+const MAY_SECOND = Temporal.Instant.from("2026-05-02T08:00:00Z");
 const euros = converterOf("EUR", rateBookOf([]));
 
 const dollarsAtOneTen = converterOf(
@@ -13,7 +16,7 @@ const dollarsAtOneTen = converterOf(
   rateBookOf([
     {
       currency: "USD",
-      date: new Date("2026-05-01T00:00:00Z"),
+      date: Temporal.PlainDate.from("2026-05-01"),
       ratePerEur: 1.1,
     },
   ])
@@ -238,7 +241,7 @@ describe("netWorthOf", () => {
         },
       ],
       dollarsAtOneTen,
-      MAY_SECOND
+      plainDateOfInstant(MAY_SECOND)
     );
 
     expect(worth.netWorthMinor).toBe(90_000);
@@ -260,7 +263,7 @@ describe("netWorthOf", () => {
         },
       ],
       dollarsAtOneTen,
-      MAY_SECOND
+      plainDateOfInstant(MAY_SECOND)
     );
 
     expect(worth.assetClasses).toEqual([
@@ -385,7 +388,7 @@ describe("holdingsSummaryOf", () => {
         },
       ],
       dollarsAtOneTen,
-      MAY_SECOND
+      plainDateOfInstant(MAY_SECOND)
     );
 
     expect(summary.valuationMinor).toBe(100_000);
@@ -525,7 +528,7 @@ describe("currentAccountsOf", () => {
           },
         ],
         dollarsAtOneTen,
-        MAY_SECOND
+        plainDateOfInstant(MAY_SECOND)
       )
     ).toEqual({
       balanceMinor: 140_000,

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
+import { Temporal } from "temporal-polyfill";
+
 import {
   generateAccounts,
   generateHoldings,
@@ -11,8 +13,8 @@ const SESSION = "mock_2026-03-01_0f8b6c1e-2d4a-4b7e-9c3f-5a6b7c8d9e0f";
 const OTHER_SESSION = "mock_2026-03-01_7e1d2c3b-4a59-4687-b9a1-0c2d3e4f5a6b";
 const CHECKING = `${SESSION}:checking`;
 const MULTI_CURRENCY = `${SESSION}:multi-currency`;
-const TODAY = new Date("2026-03-31T10:00:00Z");
-const NEXT_MONTH = new Date("2026-04-30T10:00:00Z");
+const TODAY = Temporal.Instant.from("2026-03-31T10:00:00Z");
+const NEXT_MONTH = Temporal.Instant.from("2026-04-30T10:00:00Z");
 
 const idsOf = (transactions: { providerTransactionId: string }[]) =>
   transactions.map((transaction) => transaction.providerTransactionId);
@@ -110,7 +112,7 @@ describe("mock bank data", () => {
   });
 
   it("moves a balance only by the transactions booked in between", () => {
-    const balanceOn = (day: Date) =>
+    const balanceOn = (day: Temporal.Instant) =>
       generateAccounts(SESSION, day).find(
         (account) => account.providerAccountId === CHECKING
       )?.balanceMinor ?? 0;
@@ -141,12 +143,12 @@ const cardPaymentsIn = (currency: string) =>
       transaction.merchantCategoryCode !== undefined
   );
 
-const multiCurrencyAccountOn = (day: Date) =>
+const multiCurrencyAccountOn = (day: Temporal.Instant) =>
   generateAccounts(SESSION, day).find(
     (account) => account.providerAccountId === MULTI_CURRENCY
   );
 
-const balanceIn = (day: Date, currency: string) =>
+const balanceIn = (day: Temporal.Instant, currency: string) =>
   multiCurrencyAccountOn(day)?.balances?.find(
     (balance) => balance.currency === currency
   )?.balanceMinor ?? 0;

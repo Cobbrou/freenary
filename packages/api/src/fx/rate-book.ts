@@ -1,12 +1,12 @@
+import { Temporal } from "temporal-polyfill";
+
 import { fromMinor, toMinor } from "../lib/money";
 
 export const REFERENCE_CURRENCY = "EUR";
 
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
-
 export interface RateRow {
   currency: string;
-  date: Date;
+  date: Temporal.PlainDate;
   ratePerEur: number;
 }
 
@@ -15,22 +15,20 @@ export interface RateBook {
     amountMinor: number,
     from: string,
     to: string,
-    date: Date
+    date: Temporal.PlainDate
   ) => number | null;
-  latestDate: Date | null;
-  rateOn: (currency: string, date: Date) => number | null;
+  latestDate: Temporal.PlainDate | null;
+  rateOn: (currency: string, date: Temporal.PlainDate) => number | null;
 }
 
 interface DatedRate {
-  day: number;
+  day: Temporal.PlainDate;
   rate: number;
 }
 
-const dayOf = (date: Date): number => Math.floor(date.getTime() / MS_PER_DAY);
-
 const lastAtOrBefore = (
   series: readonly DatedRate[],
-  day: number
+  day: Temporal.PlainDate
 ): DatedRate | undefined => {
   let low = 0;
   let high = series.length - 1;
@@ -40,7 +38,7 @@ const lastAtOrBefore = (
     const middle = Math.floor((low + high) / 2);
     const candidate = series[middle];
 
-    if (candidate && candidate.day <= day) {
+    if (candidate && Temporal.PlainDate.compare(candidate.day, day) <= 0) {
       found = candidate;
       low = middle + 1;
     } else {
@@ -53,29 +51,35 @@ const lastAtOrBefore = (
 
 export const rateBookOf = (rows: readonly RateRow[]): RateBook => {
   const byCurrency = new Map<string, DatedRate[]>();
-  let latestDay: number | null = null;
+  let latestDay: Temporal.PlainDate | null = null;
 
   for (const row of rows) {
     const series = byCurrency.get(row.currency) ?? [];
-    const day = dayOf(row.date);
+    const day = row.date;
 
     series.push({ day, rate: row.ratePerEur });
     byCurrency.set(row.currency, series);
-    latestDay = latestDay === null ? day : Math.max(latestDay, day);
+    latestDay =
+      latestDay === null || Temporal.PlainDate.compare(day, latestDay) > 0
+        ? day
+        : latestDay;
   }
 
   for (const series of byCurrency.values()) {
-    series.sort((a, b) => a.day - b.day);
+    series.sort((a, b) => Temporal.PlainDate.compare(a.day, b.day));
   }
 
-  const rateOn = (currency: string, date: Date): number | null => {
+  const rateOn = (
+    currency: string,
+    date: Temporal.PlainDate
+  ): number | null => {
     if (currency === REFERENCE_CURRENCY) {
       return 1;
     }
 
     const series = byCurrency.get(currency);
 
-    return series ? (lastAtOrBefore(series, dayOf(date))?.rate ?? null) : null;
+    return series ? (lastAtOrBefore(series, date)?.rate ?? null) : null;
   };
 
   return {
@@ -98,7 +102,7 @@ export const rateBookOf = (rows: readonly RateRow[]): RateBook => {
 
       return amountMinor < 0 ? -magnitude : magnitude;
     },
-    latestDate: latestDay === null ? null : new Date(latestDay * MS_PER_DAY),
+    latestDate: latestDay,
     rateOn,
   };
 };

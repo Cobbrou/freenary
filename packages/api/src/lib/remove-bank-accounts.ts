@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 import type { Prisma, TransactionClient } from "@freenary/db";
 import { Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import {
   CONFIRMED_PAIR_DATE_TOLERANCE_MS,
@@ -8,6 +9,7 @@ import {
 } from "../categorisation/internal-transfer";
 import type { TransferStage } from "../categorisation/internal-transfer";
 import { startPendingCategorisation } from "../categorisation/run";
+import { dateFromInstant, instantFromDate } from "./temporal";
 
 const PAIRED_STAGE = "internal-transfer" satisfies TransferStage;
 
@@ -35,26 +37,27 @@ interface ReleasedLeg {
 
 export interface ReleasedTransfers {
   readonly legs: readonly ReleasedLeg[];
-  readonly since: Date | null;
+  readonly since: Temporal.Instant | null;
 }
 
 const NOTHING_RELEASED: ReleasedTransfers = { legs: [], since: null };
 
 interface DateWindow {
-  from: number;
-  to: number;
+  from: Temporal.Instant;
+  to: Temporal.Instant;
 }
 
-const windowsAround = (dates: readonly Date[]): DateWindow[] => {
+const windowsAround = (dates: readonly Temporal.Instant[]): DateWindow[] => {
   const windows: DateWindow[] = [];
-  const times = dates.map((date) => date.getTime()).toSorted((a, b) => a - b);
+  const times = dates.toSorted(Temporal.Instant.compare);
+  const tolerance = { milliseconds: CONFIRMED_PAIR_DATE_TOLERANCE_MS };
 
   for (const time of times) {
-    const from = time - CONFIRMED_PAIR_DATE_TOLERANCE_MS;
-    const to = time + CONFIRMED_PAIR_DATE_TOLERANCE_MS;
+    const from = time.subtract(tolerance);
+    const to = time.add(tolerance);
     const last = windows.at(-1);
 
-    if (last && from <= last.to) {
+    if (last && Temporal.Instant.compare(from, last.to) <= 0) {
       last.to = to;
     } else {
       windows.push({ from, to });
@@ -68,33 +71,30 @@ const within = (
   windows: readonly DateWindow[]
 ): Prisma.TransactionWhereInput[] =>
   windows.flatMap(({ from, to }) => {
-    const range = { gte: new Date(from), lte: new Date(to) };
+    const range = { gte: dateFromInstant(from), lte: dateFromInstant(to) };
 
     return [{ date: range }, { transactionDate: range }];
   });
-
-interface LegDates {
-  readonly date: Date;
-  readonly transactionDate: Date | null;
-}
-
-type FoundLeg = ReleasedLeg & LegDates;
 
 const LEG_DATES = {
   date: true,
   transactionDate: true,
 } as const satisfies Prisma.TransactionSelect;
 
-const datesOf = (legs: readonly LegDates[]): Date[] =>
+type LegDates = Prisma.TransactionGetPayload<{ select: typeof LEG_DATES }>;
+
+type FoundLeg = ReleasedLeg & LegDates;
+
+const datesOf = (legs: readonly LegDates[]): Temporal.Instant[] =>
   legs.flatMap(({ date, transactionDate }) =>
-    transactionDate ? [date, transactionDate] : [date]
+    (transactionDate ? [date, transactionDate] : [date]).map(instantFromDate)
   );
 
 const keptPairedLegsAround = async (
   db: TransactionClient,
   userId: string,
   removed: Prisma.BankAccountWhereInput,
-  removedDates: readonly Date[],
+  removedDates: readonly Temporal.Instant[],
   found: readonly FoundLeg[]
 ): Promise<readonly FoundLeg[]> => {
   const legs = await db.transaction.findMany({
@@ -159,7 +159,7 @@ export const releasePairedTransfers = async (
 
   const [earliest] = windowsAround([...removedDates, ...datesOf(found)]);
 
-  return { legs, since: earliest ? new Date(earliest.from) : null };
+  return { legs, since: earliest?.from ?? null };
 };
 
 const restoreReleasedTransfers = async (
@@ -202,8 +202,11 @@ const restoreReleasedTransfers = async (
 };
 
 interface Rematching {
-  readonly categorise: (userId: string) => Promise<Date | null>;
-  readonly match: (userId: string, since: Date | null) => Promise<number>;
+  readonly categorise: typeof startPendingCategorisation;
+  readonly match: (
+    userId: string,
+    since: Temporal.Instant | null
+  ) => Promise<number>;
 }
 
 export const rematchReleasedTransfersWith =
@@ -255,5 +258,5 @@ export const rematchReleasedTransfersWith =
 
 export const rematchReleasedTransfers = rematchReleasedTransfersWith({
   categorise: startPendingCategorisation,
-  match: matchInternalTransfersOrFail,
+  match: (userId, since) => matchInternalTransfersOrFail(userId, since),
 });

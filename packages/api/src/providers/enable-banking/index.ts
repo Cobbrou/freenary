@@ -1,5 +1,7 @@
 import { Data, Effect, Option, Schema } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import { isoStringOfInstant } from "../../lib/temporal";
 import { BankInstitutionsUnavailable } from "../types";
 import type {
   BankingProvider,
@@ -159,9 +161,11 @@ const startConnection = Effect.fn("enableBanking.startConnection")(
     const authorized = yield* ebJson("auth", EBAuthorizationSchema, "/auth", {
       body: JSON.stringify({
         access: {
-          valid_until: new Date(
-            Date.now() + CONSENT_VALIDITY_DAYS * MILLISECONDS_PER_DAY
-          ).toISOString(),
+          valid_until: isoStringOfInstant(
+            Temporal.Now.instant().add({
+              milliseconds: CONSENT_VALIDITY_DAYS * MILLISECONDS_PER_DAY,
+            })
+          ),
         },
         aspsp: { country: request.country, name: request.institutionId },
         psu_type: PSU_TYPE,

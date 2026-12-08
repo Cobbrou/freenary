@@ -135,10 +135,9 @@ const SubscriptionRow = ({
                     {m.settings_cancel()}
                   </DialogClose>
                   <Button
-                    className="text-destructive hover:text-destructive"
                     loading={disconnect.isPending}
                     onClick={() => disconnect.mutate({ provider })}
-                    variant="ghost"
+                    variant="destructive"
                   >
                     {m.assistant_subscription_disconnect()}
                   </Button>
@@ -148,17 +147,15 @@ const SubscriptionRow = ({
           </>
         )}
       </ItemActions>
-      {canConnect ? (
-        <SubscriptionConnectDialog
-          authorizationUrl={authorizationUrl}
-          onOpenChange={(open) => {
-            if (!open) {
-              setAuthorizationUrl(null);
-            }
-          }}
-          provider={provider}
-        />
-      ) : null}
+      <SubscriptionConnectDialog
+        authorizationUrl={canConnect ? authorizationUrl : null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setAuthorizationUrl(null);
+          }
+        }}
+        provider={provider}
+      />
     </Item>
   );
 };

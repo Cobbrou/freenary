@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Effect, Result } from "effect";
 import { z } from "zod";
 
+import { dateFromIsoString, plainDateFromUtcDate } from "../lib/temporal";
 import {
   CODEMODE_LIMITS,
   assistantToolsWithCodemode,
@@ -21,14 +22,15 @@ import type { AssistantToolApi } from "./tools";
 const ACCOUNTS = {
   accounts: [],
   currency: "EUR",
-  firstTransactionDate: new Date("2026-01-01T00:00:00.000Z"),
+  firstTransactionDate: dateFromIsoString("2026-01-01T00:00:00.000Z"),
   hasAccounts: true,
-  lastTransactionDate: new Date("2026-03-31T00:00:00.000Z"),
+  lastTransactionDate: dateFromIsoString("2026-03-31T00:00:00.000Z"),
 };
 
 const periodSchema = z.object({ from: z.date(), to: z.date() });
 
-const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+const dayOf = (date: Parameters<typeof plainDateFromUtcDate>[0]) =>
+  plainDateFromUtcDate(date).toString();
 
 const spendingFrom = (from: string) => ({
   categories: [

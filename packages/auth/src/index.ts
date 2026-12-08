@@ -20,6 +20,8 @@ import {
   twoFactor,
 } from "better-auth/plugins";
 import { Data, Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
+import { z } from "zod";
 
 import {
   API_KEY_LENGTH,
@@ -153,7 +155,9 @@ const enforceAuthPolicy = createAuthMiddleware(async (ctx) => {
     });
   }
 
-  const sessionAge = Date.now() - new Date(session.session.createdAt).getTime();
+  const createdAt = z.coerce.date().parse(session.session.createdAt);
+  const sessionAge =
+    Temporal.Now.instant().epochMilliseconds - createdAt.getTime();
 
   if (sessionAge >= REAUTH_WINDOW_SECONDS * MILLISECONDS_PER_SECOND) {
     throw APIError.from("FORBIDDEN", {

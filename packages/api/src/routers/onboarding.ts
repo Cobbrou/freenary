@@ -1,10 +1,12 @@
 import prisma from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
 import { budgetMonthSettingInput } from "../lib/budget-month";
 import { taxResidencyCountries } from "../lib/country-code";
+import { dateFromInstant } from "../lib/temporal";
 
 export const onboardingRouter = {
   completeOnboarding: protectedProcedure
@@ -31,7 +33,7 @@ export const onboardingRouter = {
           budgetMonthAnchor: input.budgetMonth?.anchor,
           budgetMonthHolidayCountry: input.budgetMonth?.country,
           budgetMonthStartDay: input.budgetMonth?.startDay,
-          onboardingCompletedAt: new Date(),
+          onboardingCompletedAt: dateFromInstant(Temporal.Now.instant()),
           taxCountries: input.taxCountries,
         },
         where: { id: userId },

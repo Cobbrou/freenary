@@ -17,11 +17,13 @@ import { YAxis } from "@freenary/ui/components/charts/y-axis";
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import type { LibraryDefinition } from "@openuidev/react-lang";
 import { useState } from "react";
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { CHART_COLOR_VARS } from "@/shared/lib/chart-colors";
+import { localDateOf } from "@/shared/lib/date-boundary";
 
 interface Series {
   name: string;
@@ -34,6 +36,7 @@ interface SeriesRow extends Record<string, unknown> {
 }
 
 interface LineRow extends SeriesRow {
+  // oxlint-disable-next-line systomic/prefer-temporal
   date: Date;
 }
 
@@ -62,7 +65,7 @@ const DONUT_SIZE = 160;
 
 const DONUT_INNER_RADIUS = 40;
 
-const LINE_EPOCH_YEAR = 2000;
+const LINE_EPOCH = Temporal.PlainDate.from({ day: 1, month: 1, year: 2000 });
 
 const currencyOf = (code: string | undefined): string | undefined =>
   code !== undefined && ISO_CURRENCY_CODE.test(code) ? code : undefined;
@@ -158,7 +161,7 @@ const toLineRows = (
   currency: string | undefined
 ): LineRow[] =>
   labels.map((label, index) => ({
-    date: new Date(LINE_EPOCH_YEAR, 0, index + 1),
+    date: localDateOf(LINE_EPOCH.add({ days: index })),
     label,
     tooltipRows: seriesTooltipRows(series, index, currency),
     ...Object.fromEntries(
@@ -189,11 +192,11 @@ const SeriesLegend = ({ series }: { series: Series[] }) =>
     <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-1">
       {series.map((entry, index) => (
         <li
-          className="text-muted-foreground flex items-center gap-1.5 text-[11px]"
+          className="text-muted-foreground flex items-center gap-1.5 text-[length:var(--fs-micro,11px)]"
           key={seriesKey(index)}
         >
           <span
-            className="size-2 shrink-0 rounded-[1px]"
+            className="rounded-px size-2 shrink-0"
             style={{ backgroundColor: seriesColor(index) }}
           />
           {entry.name}
@@ -234,10 +237,10 @@ const DonutBody = ({
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
           <div className="flex max-w-18 flex-col items-center gap-0.5 text-center">
-            <span className="font-mono text-[11px] font-medium tabular-nums">
+            <span className="font-mono text-[length:var(--fs-micro,11px)] font-medium tabular-nums">
               {compactCurrency(hovered?.value ?? total, currency)}
             </span>
-            <span className="text-muted-foreground max-w-full truncate text-[10px] leading-tight">
+            <span className="text-muted-foreground max-w-full truncate text-[length:var(--fs-micro-compact,10px)] leading-tight">
               {hovered ? `${hovered.label} · ${share}%` : m.chart_total()}
             </span>
           </div>
@@ -246,13 +249,13 @@ const DonutBody = ({
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-1 sm:flex-col">
         {slices.map((slice, index) => (
           <li
-            className="flex items-center gap-1.5 font-mono text-[11px]"
+            className="flex items-center gap-1.5 font-mono text-[length:var(--fs-micro,11px)]"
             key={slice.key}
             onPointerEnter={() => setHoveredIndex(index)}
             onPointerLeave={() => setHoveredIndex(null)}
           >
             <span
-              className="size-2 rounded-[1px]"
+              className="rounded-px size-2"
               style={{ backgroundColor: slice.color }}
             />
             <span className="text-muted-foreground">{slice.label}</span>

@@ -11,7 +11,7 @@ interface SettingsHeadingProps {
 
 export const SETTINGS_BLEED = "-mx-3";
 
-const SETTINGS_PROSE = "text-[13px] leading-normal";
+const SETTINGS_PROSE = "text-[length:var(--fs-body,13px)] leading-normal";
 
 const HEADER_ROW = "flex flex-wrap items-start justify-between gap-x-6 gap-y-3";
 

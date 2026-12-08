@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { m } from "@/paraglide/messages.js";
+import { useValueWhileOpen } from "@/shared/lib/use-value-while-open";
 
 import {
   API_KEY_EXPIRY_CHOICES,
@@ -105,14 +106,15 @@ export const SecurityApiKeyCreateDialog = ({
   const nameId = useId();
   const expiryId = useId();
   const CopyIcon = useIcon("copy");
-  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [createdKey, setCreatedKey] = useState<string | null>(null);
+  const revealedKey = useValueWhileOpen(createdKey, open);
 
   const form = useForm({
     defaultValues: EMPTY_FORM,
     onSubmit: ({ value }) => {
       onCreate(
         { expiry: value.expiry, name: value.name.trim() },
-        { onSuccess: setRevealedKey }
+        { onSuccess: setCreatedKey }
       );
     },
     validators: { onSubmit: apiKeySchema },
@@ -126,7 +128,7 @@ export const SecurityApiKeyCreateDialog = ({
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
-      setRevealedKey(null);
+      setCreatedKey(null);
     }
 
     onOpenChange(next);

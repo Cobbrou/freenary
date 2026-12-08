@@ -1,17 +1,1 @@
-{
-  "apps/web/src/entities/budget/ui/budget-month-start-input.tsx": 3,
-  "apps/web/src/features/transaction-details/lib/day-label.ts": 2,
-  "apps/web/src/features/transaction-list/model/filter-menus.ts": 7,
-  "apps/web/src/features/transaction-list/model/transaction-groups.ts": 22,
-  "apps/web/src/pages/assistant/ui/assistant-ui-library.tsx": 1,
-  "apps/web/src/pages/bank-account/model/use-account-transactions-view.ts": 1,
-  "apps/web/src/pages/budget/model/recurring.ts": 1,
-  "apps/web/src/pages/budget/model/use-budget-period.ts": 9,
-  "apps/web/src/pages/budget/ui/period-navigator.tsx": 16,
-  "apps/web/src/pages/home/ui/home-page.tsx": 1,
-  "apps/web/src/widgets/dashboard/model/finance.ts": 7,
-  "apps/web/src/widgets/dashboard/model/queries.ts": 4,
-  "packages/api/src/assistant/prompt.ts": 3,
-  "packages/api/src/categorisation/recurrence.ts": 2,
-  "packages/api/src/lib/budget-aggregates.ts": 5
-}
+{}

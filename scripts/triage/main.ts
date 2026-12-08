@@ -2,6 +2,7 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 import { Data, Effect } from "effect";
+import { Temporal } from "temporal-polyfill";
 
 import {
   MILESTONE_QUESTION_KEY,
@@ -609,7 +610,7 @@ const triage = Effect.fnUntraced(function* triage() {
     labels: added,
     notes: plan.notes,
     number,
-    recordedAt: new Date().toISOString(),
+    recordedAt: Temporal.Now.instant().toString({ fractionalSecondDigits: 3 }),
     removed: plan.removed,
     status: plan.status,
     type: plan.type,

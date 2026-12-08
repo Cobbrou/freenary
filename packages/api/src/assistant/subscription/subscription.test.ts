@@ -8,6 +8,7 @@ import type { RouterClient } from "@orpc/server";
 import { createRouterClient } from "@orpc/server";
 import { Effect } from "effect";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
+import { Temporal } from "temporal-polyfill";
 
 import { appRouter } from "../../routers/index";
 import { codeOf, contextOf } from "../../testing";
@@ -56,7 +57,7 @@ const tokensOf = (expiresInMs: number, suffix = "1"): TokenSet => ({
   accountEmail: "me@example.test",
   accountSubject: "subject-1",
   clientId: "oaiapp_issued",
-  expiresAt: new Date(Date.now() + expiresInMs),
+  expiresAt: Temporal.Now.instant().add({ milliseconds: expiresInMs }),
   idToken: `id-${suffix}`,
   refreshToken: `refresh-${suffix}`,
   scopes: ["openid", "chatgpt.tokens.use.direct"],

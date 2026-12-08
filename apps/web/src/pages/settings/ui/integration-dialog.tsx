@@ -1,5 +1,4 @@
 import { Dialog, DialogContent } from "@freenary/ui/components/dialog";
-import { cn } from "@freenary/ui/lib/utils";
 import { useState } from "react";
 
 import {
@@ -21,7 +20,7 @@ const ENVIRONMENT_OWNER = "environment";
 const TALLER_THAN_A_SHORT_VIEWPORT =
   "max-h-[calc(100dvh-4rem)] overflow-y-auto";
 
-const TITLE_CLEARS_CLOSE_BUTTON = "[&_h1]:pe-8";
+const TITLE_CLEARS_CLOSE_BUTTON = "contents [&_h1]:pe-8";
 
 interface IntegrationDialogProps {
   connectionCount: number | undefined;
@@ -112,10 +111,12 @@ export const IntegrationDialog = ({
             ? undefined
             : integrationTitle(integration.id)
         }
-        className={cn(TALLER_THAN_A_SHORT_VIEWPORT, TITLE_CLEARS_CLOSE_BUTTON)}
+        className={TALLER_THAN_A_SHORT_VIEWPORT}
         size="lg"
       >
-        {integration === undefined ? null : renderStep(integration)}
+        <div className={TITLE_CLEARS_CLOSE_BUTTON}>
+          {integration === undefined ? null : renderStep(integration)}
+        </div>
         <SwitchProviderDialog
           connectionCount={connectionCount}
           isOpen={isSwitchPending}

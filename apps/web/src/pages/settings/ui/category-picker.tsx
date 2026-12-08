@@ -93,7 +93,7 @@ export const CategoryPicker = ({
                 <span className="flex w-full items-baseline justify-between gap-3">
                   <span className="truncate">{row.label}</span>
                   {row.group && (
-                    <span className="text-muted-foreground shrink-0 text-[11px]">
+                    <span className="text-muted-foreground shrink-0 text-[length:var(--fs-micro,11px)]">
                       {row.group}
                     </span>
                   )}

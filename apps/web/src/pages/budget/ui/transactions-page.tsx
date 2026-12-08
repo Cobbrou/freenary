@@ -94,6 +94,7 @@ export const TransactionsPage = () => {
   const {
     aggregation,
     anchor,
+    days,
     firstMonth,
     from,
     lastMonth,
@@ -168,7 +169,7 @@ export const TransactionsPage = () => {
       recentMonths({
         current: range === "1M" ? anchor : null,
         first: firstMonth,
-        last: lastMonth ?? now,
+        last: lastMonth ?? now.toPlainDate().toPlainYearMonth(),
         locale: getLocale(),
       }),
     [anchor, firstMonth, lastMonth, now, range]
@@ -208,15 +209,14 @@ export const TransactionsPage = () => {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      {isUpdating ? (
-        <output className="sr-only">{m.budget_view_updating()}</output>
-      ) : null}
+      <output className="sr-only">
+        {isUpdating ? m.budget_view_updating() : null}
+      </output>
 
       <PeriodNavigator
         aggregation={aggregation}
         anchor={anchor}
-        from={from}
-        to={to}
+        days={days}
         range={range}
         rule={rule}
         firstMonth={firstMonth}
@@ -258,12 +258,12 @@ export const TransactionsPage = () => {
         view={view}
       />
 
-      {overviewState.isPending || overviewState.isError ? null : (
-        <UnconvertedNote
-          className="-mt-3"
-          counts={{ transactions: overview.unconvertedCount }}
-        />
-      )}
+      <UnconvertedNote
+        className="-mt-3"
+        counts={{
+          transactions: overviewState.isError ? 0 : overview.unconvertedCount,
+        }}
+      />
 
       <TransactionList
         {...transactionList}

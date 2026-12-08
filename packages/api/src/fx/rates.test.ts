@@ -4,7 +4,9 @@ import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
+import { Temporal } from "temporal-polyfill";
 
+import { dateFromInstant, utcDateFromPlainDate } from "../lib/temporal";
 import type { FetchResponse } from "./frankfurter";
 import {
   cachedCurrencyList,
@@ -17,7 +19,14 @@ import {
   requestRanges,
 } from "./rates";
 
-const TODAY = new Date("2026-05-10T12:00:00Z");
+const TODAY = Temporal.PlainDate.from("2026-05-10");
+
+const TODAY_NOON = dateFromInstant(
+  Temporal.Instant.from("2026-05-10T12:00:00Z")
+);
+
+const utcDay = (day: string) =>
+  utcDateFromPlainDate(Temporal.PlainDate.from(day));
 
 const withTestClock = <A, E>(effect: Effect.Effect<A, E>) =>
   Effect.runPromise(effect.pipe(Effect.provide(TestClock.layer())));
@@ -38,7 +47,7 @@ const brokenResponse = () =>
 describe("missingRateRanges", () => {
   it("fetches everything from the earliest day needed when nothing is stored", () => {
     expect(
-      missingRateRanges(undefined, new Date("2024-03-01T00:00:00Z"), TODAY)
+      missingRateRanges(undefined, Temporal.PlainDate.from("2024-03-01"), TODAY)
     ).toEqual([
       { backfill: true, endDay: "2026-05-10", startDay: "2024-03-01" },
     ]);
@@ -46,7 +55,7 @@ describe("missingRateRanges", () => {
 
   it("starts at 1999-01-01 when a transaction is older", () => {
     expect(
-      missingRateRanges(undefined, new Date("1990-06-01T00:00:00Z"), TODAY)
+      missingRateRanges(undefined, Temporal.PlainDate.from("1990-06-01"), TODAY)
     ).toEqual([
       { backfill: true, endDay: "2026-05-10", startDay: "1999-01-01" },
     ]);
@@ -56,10 +65,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("1999-01-01T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("1999-01-01"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("1990-06-01T00:00:00Z"),
+        Temporal.PlainDate.from("1990-06-01"),
         TODAY
       )
     ).toEqual([]);
@@ -69,10 +78,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2025-01-02T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2025-01-02"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([
@@ -84,10 +93,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-03-01T00:00:00Z"),
-          latest: new Date("2026-05-07T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-03-01"),
+          latest: Temporal.PlainDate.from("2026-05-07"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([
@@ -99,10 +108,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2025-01-02T00:00:00Z"),
-          latest: new Date("2026-05-07T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2025-01-02"),
+          latest: Temporal.PlainDate.from("2026-05-07"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([
@@ -115,10 +124,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-01-01T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-01-01"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([]);
@@ -128,10 +137,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-03-04T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-03-04"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("2024-02-26T00:00:00Z"),
+        Temporal.PlainDate.from("2024-02-26"),
         TODAY
       )
     ).toEqual([]);
@@ -141,10 +150,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-03-05T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-03-05"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("2024-02-26T00:00:00Z"),
+        Temporal.PlainDate.from("2024-02-26"),
         TODAY
       )
     ).toEqual([
@@ -156,10 +165,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2025-06-02T00:00:00Z"),
-          latest: new Date("2026-05-10T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2025-06-02"),
+          latest: Temporal.PlainDate.from("2026-05-10"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY,
         { firstDay: "2025-06-02", lastDay: "2026-05-10" }
       )
@@ -170,10 +179,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-03-01T00:00:00Z"),
-          latest: new Date("2026-05-08T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-03-01"),
+          latest: Temporal.PlainDate.from("2026-05-08"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY,
         { firstDay: "1999-01-04", lastDay: "2026-05-08" }
       )
@@ -184,10 +193,10 @@ describe("missingRateRanges", () => {
     expect(
       missingRateRanges(
         {
-          earliest: new Date("2024-03-01T00:00:00Z"),
-          latest: new Date("2026-05-01T00:00:00Z"),
+          earliest: Temporal.PlainDate.from("2024-03-01"),
+          latest: Temporal.PlainDate.from("2026-05-01"),
         },
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY,
         { firstDay: "1999-01-04", lastDay: "2026-05-08" }
       )
@@ -198,10 +207,15 @@ describe("missingRateRanges", () => {
 
   it("asks for nothing for a currency Frankfurter stopped publishing before the needed span", () => {
     expect(
-      missingRateRanges(undefined, new Date("2024-03-01T00:00:00Z"), TODAY, {
-        firstDay: "1999-01-04",
-        lastDay: "2022-12-30",
-      })
+      missingRateRanges(
+        undefined,
+        Temporal.PlainDate.from("2024-03-01"),
+        TODAY,
+        {
+          firstDay: "1999-01-04",
+          lastDay: "2022-12-30",
+        }
+      )
     ).toEqual([]);
   });
 });
@@ -225,8 +239,8 @@ describe("requestRanges", () => {
 });
 
 const STORED_SINCE_2024 = {
-  earliest: new Date("2024-01-01T00:00:00Z"),
-  latest: new Date("2026-05-07T00:00:00Z"),
+  earliest: Temporal.PlainDate.from("2024-01-01"),
+  latest: Temporal.PlainDate.from("2026-05-07"),
 };
 
 describe("plannedRateRequests", () => {
@@ -235,7 +249,7 @@ describe("plannedRateRequests", () => {
       plannedRateRequests(
         [],
         new Map(),
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([]);
@@ -249,12 +263,12 @@ describe("plannedRateRequests", () => {
           [
             "USD",
             {
-              earliest: new Date("2024-01-01T00:00:00Z"),
-              latest: new Date("2026-05-10T00:00:00Z"),
+              earliest: Temporal.PlainDate.from("2024-01-01"),
+              latest: Temporal.PlainDate.from("2026-05-10"),
             },
           ],
         ]),
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([]);
@@ -265,7 +279,7 @@ describe("plannedRateRequests", () => {
       plannedRateRequests(
         ["USD", "VND"],
         new Map([["USD", STORED_SINCE_2024]]),
-        new Date("2024-03-01T00:00:00Z"),
+        Temporal.PlainDate.from("2024-03-01"),
         TODAY
       )
     ).toEqual([
@@ -292,7 +306,7 @@ describe("plannedRateRequests", () => {
           ["GBP", STORED_SINCE_2024],
           ["USD", STORED_SINCE_2024],
         ]),
-        new Date("2026-04-01T00:00:00Z"),
+        Temporal.PlainDate.from("2026-04-01"),
         TODAY
       )
     ).toEqual([
@@ -315,12 +329,12 @@ describe("plannedRateRequests", () => {
           [
             "USD",
             {
-              earliest: new Date("2025-06-01T00:00:00Z"),
-              latest: new Date("2025-12-31T00:00:00Z"),
+              earliest: Temporal.PlainDate.from("2025-06-01"),
+              latest: Temporal.PlainDate.from("2025-12-31"),
             },
           ],
         ]),
-        new Date("2023-06-01T00:00:00Z"),
+        Temporal.PlainDate.from("2023-06-01"),
         TODAY
       )
     ).toEqual([
@@ -343,7 +357,7 @@ describe("plannedRateRequests", () => {
       plannedRateRequests(
         ["HRK", "VND"],
         new Map(),
-        new Date("2022-01-01T00:00:00Z"),
+        Temporal.PlainDate.from("2022-01-01"),
         TODAY,
         new Map([
           ["HRK", { firstDay: "1999-01-04", lastDay: "2022-12-30" }],
@@ -536,7 +550,7 @@ describe("refreshExchangeRates", () => {
         accountId,
         amount: -500,
         currency: "EUR",
-        date: TODAY,
+        date: TODAY_NOON,
         description: "BAKERY",
       },
     });
@@ -556,7 +570,7 @@ describe("refreshExchangeRates", () => {
         accountId,
         amount: -500,
         currency: "JPY",
-        date: TODAY,
+        date: TODAY_NOON,
         description: "RAMEN",
         originalAmount: -50,
         originalCurrency: "SEK",
@@ -568,7 +582,7 @@ describe("refreshExchangeRates", () => {
         accountId,
         amount: -500,
         currency: "XXX",
-        date: TODAY,
+        date: TODAY_NOON,
         description: "UNKNOWN",
       },
     });
@@ -692,12 +706,12 @@ describe("refreshExchangeRates", () => {
       data: [
         {
           currency: "USD",
-          date: new Date("2023-01-02T00:00:00Z"),
+          date: utcDay("2023-01-02"),
           ratePerEur: 1.1,
         },
         {
           currency: "USD",
-          date: new Date("2026-05-01T00:00:00Z"),
+          date: utcDay("2026-05-01"),
           ratePerEur: 1.1,
         },
       ],
@@ -755,7 +769,7 @@ describe("reportingCurrencyChoices", () => {
   beforeAll(async () => {
     await startTestDatabase();
     await prisma.exchangeRate.createMany({
-      data: [{ currency: "SEK", date: TODAY, ratePerEur: 11 }],
+      data: [{ currency: "SEK", date: TODAY_NOON, ratePerEur: 11 }],
       skipDuplicates: true,
     });
   });

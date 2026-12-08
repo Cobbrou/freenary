@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
+import { Temporal } from "temporal-polyfill";
 
+import { dateFromInstant, instantFromDate } from "../lib/temporal";
 import { stillToCheck } from "../notifications/transactions-to-check";
 import { matchInternalTransfers } from "./internal-transfer";
 
@@ -12,7 +14,11 @@ beforeAll(async () => {
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+const daysAgo = (days: number) =>
+  dateFromInstant(
+    Temporal.Now.instant().subtract({ milliseconds: days * DAY_MS })
+  );
 
 const PEA_IBAN = "FR7630001007941234567890185";
 
@@ -62,7 +68,11 @@ const memberWith = async (
   return { accountId, userId };
 };
 
-const transferToSelf = (accountId: string, date: Date, amount = -80_000) => ({
+const transferToSelf = (
+  accountId: string,
+  date: ReturnType<typeof daysAgo>,
+  amount = -80_000
+) => ({
   accountId,
   amount,
   counterpartyName: "M MARIUS NOUCHET",
@@ -108,7 +118,7 @@ describe("matchInternalTransfers", () => {
       select: { id: true },
     });
 
-    await matchInternalTransfers(userId, madeOn);
+    await matchInternalTransfers(userId, instantFromDate(madeOn));
 
     expect(await stateOf(debit.id)).toMatchObject({
       resolutionStage: "own-counterparty",
@@ -117,7 +127,9 @@ describe("matchInternalTransfers", () => {
 
     expect(await isStillToCheck(debit.id)).toBe(true);
 
-    const bookedOn = new Date(madeOn.getTime() + 9 * DAY_MS);
+    const bookedOn = dateFromInstant(
+      instantFromDate(madeOn).add({ milliseconds: 9 * DAY_MS })
+    );
 
     await prisma.transaction.create({
       data: {
@@ -131,7 +143,7 @@ describe("matchInternalTransfers", () => {
       },
     });
 
-    await matchInternalTransfers(userId, bookedOn);
+    await matchInternalTransfers(userId, instantFromDate(bookedOn));
 
     expect(await stateOf(debit.id)).toMatchObject({
       isInternalTransfer: true,

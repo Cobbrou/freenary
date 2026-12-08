@@ -131,7 +131,7 @@ export const SavedFiltersMenu = ({
             <li className="flex items-center gap-0.5" key={saved.id}>
               <button
                 aria-current={isApplied ? "true" : undefined}
-                className="hover:bg-hover flex min-w-0 flex-1 flex-col items-start rounded-md px-2 py-1 text-left leading-snug outline-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
+                className="hover:bg-hover flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-md px-2 py-1 text-left leading-snug outline-none select-none focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]"
                 onClick={() => applySaved(saved)}
                 type="button"
               >
@@ -149,7 +149,7 @@ export const SavedFiltersMenu = ({
                     </>
                   )}
                 </span>
-                <span className="text-muted-foreground max-w-full text-[11px] break-words">
+                <span className="text-muted-foreground max-w-full text-[length:var(--fs-micro,11px)] break-words">
                   {summaryOf(saved)}
                 </span>
               </button>
@@ -174,7 +174,7 @@ export const SavedFiltersMenu = ({
   const saveFormOf = () => {
     if (!hasSomethingToSave) {
       return (
-        <p className="text-muted-foreground px-2 py-1.5 text-[11px]">
+        <p className="text-muted-foreground px-2 py-1.5 text-[length:var(--fs-micro,11px)]">
           {m.budget_saved_filter_save_hint_empty()}
         </p>
       );
@@ -183,7 +183,7 @@ export const SavedFiltersMenu = ({
     return (
       <form className="flex flex-col gap-1 px-1 pt-1" onSubmit={handleSave}>
         <label
-          className="text-muted-foreground px-1 text-[11px] font-medium"
+          className="text-muted-foreground px-1 text-[length:var(--fs-micro,11px)] font-medium"
           htmlFor={nameId}
         >
           {m.budget_saved_filter_save_as()}
@@ -209,7 +209,10 @@ export const SavedFiltersMenu = ({
           </Button>
         </div>
         {replaced && (
-          <p className="text-muted-foreground px-1 text-[11px]" id={hintId}>
+          <p
+            className="text-muted-foreground px-1 text-[length:var(--fs-micro,11px)]"
+            id={hintId}
+          >
             {m.budget_saved_filter_save_hint_replace({ name: replaced.name })}
           </p>
         )}

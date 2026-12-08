@@ -4,11 +4,13 @@ import type {
   BudgetMonthRange,
   BudgetMonthRule,
 } from "@freenary/api/lib/budget-month";
+import { Temporal } from "temporal-polyfill";
+
+import { utcDateOf } from "@/shared/lib/date-boundary";
 
 const SPAN_FORMAT: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
 };
 
 const RANGE_FORMAT: Intl.DateTimeFormatOptions = {
@@ -20,14 +22,16 @@ const RANGE_FORMAT: Intl.DateTimeFormatOptions = {
 
 const MONTH_FORMAT: Intl.DateTimeFormatOptions = {
   month: "long",
-  timeZone: "UTC",
 };
 
 export const formatBudgetMonthSpan = (
   { from, to }: BudgetMonthRange,
   locale: string
 ): string =>
-  new Intl.DateTimeFormat(locale, RANGE_FORMAT).formatRange(from, to);
+  new Intl.DateTimeFormat(locale, RANGE_FORMAT).formatRange(
+    utcDateOf(from),
+    utcDateOf(to)
+  );
 
 export const budgetMonthExample = (
   month: BudgetMonth,
@@ -35,14 +39,16 @@ export const budgetMonthExample = (
   locale: string
 ) => {
   const range = budgetMonthRange(month, rule);
-  const format = (date: Date) => date.toLocaleDateString(locale, SPAN_FORMAT);
+  const format = (day: Temporal.PlainDate) =>
+    day.toLocaleString(locale, SPAN_FORMAT);
 
   return {
     from: format(range.from),
-    month: new Date(Date.UTC(month.year, month.month, 1)).toLocaleDateString(
-      locale,
-      MONTH_FORMAT
-    ),
+    month: Temporal.PlainDate.from({
+      day: 1,
+      month: month.month + 1,
+      year: month.year,
+    }).toLocaleString(locale, MONTH_FORMAT),
     to: format(range.to),
   };
 };

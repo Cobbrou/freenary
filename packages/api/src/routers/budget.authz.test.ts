@@ -8,6 +8,7 @@ import { createRouterClient } from "@orpc/server";
 import { Effect, Schedule } from "effect";
 
 import { customCategoryKey } from "../lib/categories";
+import { dateFromIsoString, plainDateFromUtcDate } from "../lib/temporal";
 import { NOTIFICATION_TYPES } from "../notifications/types";
 import { mockSessionCode } from "../providers/mock/session";
 import { codeOf, contextOf, storeRatesUpToToday } from "../testing";
@@ -15,7 +16,7 @@ import { appRouter } from "./index";
 
 type Client = RouterClient<typeof appRouter>;
 
-const BOOKED_ON = new Date("2026-10-01T00:00:00.000Z");
+const BOOKED_ON = dateFromIsoString("2026-10-01T00:00:00.000Z");
 const SYNC_POLL_INTERVAL = "20 millis";
 
 const clientOf = (userId: string): Client =>
@@ -59,7 +60,7 @@ const createHousehold = async () => {
       institutionId: "mock-bank",
       institutionName: "Mock Bank",
       provider: "mock",
-      providerSessionId: mockSessionCode(BOOKED_ON),
+      providerSessionId: mockSessionCode(plainDateFromUtcDate(BOOKED_ON)),
       userId: ownerId,
     },
     select: {

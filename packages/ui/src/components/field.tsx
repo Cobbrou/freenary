@@ -215,6 +215,7 @@ const FieldContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
 );
 FieldContent.displayName = "FieldContent";
 
+/** @systomic-inside Field|FieldSet */
 const FieldLabel = forwardRef<
   HTMLLabelElement,
   LabelHTMLAttributes<HTMLLabelElement>
@@ -281,6 +282,7 @@ const FieldTitle = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
 );
 FieldTitle.displayName = "FieldTitle";
 
+/** @systomic-inside Field|FieldSet */
 const FieldDescription = forwardRef<
   HTMLParagraphElement,
   HTMLAttributes<HTMLParagraphElement>
@@ -345,6 +347,7 @@ interface FieldErrorProps extends HTMLAttributes<HTMLDivElement> {
   children?: ReactNode;
 }
 
+/** @systomic-inside Field|FieldSet */
 const FieldError = forwardRef<HTMLDivElement, FieldErrorProps>(
   ({ className, errors, children, style, id, ...props }, ref) => {
     const sizeClasses = useSize();

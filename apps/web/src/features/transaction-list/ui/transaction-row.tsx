@@ -87,6 +87,7 @@ export const TransactionRow = ({
       ref={setRow}
       render={
         <button
+          className="cursor-pointer select-none"
           aria-label={
             originalText === null
               ? label

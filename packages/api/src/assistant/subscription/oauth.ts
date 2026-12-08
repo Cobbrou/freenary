@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
+import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
 import { providerRequestFailed } from "./types";
@@ -56,8 +57,11 @@ export const tokenResponseSchema = z.object({
 
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
 
-export const expiryOf = (expiresInSeconds: number, now = Date.now()): Date =>
-  new Date(now + expiresInSeconds * SECONDS_TO_MS);
+export const expiryOf = (
+  expiresInSeconds: number,
+  now = Temporal.Now.instant()
+): Temporal.Instant =>
+  now.add({ milliseconds: expiresInSeconds * SECONDS_TO_MS });
 
 export const scopesOf = (scope: string | undefined): string[] =>
   scope === undefined ? [] : scope.split(" ").filter(Boolean);

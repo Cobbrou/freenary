@@ -1,13 +1,15 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
 import { Effect } from "effect";
+import type { Temporal } from "temporal-polyfill";
 
 import { CASH_FLOW_ACCOUNT_TYPES } from "../lib/account-types";
+import { dateFromInstant } from "../lib/temporal";
 import { NOTIFICATION_TYPES } from "./types";
 
 export const incomeReceivedWhere = (
   userId: string,
-  importedSince: Date
+  importedSince: Temporal.Instant
 ): Prisma.TransactionWhereInput => ({
   account: {
     connection: { userId },
@@ -15,7 +17,7 @@ export const incomeReceivedWhere = (
     type: { in: CASH_FLOW_ACCOUNT_TYPES },
   },
   amount: { gt: 0 },
-  createdAt: { gte: importedSince },
+  createdAt: { gte: dateFromInstant(importedSince) },
   exclusion: null,
   isInternalTransfer: false,
   notifications: {
@@ -25,7 +27,7 @@ export const incomeReceivedWhere = (
 
 export const notifyIncomeReceived = async (
   userId: string,
-  importedSince: Date
+  importedSince: Temporal.Instant
 ): Promise<string | null> => {
   const user = await prisma.user.findUnique({
     select: { enabledNotifications: true },
@@ -61,7 +63,7 @@ export const notifyIncomeReceived = async (
 
 export const raiseIncomeReceived = (
   userId: string,
-  importedSince: Date
+  importedSince: Temporal.Instant
 ): Effect.Effect<void> =>
   Effect.tryPromise(() => notifyIncomeReceived(userId, importedSince)).pipe(
     Effect.matchEffect({

@@ -1,5 +1,6 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
 import { cn } from "@freenary/ui/lib/utils";
+import type { Temporal } from "temporal-polyfill";
 
 import {
   isExcluded,
@@ -13,7 +14,10 @@ import { getLocale } from "@/paraglide/runtime.js";
 
 import { bankDayLabel } from "../lib/day-label";
 
-const transactionMeta = (transaction: Transaction, today: Date): string => {
+const transactionMeta = (
+  transaction: Transaction,
+  today: Temporal.PlainDate
+): string => {
   const meta = {
     category: categoryLabel(transaction.category),
     day: bankDayLabel(transaction.date, today, getLocale()),
@@ -36,12 +40,12 @@ export const TransactionItem = ({
   transaction,
 }: {
   onSelect: (transaction: Transaction) => void;
-  today: Date;
+  today: Temporal.PlainDate;
   transaction: Transaction;
 }) => (
   <li>
     <button
-      className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors duration-100 outline-none focus-visible:ring-3"
+      className="hover:bg-muted focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+var(--spacing)*4)] cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors duration-100 outline-none select-none focus-visible:ring-3"
       onClick={() => onSelect(transaction)}
       type="button"
     >
