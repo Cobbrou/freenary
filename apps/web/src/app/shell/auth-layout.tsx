@@ -42,7 +42,7 @@ export const AuthLayout = () => {
           <ShellNotificationsProvider>
             <AppSidebar />
             <SidebarInset className={BOTTOM_TAB_BAR_CLEARANCE}>
-              <header className="flex h-16 shrink-0 items-center gap-2 px-4">
+              <header className="flex h-16 shrink-0 items-center gap-2 px-4 max-md:hidden">
                 <SidebarTrigger className="-ms-1 max-md:hidden" size="icon" />
                 <Separator
                   orientation="vertical"
@@ -69,7 +69,7 @@ export const AuthLayout = () => {
               <SyncProgressToast />
               <div
                 className={cn(
-                  "mx-auto flex w-full flex-1 flex-col",
+                  "mx-auto flex w-full flex-1 flex-col max-md:pt-4",
                   !isFullWidthRoute(routeId) && "max-w-5xl"
                 )}
               >
