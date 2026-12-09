@@ -128,6 +128,8 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
     "reads the caller's to-check transactions, bounded by a fixed cap",
   "onboarding.completeOnboarding": "updates the caller's own onboarding fields",
   "onboarding.getStatus": "reads the caller's onboarding status",
+  "onboarding.setTransactionsFrom":
+    "updates one date field on the caller's own user row",
   "portfolio.createManualAccount":
     "adds one manual account to the caller's own connection",
   "portfolio.deleteManualAccount": "deletes one manual account the caller owns",

@@ -92,27 +92,28 @@ Every member, including you, now sets up their own account.
    ![The onboarding step What’s your tax residency? with an Add a country… field](../images/09-onboarding-tax-residency.png)
 
 2. **When does your month start?** Keep **Last working day** if your salary arrives on the last working day of the month; **Public holidays of** follows your tax residency. Otherwise pick **Last day**, or **Day of the month** and enter a day from 1 to 28. The line under the choice shows the dates of the current budget month. Select **Continue**. You can change it later in **Settings** › **Budget**; [How budget months work](../explanation/budget-months.md) explains what it changes.
-3. **Connect your bank.** Find **Connecteur de test** in the list, or type it in **Search banks…**, then select **Connect** next to it.
-4. The browser opens the Powens connection page, which names your Powens application. Select **Accept**.
+3. **How do you want to start?** Keep **Start from scratch (recommended)**: Freenary imports your transactions from the first day of your current budget month, which the line under the choice shows. To bring back older transactions, pick **Import my history**, then **Months back**, **Years back**, **From a date** or **All available history**. Select **Continue**.
+4. **Connect your bank.** Find **Connecteur de test** in the list, or type it in **Search banks…**, then select **Connect** next to it.
+5. The browser opens the Powens connection page, which names your Powens application. Select **Accept**.
 
    ![The Powens page saying that your application partners with Powens to connect your accounts, with an Accept button](../images/13-powens-webview-consent.png)
 
-5. On **Please select your space**, select **Particuliers**. On the next page, select **Open**.
-6. The test bank's sign-in page opens. It says **Enter any credentials, it's a fake bank anyway**. Enter any **Username or email** and **Password**, for example `demo` and `1234`, and select **Log in**.
+6. On **Please select your space**, select **Particuliers**. On the next page, select **Open**.
+7. The test bank's sign-in page opens. It says **Enter any credentials, it's a fake bank anyway**. Enter any **Username or email** and **Password**, for example `demo` and `1234`, and select **Log in**.
 
    ![The Powens test bank sign-in page, Demo Bank, with Username or email and Password fields](../images/14-powens-demo-bank-login.png)
 
-7. On **Enter the code received on your fake phone**, enter any code, for example `123456`, and select **Next**. Then select **Allow**.
-8. On **Select the accounts to use**, keep **Select all** checked and select **Connect**. On **You're almost done**, select **Finish**.
+8. On **Enter the code received on your fake phone**, enter any code, for example `123456`, and select **Next**. Then select **Allow**.
+9. On **Select the accounts to use**, keep **Select all** checked and select **Connect**. On **You're almost done**, select **Finish**.
 
    ![The Powens page Select the accounts to use, with three test accounts checked and a Connect button](../images/15-powens-select-accounts.png)
 
-9. Powens sends you back to Freenary. A notice says **Connected 3 accounts**, and **Connecteur de test** now reads **3 accounts · Not synced yet**.
+10. Powens sends you back to Freenary. A notice says **Connected 3 accounts**, and **Connecteur de test** now reads **3 accounts · Not synced yet**.
 
-   ![Connect your bank in Freenary: Connecteur de test with 3 accounts and the notice Connected 3 accounts](../images/16-onboarding-bank-connected.png)
+    ![Connect your bank in Freenary: Connecteur de test with 3 accounts and the notice Connected 3 accounts](../images/16-onboarding-bank-connected.png)
 
-10. Select **Continue (1)**. The number counts your connected banks.
-11. On **Set up your budget**, select **Skip for now**. You can set up a budget later, in **Settings** › **Budget**.
+11. Select **Continue (1)**. The number counts your connected banks.
+12. On **Set up your budget**, select **Skip for now**. You can set up a budget later, in **Settings** › **Budget**.
 
 ## 7. Check that it works
 

@@ -165,6 +165,7 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | --- | --- | --- | --- |
 | `onboarding.completeOnboarding` | `POST /api-reference/onboarding/completeOnboarding` | Signed in | `budgetMonth` object; `taxCountries` array of string, required |
 | `onboarding.getStatus` | `POST /api-reference/onboarding/getStatus` | Signed in | none |
+| `onboarding.setTransactionsFrom` | `POST /api-reference/onboarding/setTransactionsFrom` | Signed in | `transactionsFrom` string (date) or null, required |
 
 ## portfolio
 

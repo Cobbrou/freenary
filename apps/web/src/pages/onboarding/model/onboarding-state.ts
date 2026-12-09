@@ -4,8 +4,11 @@ import { z } from "zod";
 
 import { isServer } from "@/shared/lib/is-server";
 
+import { historyChoiceSchema } from "./transactions-from";
+
 const onboardingStateSchema = z.object({
   budgetMonth: budgetMonthSettingInput.optional(),
+  history: historyChoiceSchema.optional(),
   taxCountries: z.array(z.string()).min(1),
 });
 
