@@ -76,10 +76,14 @@ export const BankConnectionStep = ({
         >
           {m.onboarding_back()}
         </Button>
-        <Button disabled={!hasConnectedBank} onClick={onContinue} type="button">
+        <Button
+          onClick={onContinue}
+          type="button"
+          variant={hasConnectedBank ? "primary" : "tertiary"}
+        >
           {hasConnectedBank
             ? m.onboarding_continue_with_count({ count: connectedCount })
-            : m.onboarding_continue()}
+            : m.onboarding_bank_skip()}
         </Button>
       </div>
     </div>

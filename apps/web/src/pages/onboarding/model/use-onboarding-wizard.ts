@@ -3,7 +3,6 @@ import {
   DEFAULT_BUDGET_MONTH_START_DAY,
 } from "@freenary/api/lib/budget-month";
 import type { BudgetMonthSetting } from "@freenary/api/lib/budget-month";
-import { ORPCError } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -19,13 +18,6 @@ import {
   persistOnboardingState,
 } from "./onboarding-state";
 import { ONBOARDING_STEPS, resumedStep } from "./steps";
-
-type CompletionOutcome = "completed" | "failed" | "needs-bank";
-
-const outcomeOfFailure = (error: Error): CompletionOutcome =>
-  error instanceof ORPCError && error.code === "PRECONDITION_FAILED"
-    ? "needs-bank"
-    : "failed";
 
 export const useOnboardingWizard = () => {
   const navigate = useNavigate();
@@ -54,29 +46,23 @@ export const useOnboardingWizard = () => {
     }
 
     setIsCompleting(true);
-    const outcome = await client.onboarding
-      .completeOnboarding({ budgetMonth, taxCountries })
-      .then((): CompletionOutcome => "completed")
-      .catch(outcomeOfFailure);
 
-    if (outcome === "completed") {
-      clearOnboardingState();
-      await queryClient.invalidateQueries({
-        queryKey: orpc.onboarding.getStatus.queryOptions().queryKey,
-      });
-
-      toast.success(m.onboarding_completed_toast());
-      navigate({ to: "/" });
-    } else if (outcome === "needs-bank") {
-      await queryClient.invalidateQueries({
-        queryKey: orpc.bankConnection.listConnections.queryOptions().queryKey,
-      });
-
-      toast.error(m.onboarding_error_no_bank());
-    } else {
+    try {
+      await client.onboarding.completeOnboarding({ budgetMonth, taxCountries });
+    } catch {
       toast.error(m.onboarding_error_generic());
+      setIsCompleting(false);
+
+      return;
     }
 
+    clearOnboardingState();
+    await queryClient.invalidateQueries({
+      queryKey: orpc.onboarding.getStatus.queryOptions().queryKey,
+    });
+
+    toast.success(m.onboarding_completed_toast());
+    navigate({ to: "/" });
     setIsCompleting(false);
   };
 
