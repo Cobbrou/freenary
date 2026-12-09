@@ -84,6 +84,8 @@ const savedDashboards: unknown[] = [];
 const updatedDashboards: unknown[] = [];
 
 const renamedAccounts: unknown[] = [];
+const manualWrites: unknown[] = [];
+let overviewNow = OVERVIEW;
 
 const consentStarts: unknown[] = [];
 
@@ -228,13 +230,20 @@ const api: McpToolApi = {
     transactionsToCheck: notCalledHere,
   },
   portfolio: {
+    createManualTransaction: (input) => {
+      manualWrites.push(input);
+
+      return Promise.resolve({ transactionId: "tx_manual" });
+    },
+    deleteManualTransaction: notCalledHere,
     getBalanceHistory: notCalledHere,
-    getOverview: () => Promise.resolve(OVERVIEW),
+    getOverview: () => Promise.resolve(overviewNow),
     renameAccount: (input) => {
       renamedAccounts.push(input);
 
       return Promise.resolve({ ok: true });
     },
+    updateManualTransaction: notCalledHere,
   },
   settings: {
     createCustomCategory: notCalledHere,
@@ -365,6 +374,46 @@ describe("createFreenaryMcpServer", () => {
     expect(renamed.isError).toBeUndefined();
     expect(renamedAccounts).toEqual([
       { accountId: "acc_1", name: "Joint account" },
+    ]);
+  });
+
+  it("records a transaction only on an account entered by hand, in minor units", async () => {
+    const client = await connectedClient();
+    const transaction = {
+      amount: -12.5,
+      date: "2026-12-01",
+      description: "Bread",
+    };
+
+    const refused = await client.callTool({
+      arguments: { ...transaction, accountId: "acc_1" },
+      name: "add_transaction",
+    });
+
+    overviewNow = {
+      ...OVERVIEW,
+      accounts: OVERVIEW.accounts.map((account) => ({
+        ...account,
+        isManual: true,
+      })),
+    };
+
+    const added = await client.callTool({
+      arguments: { ...transaction, accountId: "acc_1" },
+      name: "add_transaction",
+    });
+
+    overviewNow = OVERVIEW;
+
+    expect(refused.isError).toBe(true);
+    expect(added.isError).toBeUndefined();
+    expect(manualWrites).toEqual([
+      {
+        accountId: "acc_1",
+        amountMinor: -1250,
+        date: "2026-12-01",
+        description: "Bread",
+      },
     ]);
   });
 

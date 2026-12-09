@@ -54,7 +54,7 @@ These tools give an agent the rest of what a person does in the app (`packages/a
 
 | Area | Tool | Reads or writes | Input |
 | --- | --- | --- | --- |
-| Balances | `get_balances` | Reads | none. Returns each account's balance per currency and converted to the reporting currency, the total on current accounts, net worth by asset class, and investment holdings. |
+| Balances | `get_balances` | Reads | none. Returns each account's balance per currency and converted to the reporting currency, and `isManual` for an account entered by hand, the total on current accounts, net worth by asset class, and investment holdings. |
 | Balances | `get_balance_history` | Reads | optional `months`, 1 to 24 (default 6). Returns the combined balance at each month end. |
 | Accounts | `list_bank_connections` | Reads | none. Returns each bank with its status, last sync and accounts. |
 | Accounts | `rename_account` | Writes | `accountId`, and `name`, or `null` for the bank's name. |
@@ -70,6 +70,9 @@ These tools give an agent the rest of what a person does in the app (`packages/a
 | Transactions | `list_transactions` | Reads | `from`, `to`, and optional `accountId`, `search`, `direction`, `filters`, `transactionId`, `sort`, `limit` (1 to 100, default 50) and `cursor`. Returns `nextCursor`, and the totals of every match on the first page. |
 | Transactions | `suggest_categories` | Reads | `query`, a merchant name or label, and `direction`. Returns `enabled` and the categories that fit. |
 | Transactions | `set_transaction_category` | Writes | `transactionId`, `category` (a slug, or `null` to go back to Freenary's choice), optional `applyToMerchant` (default `true`). |
+| Transactions | `add_transaction` | Writes | `accountId` of an account entered by hand, `date`, `amount` (negative for an expense), `description`, optional `counterpartyName` and `category`. Moves the account's balance by `amount`. |
+| Transactions | `edit_transaction` | Writes | `transactionId` of a transaction entered by hand, `date`, `amount`, `description`, optional `counterpartyName`. Moves the account's balance by the difference. |
+| Transactions | `delete_transaction` | Writes, destructive | `transactionId` of a transaction entered by hand. Moves the account's balance back by its amount. |
 | Transactions | `exclude_transaction` | Writes | `transactionId`, `excluded`, optional `reason`. |
 | Transactions | `exclude_merchant` | Writes | `transactionId`, `excluded`, optional `reason`. |
 | Transactions | `recategorise_transactions` | Writes | none. Returns `startedAt`. |

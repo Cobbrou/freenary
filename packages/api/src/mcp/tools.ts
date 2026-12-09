@@ -95,7 +95,12 @@ export interface McpToolApi extends AssistantToolApi {
   >;
   readonly portfolio: Pick<
     AppRouterClient["portfolio"],
-    "getBalanceHistory" | "getOverview" | "renameAccount"
+    | "createManualTransaction"
+    | "deleteManualTransaction"
+    | "getBalanceHistory"
+    | "getOverview"
+    | "renameAccount"
+    | "updateManualTransaction"
   >;
   readonly settings: Pick<
     AppRouterClient["settings"],
@@ -267,8 +272,80 @@ const notificationId = z.string().min(1).max(64);
 
 const dashboardId = z.string().min(1).max(64);
 
+const MAX_MANUAL_TEXT_LENGTH = 200;
+
+const manualTransactionFields = {
+  amount: z
+    .number()
+    .refine((amount) => amount !== 0, "A transaction moves some money")
+    .describe(
+      "in units of the account's currency, negative for an expense, such as -12.5"
+    ),
+  counterpartyName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_MANUAL_TEXT_LENGTH)
+    .nullish()
+    .describe("who was paid or who paid, when known"),
+  date: DAY.describe("the day the money moved"),
+  description: z.string().trim().min(1).max(MAX_MANUAL_TEXT_LENGTH),
+};
+
+const NOT_MANUAL_NOTE =
+  "Only accounts entered by hand take it: isManual is true in get_balances. The account's balance moves by the amount.";
+
+const EVERY_DAY = { from: new Date(0), to: new Date("9999-12-31") };
+
+const manualAccountCurrency = async (accountId: string, api: McpToolApi) => {
+  const { accounts } = await api.portfolio.getOverview();
+  const account = accounts.find((candidate) => candidate.id === accountId);
+
+  if (!(account?.isManual && account.currency)) {
+    throw new Error("No account entered by hand has this id");
+  }
+
+  return account.currency;
+};
+
+const transactionCurrency = async (transactionId: string, api: McpToolApi) => {
+  const { transactions } = await api.budget.getTransactions({
+    ...EVERY_DAY,
+    limit: 1,
+    transactionId,
+  });
+
+  const [transaction] = transactions;
+
+  if (!transaction?.isManual) {
+    throw new Error("No transaction entered by hand has this id");
+  }
+
+  return transaction.currency;
+};
+
 export const mcpTools = (api: McpToolApi) =>
   ({
+    add_transaction: changes(
+      defineTool({
+        description: `Record a transaction on an account entered by hand. ${NOT_MANUAL_NOTE} Leave category out to let Freenary categorise it.`,
+        execute: async ({ accountId, amount, ...fields }) =>
+          api.portfolio.createManualTransaction({
+            ...fields,
+            accountId,
+            amountMinor: toMinor(
+              amount,
+              await manualAccountCurrency(accountId, api)
+            ),
+          }),
+        inputSchema: z.object({
+          ...manualTransactionFields,
+          accountId: accountIdSchema,
+          category: z.enum(SPENDING_CATEGORIES).nullish(),
+        }),
+      })
+    ),
+
     clear_transactions_to_check: removesOrReplaces(
       defineTool({
         description:
@@ -353,6 +430,18 @@ export const mcpTools = (api: McpToolApi) =>
       })
     ),
 
+    delete_transaction: removesOrReplaces(
+      defineTool({
+        description: `Delete a transaction entered by hand. ${NOT_MANUAL_NOTE}`,
+        execute: async ({ transactionId }) => {
+          await transactionCurrency(transactionId, api);
+
+          return api.portfolio.deleteManualTransaction({ transactionId });
+        },
+        inputSchema: z.object({ transactionId: transactionIdSchema }),
+      })
+    ),
+
     disconnect_bank: reachesTheBank(
       removesOrReplaces(
         defineTool({
@@ -378,6 +467,25 @@ export const mcpTools = (api: McpToolApi) =>
             ? api.notifications.dismissAll()
             : api.notifications.dismiss({ id }),
         inputSchema: z.object({ id: notificationId.optional() }),
+      })
+    ),
+
+    edit_transaction: changes(
+      defineTool({
+        description: `Replace the date, amount, description and counterparty of a transaction entered by hand. ${NOT_MANUAL_NOTE} Use set_transaction_category for its category.`,
+        execute: async ({ amount, transactionId, ...fields }) =>
+          api.portfolio.updateManualTransaction({
+            ...fields,
+            amountMinor: toMinor(
+              amount,
+              await transactionCurrency(transactionId, api)
+            ),
+            transactionId,
+          }),
+        inputSchema: z.object({
+          ...manualTransactionFields,
+          transactionId: transactionIdSchema,
+        }),
       })
     ),
 
@@ -470,6 +578,7 @@ export const mcpTools = (api: McpToolApi) =>
               exclusionReason: account.exclusionReason,
               id: account.id,
               institutionName: account.institutionName,
+              isManual: account.isManual,
               name: account.name,
               type: account.type,
             })),
