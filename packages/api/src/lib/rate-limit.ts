@@ -49,6 +49,7 @@ export const consumeRateLimit = async (
 export const PROCEDURE_RATE_LIMITS = {
   "data-export": { max: 5, window: 3600 },
   "instance-check": { max: 20, window: 300 },
+  "manual-csv-import": { max: 20, window: 3600 },
   recategorise: { max: 5, window: 3600 },
   "suggest-categories": { max: 60, window: 60 },
 } as const satisfies Record<string, RateLimitRule>;

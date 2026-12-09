@@ -15,6 +15,7 @@ export const RATE_LIMITED: Record<string, string> = {
   "dataExport.download": "data-export",
   "instance.check": "instance-check",
   "instance.claim": "instance-claim",
+  "portfolio.importManualTransactions": "manual-csv-import",
 };
 
 export const NOT_RATE_LIMITED: Record<string, string> = {
@@ -178,6 +179,7 @@ const RATE_LIMITED_SOURCES: Record<string, string> = {
   "dataExport.download": "data-export.ts",
   "instance.check": "instance.ts",
   "instance.claim": "instance.ts",
+  "portfolio.importManualTransactions": "portfolio.ts",
 };
 
 const DIRECT_KEYS = new Set(["ai-chat", "instance-claim"]);

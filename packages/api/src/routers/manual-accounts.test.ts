@@ -315,3 +315,42 @@ describe("manual transactions", () => {
     ).toBe(2);
   });
 });
+
+describe("CSV import", () => {
+  it("imports the rows once, moves the balance, and refuses a bad file", async () => {
+    const owner = clientOf(await createUser("owner"));
+
+    const { accountId } = await owner.portfolio.createManualAccount({
+      balanceMinor: 10_000,
+      currency: "EUR",
+      name: "Cash",
+      type: "CHECKING",
+    });
+
+    const csv =
+      "date;amount;description;counterparty;category\n2026-12-01;-12,50;Bread;Bakery;groceries\n2026-12-02;100;Refund;;\n";
+
+    expect(
+      await owner.portfolio.importManualTransactions({ accountId, csv })
+    ).toEqual({ imported: 2, skipped: 0 });
+
+    expect(await balanceOf(accountId)).toBe(18_750);
+
+    expect(
+      await owner.portfolio.importManualTransactions({ accountId, csv })
+    ).toEqual({ imported: 0, skipped: 2 });
+
+    expect(await balanceOf(accountId)).toBe(18_750);
+
+    expect(
+      await codeOf(
+        owner.portfolio.importManualTransactions({
+          accountId,
+          csv: "date,amount,description\nyesterday,-1,Tea\n",
+        })
+      )
+    ).toBe("BAD_REQUEST");
+
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(2);
+  });
+});

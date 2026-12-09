@@ -21,11 +21,18 @@ import {
 import { replaceBalances, transactionFields } from "../lib/bank-sync";
 import type { TransactionInstitution } from "../lib/bank-sync";
 import {
+  MAX_MANUAL_CSV_LENGTH,
+  MAX_MANUAL_TEXT_LENGTH,
+  parseManualCsv,
+} from "../lib/manual-csv";
+import {
   currentAccountsOf,
   holdingsSummaryOf,
   netWorthOf,
 } from "../lib/net-worth";
+import { consumeUserRateLimit } from "../lib/rate-limit";
 import { SPENDING_CATEGORIES } from "../lib/taxonomy";
+import type { SpendingCategory } from "../lib/taxonomy";
 import {
   dateFromInstant,
   plainDateFromUtcDate,
@@ -46,8 +53,6 @@ const manualAccountOf = (userId: string, accountId: string) => ({
   id: accountId,
 });
 
-const MAX_TRANSACTION_TEXT_LENGTH = 200;
-
 const manualTransactionInput = z.object({
   amountMinor: z
     .number()
@@ -59,10 +64,10 @@ const manualTransactionInput = z.object({
     .string()
     .trim()
     .min(1)
-    .max(MAX_TRANSACTION_TEXT_LENGTH)
+    .max(MAX_MANUAL_TEXT_LENGTH)
     .nullish(),
   date: z.iso.date(),
-  description: z.string().trim().min(1).max(MAX_TRANSACTION_TEXT_LENGTH),
+  description: z.string().trim().min(1).max(MAX_MANUAL_TEXT_LENGTH),
 });
 
 type ManualTransactionInput = z.infer<typeof manualTransactionInput>;
@@ -123,6 +128,50 @@ const shiftManualBalance = async (
       currency,
     },
   ]);
+};
+
+const findManualAccount = async (userId: string, accountId: string) => {
+  const account = await prisma.bankAccount.findFirst({
+    select: {
+      connection: INSTITUTION_SELECT,
+      currency: true,
+      excluded: true,
+      id: true,
+    },
+    where: manualAccountOf(userId, accountId),
+  });
+
+  if (!account?.currency) {
+    throw new ORPCError("NOT_FOUND", { message: "Account not found" });
+  }
+
+  return { ...account, currency: account.currency };
+};
+
+type ManualAccount = Awaited<ReturnType<typeof findManualAccount>>;
+
+const manualTransactionRow = (
+  account: ManualAccount,
+  row: ManualTransactionInput & {
+    category?: SpendingCategory | null;
+    providerTransactionId: string;
+  }
+) => {
+  const category = row.category ?? null;
+
+  return {
+    ...manualTransactionFields(
+      row,
+      account.currency,
+      row.providerTransactionId,
+      account.connection
+    ),
+    accountId: account.id,
+    category,
+    categoryOverride: category !== null,
+    exclusion: account.excluded ? ("ACCOUNT" as const) : null,
+    providerTransactionId: row.providerTransactionId,
+  };
 };
 
 const transactionNotFound = () =>
@@ -232,37 +281,13 @@ export const portfolioRouter = {
     )
     .handler(async ({ context, input }) => {
       const userId = context.session.user.id;
-      const account = await prisma.bankAccount.findFirst({
-        select: {
-          connection: INSTITUTION_SELECT,
-          currency: true,
-          excluded: true,
-          id: true,
-        },
-        where: manualAccountOf(userId, input.accountId),
-      });
-
-      if (!account?.currency) {
-        throw notFound();
-      }
-
-      const providerTransactionId = randomUUID();
-      const category = input.category ?? null;
+      const account = await findManualAccount(userId, input.accountId);
 
       const transaction = await prisma.transaction.create({
-        data: {
-          ...manualTransactionFields(
-            input,
-            account.currency,
-            providerTransactionId,
-            account.connection
-          ),
-          accountId: account.id,
-          category,
-          categoryOverride: category !== null,
-          exclusion: account.excluded ? "ACCOUNT" : null,
-          providerTransactionId,
-        },
+        data: manualTransactionRow(account, {
+          ...input,
+          providerTransactionId: randomUUID(),
+        }),
         select: { id: true },
       });
 
@@ -475,6 +500,50 @@ export const portfolioRouter = {
       ratesAsOf: ratesAsOfIso(converter.ratesAsOf),
     };
   }),
+
+  importManualTransactions: protectedProcedure
+    .input(
+      z.object({
+        accountId: z.string().max(64),
+        csv: z.string().max(MAX_MANUAL_CSV_LENGTH),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      await consumeUserRateLimit("manual-csv-import", userId);
+
+      const account = await findManualAccount(userId, input.accountId);
+
+      const { errors, rows } = parseManualCsv(input.csv, account.currency);
+
+      if (errors.length > 0) {
+        throw new ORPCError("BAD_REQUEST", {
+          data: { errors },
+          message: "The file has lines Freenary cannot read",
+        });
+      }
+
+      const created = await prisma.transaction.createManyAndReturn({
+        data: rows.map((row) => manualTransactionRow(account, row)),
+        select: { amount: true },
+        skipDuplicates: true,
+      });
+
+      if (created.length > 0) {
+        await shiftManualBalance(
+          account.id,
+          account.currency,
+          created.reduce((sum, row) => sum + row.amount, 0)
+        );
+
+        await startTransferRematch(userId);
+      }
+
+      return {
+        imported: created.length,
+        skipped: rows.length - created.length,
+      };
+    }),
 
   listHoldings: protectedProcedure.handler(async ({ context }) => {
     const userId = context.session.user.id;

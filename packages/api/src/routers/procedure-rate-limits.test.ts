@@ -50,6 +50,10 @@ const ANSWER_CODES: Record<
         variantId: "smtp",
       })
     ),
+  "manual-csv-import": (client) =>
+    codeOf(
+      client.portfolio.importManualTransactions({ accountId: "none", csv: "" })
+    ),
   recategorise: (client) => codeOf(client.budget.recategorise()),
   "suggest-categories": (client) =>
     codeOf(

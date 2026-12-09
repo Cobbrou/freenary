@@ -177,6 +177,7 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | `portfolio.deleteManualTransaction` | `POST /api-reference/portfolio/deleteManualTransaction` | Signed in | `transactionId` string, required |
 | `portfolio.getBalanceHistory` | `POST /api-reference/portfolio/getBalanceHistory` | Signed in | `months` integer, required; `today` string (date), required |
 | `portfolio.getOverview` | `POST /api-reference/portfolio/getOverview` | Signed in | none |
+| `portfolio.importManualTransactions` | `POST /api-reference/portfolio/importManualTransactions` | Signed in | `accountId` string, required; `csv` string, required |
 | `portfolio.listHoldings` | `POST /api-reference/portfolio/listHoldings` | Signed in | none |
 | `portfolio.renameAccount` | `POST /api-reference/portfolio/renameAccount` | Signed in | `accountId` string, required; `name` string or null, required |
 | `portfolio.setManualBalance` | `POST /api-reference/portfolio/setManualBalance` | Signed in | `accountId` string, required; `balanceMinor` integer, required |

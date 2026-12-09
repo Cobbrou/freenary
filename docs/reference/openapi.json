@@ -3992,6 +3992,49 @@
         }
       }
     },
+    "/portfolio/importManualTransactions": {
+      "post": {
+        "operationId": "portfolio.importManualTransactions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "csv": {
+                    "type": "string",
+                    "maxLength": 1000000
+                  }
+                },
+                "required": ["accountId", "csv"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portfolio/listHoldings": {
       "post": {
         "operationId": "portfolio.listHoldings",
