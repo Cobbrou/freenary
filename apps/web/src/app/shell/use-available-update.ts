@@ -5,7 +5,7 @@ import { authClient } from "@/shared/auth";
 
 const RELEASE_STALE_TIME_MS = 60 * 60 * 1000;
 
-export const useAvailableUpdate = () => {
+const useReleaseStatus = () => {
   const { data: session } = authClient.useSession();
 
   const release = useQuery(
@@ -15,5 +15,9 @@ export const useAvailableUpdate = () => {
     })
   );
 
-  return release.data?.latest ?? null;
+  return release.data;
 };
+
+export const useAvailableUpdate = () => useReleaseStatus()?.latest ?? null;
+
+export const useRunningVersion = () => useReleaseStatus()?.current ?? null;

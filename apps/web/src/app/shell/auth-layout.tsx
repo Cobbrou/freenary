@@ -24,7 +24,7 @@ import { isFullWidthRoute } from "./nav-items";
 import { ShellNotificationsProvider } from "./shell-notifications";
 import { SyncProgressToast } from "./sync-progress-toast";
 import { UpdateBanner } from "./update-banner";
-import { useAvailableUpdate } from "./use-available-update";
+import { useAvailableUpdate, useRunningVersion } from "./use-available-update";
 import { useNavTrail } from "./use-nav-trail";
 
 const SHELL_BELOW_THE_BANNER =
@@ -33,11 +33,12 @@ const SHELL_BELOW_THE_BANNER =
 export const AuthLayout = () => {
   const { routeId, trail } = useNavTrail();
   const latestRelease = useAvailableUpdate();
+  const runningVersion = useRunningVersion();
 
   return (
     <TooltipProvider>
       <div className="flex min-h-svh flex-col">
-        <UpdateBanner latest={latestRelease} />
+        <UpdateBanner current={runningVersion} latest={latestRelease} />
         <SidebarProvider className={SHELL_BELOW_THE_BANNER}>
           <ShellNotificationsProvider>
             <AppSidebar />
