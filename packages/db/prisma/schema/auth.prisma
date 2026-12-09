@@ -29,6 +29,11 @@ model User {
   /// Opt-in notification types the user turned on in Settings, such as
   /// "income_received". Types missing here stay off.
   enabledNotifications      String[]                @default([])
+  /// Oldest booking day a sync imports. Onboarding sets it to the start of
+  /// the current budget month when the user starts from scratch, or to the
+  /// day they pick when they import their history. Null imports what the
+  /// bank serves.
+  transactionsFrom          DateTime?               @db.Date
   onboardingCompletedAt     DateTime?
   role                      UserRole                @default(MEMBER)
   createdAt                 DateTime                @default(now())

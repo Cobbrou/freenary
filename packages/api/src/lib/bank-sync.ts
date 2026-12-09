@@ -42,6 +42,7 @@ import {
   instantFromDate,
   instantFromIsoString,
   instantOfPlainDate,
+  plainDateFromUtcDate,
   plainDateOfInstant,
   utcDateFromPlainDate,
 } from "./temporal";
@@ -579,7 +580,8 @@ export const syncWindow = (
   lastSyncedAt: Temporal.Instant | null,
   now: Temporal.Instant,
   reReadFullWindow: boolean,
-  oldestPending: Temporal.Instant | null
+  oldestPending: Temporal.Instant | null,
+  transactionsFrom: Temporal.PlainDate | null = null
 ): SyncWindow => {
   const fullWindowStart = now.subtract({
     hours: PROVIDER_SERVED_HISTORY_DAYS * HOURS_PER_DAY,
@@ -599,9 +601,20 @@ export const syncWindow = (
       ? fullWindowStart
       : earliest;
 
+  const today = plainDateOfInstant(now);
+  const floor =
+    transactionsFrom && Temporal.PlainDate.compare(transactionsFrom, today) > 0
+      ? today
+      : transactionsFrom;
+
+  const startDay = plainDateOfInstant(start);
+
   return {
-    dateFrom: plainDateOfInstant(start).toString(),
-    dateTo: plainDateOfInstant(now).toString(),
+    dateFrom: (floor && Temporal.PlainDate.compare(floor, startDay) > 0
+      ? floor
+      : startDay
+    ).toString(),
+    dateTo: today.toString(),
   };
 };
 
@@ -740,11 +753,21 @@ const connectionSteps = Effect.fnUntraced(function* connectionSteps(
     try: () => oldestPendingDate([connection.id]),
   });
 
+  const { transactionsFrom } = yield* Effect.tryPromise({
+    catch: failed,
+    try: () =>
+      prisma.user.findUniqueOrThrow({
+        select: { transactionsFrom: true },
+        where: { id: connection.userId },
+      }),
+  });
+
   const window = syncWindow(
     connection.lastSyncedAt,
     now,
     reReadFullWindow,
-    oldestPending
+    oldestPending,
+    transactionsFrom && plainDateFromUtcDate(transactionsFrom)
   );
 
   const provider = yield* Effect.try({

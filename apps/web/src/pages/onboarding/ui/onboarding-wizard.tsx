@@ -7,10 +7,12 @@ import { WizardShell, WizardStepper } from "@/shared/ui/wizard";
 
 import { onboardingAvatarState } from "../model/avatar-state";
 import { ONBOARDING_STEPS } from "../model/steps";
+import type { HistoryChoice } from "../model/transactions-from";
 import { BankConnectionStep } from "./bank-connection-step";
 import { BudgetMonthStep } from "./budget-month-step";
 import { BudgetSetupStep } from "./budget-setup-step";
 import { CountrySelectionStep } from "./country-selection-step";
+import { HistoryStep } from "./history-step";
 import { OnboardingWizardSkeleton } from "./onboarding-wizard-skeleton";
 
 interface OnboardingWizardProps {
@@ -19,10 +21,12 @@ interface OnboardingWizardProps {
   budgetMonth: BudgetMonthSetting;
   connectedCount: number;
   direction: 1 | -1;
+  history: HistoryChoice;
   isBanksError: boolean;
   isBanksPending: boolean;
   isCompleting: boolean;
   isPending: boolean;
+  isSavingHistory: boolean;
   onBack: () => void;
   onBankContinue: () => void;
   onBudgetMonthChange: (setting: BudgetMonthSetting) => void;
@@ -30,6 +34,8 @@ interface OnboardingWizardProps {
   onCountriesChange: (countries: string[]) => void;
   onCountryContinue: () => void;
   onFinish: () => void;
+  onHistoryChange: (choice: HistoryChoice) => void;
+  onHistoryContinue: () => void;
   onSignOut: () => void;
   step: number;
   taxCountries: string[];
@@ -38,6 +44,7 @@ interface OnboardingWizardProps {
 const STEP_LABEL_FNS = [
   m.onboarding_step_country,
   m.onboarding_step_budget_month,
+  m.onboarding_step_history,
   m.onboarding_step_bank,
   m.onboarding_step_budget,
 ] as const satisfies readonly (() => string)[];
@@ -48,10 +55,12 @@ export const OnboardingWizard = ({
   budgetMonth,
   connectedCount,
   direction,
+  history,
   isBanksError,
   isBanksPending,
   isCompleting,
   isPending,
+  isSavingHistory,
   onBack,
   onBankContinue,
   onBudgetMonthChange,
@@ -59,6 +68,8 @@ export const OnboardingWizard = ({
   onCountriesChange,
   onCountryContinue,
   onFinish,
+  onHistoryChange,
+  onHistoryContinue,
   onSignOut,
   step,
   taxCountries,
@@ -91,6 +102,19 @@ export const OnboardingWizard = ({
           isCompleting={isCompleting}
           onBack={onBack}
           onFinish={onFinish}
+        />
+      );
+    }
+
+    if (step === ONBOARDING_STEPS.history) {
+      return (
+        <HistoryStep
+          budgetMonth={budgetMonth}
+          isSaving={isSavingHistory}
+          onBack={onBack}
+          onChange={onHistoryChange}
+          onContinue={onHistoryContinue}
+          value={history}
         />
       );
     }

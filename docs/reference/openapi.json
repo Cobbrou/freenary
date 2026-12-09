@@ -3624,6 +3624,52 @@
         }
       }
     },
+    "/onboarding/setTransactionsFrom": {
+      "post": {
+        "operationId": "onboarding.setTransactionsFrom",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactionsFrom": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["transactionsFrom"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portfolio/createManualAccount": {
       "post": {
         "operationId": "portfolio.createManualAccount",

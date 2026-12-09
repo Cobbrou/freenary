@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { client, orpc } from "@/shared/api";
 import { authClient } from "@/shared/auth";
+import { todayLocal } from "@/shared/lib/calendar-day";
 
 import {
   clearOnboardingState,
@@ -19,6 +20,8 @@ import {
   persistOnboardingState,
 } from "./onboarding-state";
 import { ONBOARDING_STEPS, resumedStep } from "./steps";
+import { defaultHistoryChoice, transactionsFromOf } from "./transactions-from";
+import type { HistoryChoice } from "./transactions-from";
 
 type CompletionOutcome = "completed" | "failed" | "needs-bank";
 
@@ -46,6 +49,11 @@ export const useOnboardingWizard = () => {
       }
   );
 
+  const [history, setHistory] = useState<HistoryChoice>(
+    () => loadOnboardingState()?.history ?? defaultHistoryChoice(todayLocal())
+  );
+
+  const [isSavingHistory, setIsSavingHistory] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
   const completeOnboarding = async () => {
@@ -113,6 +121,31 @@ export const useOnboardingWizard = () => {
       persistOnboardingState({ budgetMonth, taxCountries });
     }
 
+    goTo(ONBOARDING_STEPS.history);
+  };
+
+  const handleHistoryContinue = async () => {
+    const from = transactionsFromOf(history, budgetMonth, todayLocal());
+
+    setIsSavingHistory(true);
+    const saved = await client.onboarding
+      .setTransactionsFrom({ transactionsFrom: from?.toString() ?? null })
+      .then(() => true)
+      .catch((error: Error) => {
+        console.warn("[onboarding] Saving the import start failed", error);
+
+        return false;
+      });
+
+    setIsSavingHistory(false);
+
+    if (!saved) {
+      toast.error(m.onboarding_error_generic());
+
+      return;
+    }
+
+    persistOnboardingState({ budgetMonth, history, taxCountries });
     goTo(ONBOARDING_STEPS.bank);
   };
 
@@ -147,8 +180,14 @@ export const useOnboardingWizard = () => {
     handleCountriesChange,
     handleCountryContinue,
     handleFinish,
+    handleHistoryChange: setHistory,
+    handleHistoryContinue: () => {
+      void handleHistoryContinue();
+    },
     handleSignOut,
+    history,
     isCompleting,
+    isSavingHistory,
     step,
     taxCountries,
   };

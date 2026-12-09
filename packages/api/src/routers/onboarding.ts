@@ -6,7 +6,7 @@ import { z } from "zod";
 import { protectedProcedure } from "../index";
 import { budgetMonthSettingInput } from "../lib/budget-month";
 import { taxResidencyCountries } from "../lib/country-code";
-import { dateFromInstant } from "../lib/temporal";
+import { dateFromInstant, utcDateFromPlainDate } from "../lib/temporal";
 
 export const onboardingRouter = {
   completeOnboarding: protectedProcedure
@@ -53,4 +53,22 @@ export const onboardingRouter = {
       taxCountries: user.taxCountries,
     };
   }),
+
+  setTransactionsFrom: protectedProcedure
+    .input(z.object({ transactionsFrom: z.iso.date().nullable() }))
+    .handler(async ({ context, input }) => {
+      await prisma.user.update({
+        data: {
+          transactionsFrom:
+            input.transactionsFrom === null
+              ? null
+              : utcDateFromPlainDate(
+                  Temporal.PlainDate.from(input.transactionsFrom)
+                ),
+        },
+        where: { id: context.session.user.id },
+      });
+
+      return { success: true as const };
+    }),
 };
