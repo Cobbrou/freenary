@@ -3,7 +3,7 @@ title: Add assets and loans by hand
 description: Count a home, crypto or a loan no bank syncs in your net worth, and keep its value up to date.
 ---
 
-This page helps you add what no bank syncs to Freenary, such as a home, crypto, a car or a loan, so it counts in your net worth. You enter its value and update it yourself; no bank is needed.
+This page helps you add what no bank syncs to Freenary, such as a home, crypto, a car, a loan or cash, so it counts in your net worth. You enter its value and its transactions yourself; no bank is needed.
 
 ## Before you start
 
@@ -25,12 +25,29 @@ The account shows under **Entered by hand**, on **Home** with **Entered by hand*
 1. Under **Entered by hand**, select the account. Its settings page opens.
 2. Under **Value**, enter the new value and select **Save value**.
 
+### Record a transaction
+
+1. On **Home**, select the account. Its page opens.
+2. Next to **Transactions**, select **Add a transaction**.
+3. Pick **Expense** or **Income**, fill in **Amount**, **Date**, **Description** and, if you want, **Counterparty (optional)**. Select **Save**.
+
+The transaction shows in the account's list and in your budget, and the account's value moves by its amount: an expense lowers it, an income raises it. Freenary categorises it like a transaction a bank sends, and matches it with its other leg when it moves money between two of your accounts.
+
+To record a transaction from a script, call `portfolio.createManualTransaction` with an API key, as [Call the API with an API key](call-the-api.md) shows. `amountMinor` is negative for an expense, in the account's minor units; `category` is optional.
+
+### Edit or delete a transaction
+
+1. In the account's list, select the transaction. Its details open.
+2. Select **More actions**, then **Edit transaction** or **Delete transaction**.
+
+Editing moves the value by the difference between the old and the new amount; deleting moves it back by the amount. A transaction a bank synced has neither action: its amount, date and description stay as the bank sent them.
+
 ### Delete an account
 
 1. On the settings page of the account, under **Value**, select **Delete account**.
 2. The dialog **Delete “Flat”?** opens, with the name of your account. Select **Delete account**.
 
-Freenary deletes the account and the history of its value.
+Freenary deletes the account, its transactions and the history of its value.
 
 ## Check that it works
 

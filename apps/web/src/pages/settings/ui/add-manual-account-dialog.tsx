@@ -28,9 +28,7 @@ import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { client, orpc } from "@/shared/api";
-import { AmountInput } from "@/shared/ui/amount-input";
-
-import { minorAmountOf } from "../model/manual-amount";
+import { AmountInput, minorAmountOf } from "@/shared/ui/amount-input";
 
 type AccountType = PortfolioAccount["type"];
 

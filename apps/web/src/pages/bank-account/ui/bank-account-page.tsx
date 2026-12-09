@@ -21,7 +21,10 @@ import {
   institutionLabel,
 } from "@/entities/account";
 import type { PortfolioAccount } from "@/entities/account";
-import { TransactionDetailDrawer } from "@/features/transaction-details";
+import {
+  AddManualTransactionButton,
+  TransactionDetailDrawer,
+} from "@/features/transaction-details";
 import {
   TransactionList,
   useTransactionListQuery,
@@ -183,10 +186,12 @@ const HeaderSkeleton = () => (
 const NO_ACCOUNT_CHOICE: readonly AccountChoice[] = [];
 
 const AccountTransactions = ({
+  account,
   currency,
   list,
   view,
 }: {
+  account: PortfolioAccount;
   currency: string;
   list: ReturnType<typeof useTransactionListQuery>;
   view: ReturnType<typeof useAccountTransactionsView>;
@@ -203,9 +208,17 @@ const AccountTransactions = ({
       aria-labelledby="account-transactions-title"
       className="flex flex-1 flex-col gap-2"
     >
-      <h2 className="text-sm font-medium" id="account-transactions-title">
-        {m.nav_budget_transactions()}
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium" id="account-transactions-title">
+          {m.nav_budget_transactions()}
+        </h2>
+        {account.isManual && account.currency ? (
+          <AddManualTransactionButton
+            accountId={account.id}
+            currency={account.currency}
+          />
+        ) : null}
+      </div>
       <output className="sr-only">
         {list.isStale ? m.budget_view_updating() : null}
       </output>
@@ -317,6 +330,7 @@ export const BankAccountPage = () => {
         reportingCurrency={overview.data.currency}
       />
       <AccountTransactions
+        account={account}
         currency={overview.data.currency}
         key={account.id}
         list={list}

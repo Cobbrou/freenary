@@ -22,6 +22,7 @@ export interface Transaction {
   exclusionReason?: string | null;
   hasMerchant?: boolean;
   isInternalTransfer?: boolean;
+  isManual?: boolean;
 }
 
 export const isExcluded = (transaction: Transaction): boolean =>

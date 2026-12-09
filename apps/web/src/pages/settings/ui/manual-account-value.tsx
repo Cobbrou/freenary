@@ -20,9 +20,7 @@ import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 import { formatAmountInput } from "@/shared/lib/format-currency";
-import { AmountInput } from "@/shared/ui/amount-input";
-
-import { minorAmountOf } from "../model/manual-amount";
+import { AmountInput, minorAmountOf } from "@/shared/ui/amount-input";
 
 const ManualBalanceForm = ({
   account,
