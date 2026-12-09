@@ -35,6 +35,28 @@ The transaction shows in the account's list and in your budget, and the account'
 
 To record a transaction from a script, call `portfolio.createManualTransaction` with an API key, as [Call the API with an API key](call-the-api.md) shows. `amountMinor` is negative for an expense, in the account's minor units; `category` is optional.
 
+### Import transactions from a CSV file
+
+1. Save the transactions as a CSV file of 1 MB and 5,000 lines at most. The first line names the columns, in any order:
+
+   ```text
+   date,amount,description,counterparty,category
+   2026-12-01,-12.50,Bread,Bakery,groceries
+   2026-12-02,1500,Salary,,
+   ```
+
+   - `date`, `amount` and `description` are required; `counterparty` and `category` can be empty or left out. Freenary ignores other columns.
+   - `date` is `YYYY-MM-DD`. `amount` is in the account's currency, negative for an expense, with a dot or a comma before the decimals and no thousands separator.
+   - `category` is a category key, such as `groceries`, from the list `category` takes in `/api-reference/spec.json`; empty lets Freenary categorise the transaction.
+   - A comma or a semicolon separates the columns; Freenary picks the one the first line uses.
+
+2. On the account's page, next to **Transactions**, select **Import a CSV**.
+3. Pick the file and select **Import**.
+
+Freenary adds the transactions, moves the account's value by their total and shows how many it imported. A line already imported, with the same date, amount, description and counterparty, is skipped, so you can import an export that overlaps the previous one. If a line cannot be read, Freenary imports nothing and lists the lines to fix, such as **Line 3: date must be YYYY-MM-DD**.
+
+From a script, send the file's text as `csv` to `portfolio.importManualTransactions`, with the account's `accountId`. A member can import 20 files an hour.
+
 ### Edit or delete a transaction
 
 1. In the account's list, select the transaction. Its details open.

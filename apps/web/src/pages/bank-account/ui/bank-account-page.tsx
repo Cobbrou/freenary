@@ -17,6 +17,7 @@ import { widgetQuery } from "@/widgets/dashboard";
 
 import { useAccountTransactionsView } from "../model/use-account-transactions-view";
 import { BankAccountPageView } from "./bank-account-page-view";
+import { ImportCsvDialog } from "./import-csv-dialog";
 
 const ACCOUNT_EMPTY_DESCRIPTIONS = {
   incoming: m.bank_account_transactions_empty_incoming,
@@ -53,10 +54,13 @@ const AccountTransactions = ({
           {m.nav_budget_transactions()}
         </h2>
         {account.isManual && account.currency ? (
-          <AddManualTransactionButton
-            accountId={account.id}
-            currency={account.currency}
-          />
+          <div className="flex items-center gap-2">
+            <ImportCsvDialog accountId={account.id} />
+            <AddManualTransactionButton
+              accountId={account.id}
+              currency={account.currency}
+            />
+          </div>
         ) : null}
       </div>
       <output className="sr-only">
