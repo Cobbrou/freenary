@@ -172,12 +172,15 @@ The Access column comes from the middleware of each procedure in `packages/api/s
 | Procedure | HTTP route | Access | Input fields |
 | --- | --- | --- | --- |
 | `portfolio.createManualAccount` | `POST /api-reference/portfolio/createManualAccount` | Signed in | `balanceMinor` integer, required; `currency` string, required; `name` string, required; `type` one of 18 values, required |
+| `portfolio.createManualTransaction` | `POST /api-reference/portfolio/createManualTransaction` | Signed in | `amountMinor` integer, required; `counterpartyName` string or null; `date` string (date), required; `description` string, required; `accountId` string, required; `category` one of 28 values or null |
 | `portfolio.deleteManualAccount` | `POST /api-reference/portfolio/deleteManualAccount` | Signed in | `accountId` string, required |
+| `portfolio.deleteManualTransaction` | `POST /api-reference/portfolio/deleteManualTransaction` | Signed in | `transactionId` string, required |
 | `portfolio.getBalanceHistory` | `POST /api-reference/portfolio/getBalanceHistory` | Signed in | `months` integer, required; `today` string (date), required |
 | `portfolio.getOverview` | `POST /api-reference/portfolio/getOverview` | Signed in | none |
 | `portfolio.listHoldings` | `POST /api-reference/portfolio/listHoldings` | Signed in | none |
 | `portfolio.renameAccount` | `POST /api-reference/portfolio/renameAccount` | Signed in | `accountId` string, required; `name` string or null, required |
 | `portfolio.setManualBalance` | `POST /api-reference/portfolio/setManualBalance` | Signed in | `accountId` string, required; `balanceMinor` integer, required |
+| `portfolio.updateManualTransaction` | `POST /api-reference/portfolio/updateManualTransaction` | Signed in | `amountMinor` integer, required; `counterpartyName` string or null; `date` string (date), required; `description` string, required; `transactionId` string, required |
 
 ## savingsGoals
 

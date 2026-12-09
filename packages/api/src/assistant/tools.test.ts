@@ -224,6 +224,7 @@ const budgetApi: AssistantToolApi["budget"] = {
           hasMerchant: true,
           id: "txn_1",
           isInternalTransfer: false,
+          isManual: false,
           normalisedDescriptor: "carrefour market paris",
           originalAmount: null,
           originalCurrency: null,

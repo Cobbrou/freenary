@@ -186,9 +186,17 @@ const mapProviderFields = (tx: ProviderTransaction) => ({
   valueDate: tx.valueDate ? dateFromIsoString(tx.valueDate) : null,
 });
 
+export type TransactionInstitution = Pick<
+  ConnectionWithAccounts,
+  | "institutionBic"
+  | "institutionCountry"
+  | "institutionGroup"
+  | "institutionName"
+>;
+
 const deriveKey = (
   tx: ProviderTransaction,
-  connection: ConnectionWithAccounts
+  connection: TransactionInstitution
 ) =>
   deriveMerchantKey({
     amountMinor: tx.amountMinor,
@@ -205,9 +213,9 @@ const deriveKey = (
     remittanceLines: tx.remittanceLines,
   });
 
-const transactionFields = (
+export const transactionFields = (
   tx: ProviderTransaction,
-  connection: ConnectionWithAccounts
+  connection: TransactionInstitution
 ) => {
   const keyResult = deriveKey(tx, connection);
 

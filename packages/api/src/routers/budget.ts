@@ -76,6 +76,7 @@ import { transactionPage } from "../lib/transaction-page";
 import { userBudgetMonthRule } from "../lib/user-budget-month";
 import { userConverter, userCurrency } from "../lib/user-currency";
 import { spendingWeeksStart, weeklySpending } from "../lib/weekly-spending";
+import { MANUAL_PROVIDER_ID } from "../providers/manual";
 import { categorySuggestionProcedures } from "./category-suggestions";
 import { savedFilterProcedures } from "./saved-filters";
 
@@ -668,7 +669,12 @@ export const budgetRouter = {
               ? [{ amount: largestAmountFirst }, { id: "desc" }]
               : [{ date: "desc" }, { id: "desc" }],
           select: {
-            account: { select: { exclusionReason: true } },
+            account: {
+              select: {
+                connection: { select: { provider: true } },
+                exclusionReason: true,
+              },
+            },
             amount: true,
             category: true,
             counterpartyName: true,
@@ -714,6 +720,7 @@ export const budgetRouter = {
           hasMerchant: t.merchantKey !== null && t.merchantKey.length > 0,
           id: t.id,
           isInternalTransfer: t.isInternalTransfer,
+          isManual: t.account.connection.provider === MANUAL_PROVIDER_ID,
           normalisedDescriptor: t.normalisedDescriptor,
           originalAmount: t.originalAmount,
           originalCurrency: t.originalCurrency,

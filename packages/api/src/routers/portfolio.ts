@@ -5,6 +5,7 @@ import { ORPCError } from "@orpc/server";
 import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
+import { startTransferRematch } from "../categorisation/run";
 import { protectedProcedure } from "../index";
 import { MAX_ACCOUNT_NAME_LENGTH } from "../lib/account-name";
 import {
@@ -17,12 +18,14 @@ import {
   monthEndsBefore,
   unconvertedHistoryCurrencies,
 } from "../lib/balance-history";
-import { replaceBalances } from "../lib/bank-sync";
+import { replaceBalances, transactionFields } from "../lib/bank-sync";
+import type { TransactionInstitution } from "../lib/bank-sync";
 import {
   currentAccountsOf,
   holdingsSummaryOf,
   netWorthOf,
 } from "../lib/net-worth";
+import { SPENDING_CATEGORIES } from "../lib/taxonomy";
 import {
   dateFromInstant,
   plainDateFromUtcDate,
@@ -33,10 +36,114 @@ import { userConverter } from "../lib/user-currency";
 import { MANUAL_PROVIDER_ID, MANUAL_SESSION_ID } from "../providers/manual";
 import { PROVIDER_ACCOUNT_TYPES } from "../providers/types";
 
+const manualConnectionOf = (userId: string) => ({
+  provider: MANUAL_PROVIDER_ID,
+  userId,
+});
+
 const manualAccountOf = (userId: string, accountId: string) => ({
-  connection: { provider: MANUAL_PROVIDER_ID, userId },
+  connection: manualConnectionOf(userId),
   id: accountId,
 });
+
+const MAX_TRANSACTION_TEXT_LENGTH = 200;
+
+const manualTransactionInput = z.object({
+  amountMinor: z
+    .number()
+    .int()
+    .min(-MAX_SAFE_MINOR_UNITS)
+    .max(MAX_SAFE_MINOR_UNITS)
+    .refine((amount) => amount !== 0, "A transaction moves some money"),
+  counterpartyName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_TRANSACTION_TEXT_LENGTH)
+    .nullish(),
+  date: z.iso.date(),
+  description: z.string().trim().min(1).max(MAX_TRANSACTION_TEXT_LENGTH),
+});
+
+type ManualTransactionInput = z.infer<typeof manualTransactionInput>;
+
+const manualTransactionFields = (
+  input: ManualTransactionInput,
+  currency: string,
+  providerTransactionId: string,
+  institution: TransactionInstitution
+) => {
+  const counterparty = input.counterpartyName ?? undefined;
+
+  return transactionFields(
+    {
+      amountMinor: input.amountMinor,
+      bookingDate: input.date,
+      creditorName: input.amountMinor < 0 ? counterparty : undefined,
+      currency,
+      debtorName: input.amountMinor > 0 ? counterparty : undefined,
+      providerTransactionId,
+      remittanceLines: [input.description],
+      status: "BOOK",
+    },
+    institution
+  );
+};
+
+const INSTITUTION_SELECT = {
+  select: {
+    institutionBic: true,
+    institutionCountry: true,
+    institutionGroup: true,
+    institutionName: true,
+  },
+} as const;
+
+const shiftManualBalance = async (
+  accountId: string,
+  currency: string,
+  deltaMinor: number
+) => {
+  if (deltaMinor === 0) {
+    return;
+  }
+
+  const balanceAt = dateFromInstant(Temporal.Now.instant());
+
+  const { balanceMinor } = await prisma.bankAccount.update({
+    data: { balanceAt, balanceMinor: { increment: deltaMinor } },
+    select: { balanceMinor: true },
+    where: { id: accountId },
+  });
+
+  await replaceBalances(accountId, [
+    {
+      balanceAt: balanceAt.toISOString(),
+      balanceMinor: balanceMinor ?? deltaMinor,
+      currency,
+    },
+  ]);
+};
+
+const transactionNotFound = () =>
+  new ORPCError("NOT_FOUND", { message: "Transaction not found" });
+
+const findManualTransaction = (userId: string, transactionId: string) =>
+  prisma.transaction.findFirst({
+    select: {
+      account: {
+        select: { connection: INSTITUTION_SELECT, currency: true, id: true },
+      },
+      amount: true,
+      categoryOverride: true,
+      merchantKey: true,
+      providerTransactionId: true,
+    },
+    where: {
+      account: { connection: manualConnectionOf(userId) },
+      id: transactionId,
+    },
+  });
 
 const storeManualBalance = async (
   accountId: string,
@@ -116,15 +223,97 @@ export const portfolioRouter = {
       return { accountId: account.id };
     }),
 
+  createManualTransaction: protectedProcedure
+    .input(
+      manualTransactionInput.extend({
+        accountId: z.string().max(64),
+        category: z.enum(SPENDING_CATEGORIES).nullish(),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      const account = await prisma.bankAccount.findFirst({
+        select: {
+          connection: INSTITUTION_SELECT,
+          currency: true,
+          excluded: true,
+          id: true,
+        },
+        where: manualAccountOf(userId, input.accountId),
+      });
+
+      if (!account?.currency) {
+        throw notFound();
+      }
+
+      const providerTransactionId = randomUUID();
+      const category = input.category ?? null;
+
+      const transaction = await prisma.transaction.create({
+        data: {
+          ...manualTransactionFields(
+            input,
+            account.currency,
+            providerTransactionId,
+            account.connection
+          ),
+          accountId: account.id,
+          category,
+          categoryOverride: category !== null,
+          exclusion: account.excluded ? "ACCOUNT" : null,
+          providerTransactionId,
+        },
+        select: { id: true },
+      });
+
+      await shiftManualBalance(account.id, account.currency, input.amountMinor);
+      await startTransferRematch(userId);
+
+      return { transactionId: transaction.id };
+    }),
+
   deleteManualAccount: protectedProcedure
     .input(z.object({ accountId: z.string().max(64) }))
     .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
       const { count } = await prisma.bankAccount.deleteMany({
-        where: manualAccountOf(context.session.user.id, input.accountId),
+        where: manualAccountOf(userId, input.accountId),
       });
 
       if (count === 0) {
         throw notFound();
+      }
+
+      await startTransferRematch(userId);
+
+      return { ok: true };
+    }),
+
+  deleteManualTransaction: protectedProcedure
+    .input(z.object({ transactionId: z.string().max(64) }))
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      const transaction = await findManualTransaction(
+        userId,
+        input.transactionId
+      );
+
+      if (!transaction?.account.currency) {
+        throw transactionNotFound();
+      }
+
+      const { count } = await prisma.transaction.deleteMany({
+        where: { id: input.transactionId },
+      });
+
+      if (count > 0) {
+        await shiftManualBalance(
+          transaction.account.id,
+          transaction.account.currency,
+          -transaction.amount
+        );
+
+        await startTransferRematch(userId);
       }
 
       return { ok: true };
@@ -371,6 +560,60 @@ export const portfolioRouter = {
         account.currency,
         input.balanceMinor
       );
+
+      return { ok: true };
+    }),
+
+  updateManualTransaction: protectedProcedure
+    .input(manualTransactionInput.extend({ transactionId: z.string().max(64) }))
+    .handler(async ({ context, input }) => {
+      const userId = context.session.user.id;
+      const transaction = await findManualTransaction(
+        userId,
+        input.transactionId
+      );
+
+      if (
+        !(transaction?.account.currency && transaction.providerTransactionId)
+      ) {
+        throw transactionNotFound();
+      }
+
+      const fields = manualTransactionFields(
+        input,
+        transaction.account.currency,
+        transaction.providerTransactionId,
+        transaction.account.connection
+      );
+
+      const resolution =
+        transaction.categoryOverride ||
+        fields.merchantKey === transaction.merchantKey
+          ? {}
+          : {
+              resolutionConfidence: null,
+              resolutionStage: null,
+              resolvedCategory: null,
+            };
+
+      const { count } = await prisma.transaction.updateMany({
+        data: { ...fields, ...resolution },
+        where: { amount: transaction.amount, id: input.transactionId },
+      });
+
+      if (count === 0) {
+        throw new ORPCError("CONFLICT", {
+          message: "The transaction changed meanwhile; load it again",
+        });
+      }
+
+      await shiftManualBalance(
+        transaction.account.id,
+        transaction.account.currency,
+        input.amountMinor - transaction.amount
+      );
+
+      await startTransferRematch(userId);
 
       return { ok: true };
     }),

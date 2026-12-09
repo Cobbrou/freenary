@@ -5,7 +5,9 @@ import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { createRouterClient } from "@orpc/server";
 import { Effect, Schedule } from "effect";
+import { Temporal } from "temporal-polyfill";
 
+import { dateFromInstant } from "../lib/temporal";
 import { codeOf, contextOf } from "../testing";
 import { appRouter } from "./index";
 
@@ -150,5 +152,166 @@ describe("manual accounts", () => {
     });
 
     expect({ deletion, remaining }).toEqual({ deletion: "OK", remaining: 1 });
+  });
+});
+
+const balanceOf = async (accountId: string) => {
+  const account = await prisma.bankAccount.findUniqueOrThrow({
+    select: { balanceMinor: true },
+    where: { id: accountId },
+  });
+
+  return account.balanceMinor;
+};
+
+describe("manual transactions", () => {
+  it("move the balance when one is added, edited and deleted", async () => {
+    const owner = clientOf(await createUser("owner"));
+
+    const { accountId } = await owner.portfolio.createManualAccount({
+      balanceMinor: 100_000,
+      currency: "EUR",
+      name: "Cash",
+      type: "CHECKING",
+    });
+
+    const { transactionId } = await owner.portfolio.createManualTransaction({
+      accountId,
+      amountMinor: -2500,
+      category: "groceries",
+      counterpartyName: "Market",
+      date: "2026-12-01",
+      description: "Vegetables",
+    });
+
+    const created = await prisma.transaction.findUniqueOrThrow({
+      select: {
+        amount: true,
+        category: true,
+        counterpartyName: true,
+        currency: true,
+        description: true,
+        status: true,
+      },
+      where: { id: transactionId },
+    });
+
+    expect(created).toMatchObject({
+      amount: -2500,
+      category: "groceries",
+      counterpartyName: "Market",
+      currency: "EUR",
+      description: "Vegetables",
+      status: "BOOK",
+    });
+
+    expect(await balanceOf(accountId)).toBe(97_500);
+
+    await owner.portfolio.updateManualTransaction({
+      amountMinor: -4000,
+      date: "2026-12-02",
+      description: "Vegetables and fruit",
+      transactionId,
+    });
+
+    expect(await balanceOf(accountId)).toBe(96_000);
+
+    await owner.portfolio.deleteManualTransaction({ transactionId });
+
+    expect(await balanceOf(accountId)).toBe(100_000);
+    expect(
+      await prisma.transaction.count({ where: { id: transactionId } })
+    ).toBe(0);
+  });
+
+  it("refuses another user, and an account a bank syncs", async () => {
+    const ownerId = await createUser("owner");
+    const owner = clientOf(ownerId);
+    const intruder = clientOf(await createUser("intruder"));
+
+    const { accountId } = await owner.portfolio.createManualAccount({
+      balanceMinor: 0,
+      currency: "EUR",
+      name: "Wallet",
+      type: "CHECKING",
+    });
+
+    const { transactionId } = await owner.portfolio.createManualTransaction({
+      accountId,
+      amountMinor: 1000,
+      date: "2026-12-01",
+      description: "Gift",
+    });
+
+    const synced = await prisma.bankConnection.create({
+      data: {
+        accounts: {
+          create: {
+            currency: "EUR",
+            name: "Checking",
+            providerAccountId: "c",
+            transactions: {
+              create: {
+                amount: -100,
+                currency: "EUR",
+                date: dateFromInstant(
+                  Temporal.Instant.from("2026-12-01T00:00:00Z")
+                ),
+                providerTransactionId: "t",
+              },
+            },
+          },
+        },
+        institutionName: "Mock Bank",
+        provider: "mock",
+        providerSessionId: randomUUID(),
+        userId: ownerId,
+      },
+      select: {
+        accounts: {
+          select: { id: true, transactions: { select: { id: true } } },
+        },
+      },
+    });
+
+    const [syncedAccount] = synced.accounts;
+    const syncedAccountId = syncedAccount?.id ?? "";
+    const syncedTransactionId = syncedAccount?.transactions[0]?.id ?? "";
+    const edit = { amountMinor: 1, date: "2026-12-01", description: "Edited" };
+
+    const refusals = await Promise.all([
+      codeOf(
+        intruder.portfolio.createManualTransaction({ ...edit, accountId })
+      ),
+      codeOf(
+        intruder.portfolio.updateManualTransaction({ ...edit, transactionId })
+      ),
+      codeOf(intruder.portfolio.deleteManualTransaction({ transactionId })),
+      codeOf(
+        owner.portfolio.createManualTransaction({
+          ...edit,
+          accountId: syncedAccountId,
+        })
+      ),
+      codeOf(
+        owner.portfolio.updateManualTransaction({
+          ...edit,
+          transactionId: syncedTransactionId,
+        })
+      ),
+      codeOf(
+        owner.portfolio.deleteManualTransaction({
+          transactionId: syncedTransactionId,
+        })
+      ),
+    ]);
+
+    expect(new Set(refusals)).toEqual(new Set(["NOT_FOUND"]));
+    expect(await balanceOf(accountId)).toBe(1000);
+    expect(
+      await prisma.transaction.count({
+        where: { id: { in: [transactionId, syncedTransactionId] } },
+      })
+    ).toBe(2);
   });
 });

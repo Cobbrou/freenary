@@ -182,6 +182,7 @@ const api: McpToolApi = {
             hasMerchant: true,
             id: "tx_1",
             isInternalTransfer: false,
+            isManual: false,
             normalisedDescriptor: "market",
             originalAmount: -1300,
             originalCurrency: "USD",

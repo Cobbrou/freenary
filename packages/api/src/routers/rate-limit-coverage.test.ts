@@ -132,7 +132,12 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
     "updates one date field on the caller's own user row",
   "portfolio.createManualAccount":
     "adds one manual account to the caller's own connection",
-  "portfolio.deleteManualAccount": "deletes one manual account the caller owns",
+  "portfolio.createManualTransaction":
+    "adds one transaction to a manual account the caller owns; the follow-on transfer rematch is coalesced by a per-user sync claim",
+  "portfolio.deleteManualAccount":
+    "deletes one manual account the caller owns; the follow-on transfer rematch is coalesced by a per-user sync claim",
+  "portfolio.deleteManualTransaction":
+    "deletes one transaction of a manual account the caller owns; the follow-on transfer rematch is coalesced by a per-user sync claim",
   "portfolio.getBalanceHistory":
     "reads the caller's accounts and transactions, bounded by the input month count",
   "portfolio.getOverview": "reads the caller's own accounts and holdings",
@@ -140,6 +145,8 @@ export const NOT_RATE_LIMITED: Record<string, string> = {
   "portfolio.renameAccount": "renames one account the caller owns",
   "portfolio.setManualBalance":
     "sets the value of one manual account the caller owns",
+  "portfolio.updateManualTransaction":
+    "edits one transaction of a manual account the caller owns; the follow-on transfer rematch is coalesced by a per-user sync claim",
   "savingsGoals.create":
     "adds one goal for the caller, capped at MAX_SAVINGS_GOALS",
   "savingsGoals.delete": "deletes one goal the caller owns",

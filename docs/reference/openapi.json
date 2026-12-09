@@ -3742,6 +3742,111 @@
         }
       }
     },
+    "/portfolio/createManualTransaction": {
+      "post": {
+        "operationId": "portfolio.createManualTransaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "counterpartyName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "category": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "salary",
+                          "self-employment",
+                          "investment-income",
+                          "rental-income",
+                          "benefits",
+                          "refunds",
+                          "other-income",
+                          "savings",
+                          "securities",
+                          "retirement",
+                          "crypto",
+                          "groceries",
+                          "restaurants",
+                          "rent-mortgage",
+                          "bills-utilities",
+                          "car-fuel",
+                          "transport-travel",
+                          "shopping",
+                          "entertainment",
+                          "subscriptions",
+                          "health",
+                          "family-education",
+                          "taxes",
+                          "loans-bank-fees",
+                          "people",
+                          "cash-withdrawal",
+                          "uncategorised",
+                          "internal-transfer"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["amountMinor", "date", "description", "accountId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/portfolio/deleteManualAccount": {
       "post": {
         "operationId": "portfolio.deleteManualAccount",
@@ -3758,6 +3863,45 @@
                   }
                 },
                 "required": ["accountId"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/deleteManualTransaction": {
+      "post": {
+        "operationId": "portfolio.deleteManualTransaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transactionId": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": ["transactionId"]
               }
             }
           }
@@ -3941,6 +4085,76 @@
                   }
                 },
                 "required": ["accountId", "balanceMinor"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {},
+                    {
+                      "not": {}
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/portfolio/updateManualTransaction": {
+      "post": {
+        "operationId": "portfolio.updateManualTransaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "amountMinor": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "counterpartyName": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "transactionId": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "amountMinor",
+                  "date",
+                  "description",
+                  "transactionId"
+                ]
               }
             }
           }
