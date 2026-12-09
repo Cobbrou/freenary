@@ -68,37 +68,21 @@ describe("integrationStateOf", () => {
 });
 
 describe("missingForSetup", () => {
-  test("refuses while no bank provider is chosen", () => {
-    expect(missingForSetup(standingsWith({}))).toEqual(["banking"]);
+  test("finishes without a bank provider", () => {
+    expect(missingForSetup(standingsWith({}))).toEqual([]);
   });
 
-  test("refuses while the bank provider lacks a required field", () => {
-    const state = integrationStateOf(
-      banking,
-      "powens",
-      holding("POWENS_DOMAIN")
-    );
-
-    expect(missingForSetup(standingsWith({ banking: state }))).toEqual([
-      "banking",
-    ]);
-  });
-
-  test("allows a configured bank with categorisation switched off", () => {
-    const state = integrationStateOf(
-      banking,
-      "powens",
-      holding(...POWENS_KEYS)
-    );
-
+  test("names a required integration that is not configured", () => {
     expect(
-      missingForSetup(
-        standingsWith({ banking: state, categorisation: "disabled" })
-      )
-    ).toEqual([]);
+      missingForSetup([
+        { id: "required", requiredForSetup: true, state: "incomplete" },
+        { id: "done", requiredForSetup: true, state: "configured" },
+        { id: "optional", requiredForSetup: false, state: "disabled" },
+      ])
+    ).toEqual(["required"]);
   });
 
-  test("allows a bank provider the environment configures", () => {
+  test("reads a bank provider the environment configures as configured", () => {
     const environmentVariant = environmentVariantOf(
       banking,
       {},
@@ -114,15 +98,15 @@ describe("missingForSetup", () => {
       holding("BANKING_PROVIDER")
     );
 
-    expect(missingForSetup(standingsWith({ banking: state }))).toEqual([]);
+    expect(state).toBe("configured");
   });
 
-  test("ignores an incomplete integration setup does not require", () => {
+  test("ignores incomplete integrations setup does not require", () => {
     const state = integrationStateOf(categorisation, "llm", holding());
 
     expect(
       missingForSetup(
-        standingsWith({ banking: "configured", categorisation: state })
+        standingsWith({ banking: "incomplete", categorisation: state })
       )
     ).toEqual([]);
   });

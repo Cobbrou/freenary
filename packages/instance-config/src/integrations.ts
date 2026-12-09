@@ -53,7 +53,7 @@ export type HeldValue = (key: ServerSettingKey) => string | undefined;
 const bankingIntegration: Integration = {
   discriminantKey: "BANKING_PROVIDER",
   id: "banking",
-  setup: "required",
+  setup: "skippable",
   variants: [
     { discriminantValue: null, fields: [], id: "disabled" },
     {

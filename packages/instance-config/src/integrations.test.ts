@@ -171,8 +171,8 @@ const roleOf = (id: string) => {
 };
 
 describe("setup roles", () => {
-  test("requires the bank and lets categories be skipped", () => {
-    expect(roleOf("banking")).toEqual({ required: true, shown: true });
+  test("lets the bank and categories be skipped", () => {
+    expect(roleOf("banking")).toEqual({ required: false, shown: true });
     expect(roleOf("categorisation")).toEqual({ required: false, shown: true });
   });
 
