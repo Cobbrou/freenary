@@ -63,7 +63,7 @@ This page connects Freenary to an email provider, so it can send one-time codes:
 
    The answer contains `"emailDelivery":true`. Before you set up email, it contains `"emailDelivery":false`.
 
-2. Sign out. The sign-in form now shows **Forgot password?**. Select it and send a reset code to your own address. The email arrives with the subject `Reset your Freenary password`.
+2. Sign out. The sign-in form now shows **Forgot password?**. Select it and send a reset code to your own address. The email arrives with the subject `Your Freenary code`.
 3. In **Settings** › **Services**, the **Email delivery** row reads **Configured · Resend** or **Configured · SMTP**, or **Set by your server · …** when the values come from `.env`.
 
 ## If something goes wrong

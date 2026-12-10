@@ -18,12 +18,14 @@ export const TRUSTED_DEVICE_DAYS = 30;
 export const TRUSTED_DEVICE_SECONDS = TRUSTED_DEVICE_DAYS * SECONDS_PER_DAY;
 
 export const DISABLED_PATHS = {
+  "/email-otp/verify-email": true,
   "/sign-in/email-otp": true,
 } satisfies Record<string, true>;
 
 export const OTP_ISSUING_PATH = "/email-otp/send-verification-otp";
 
 export const DISABLED_OTP_TYPES = {
+  "email-verification": true,
   "sign-in": true,
 } satisfies Record<string, true>;
 

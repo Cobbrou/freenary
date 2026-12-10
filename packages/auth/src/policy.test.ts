@@ -52,13 +52,25 @@ const REAUTHENTICATED_PATHS = [
   "/unlink-account",
 ];
 
+const SIGN_UP_EMAIL = "sign-up@example.test";
+const EARLIER_PASSWORD = "an-earlier-password-1234";
+
+const sentCodes: { email: string; otp: string; type: string }[] = [];
+
 const policyAuth = betterAuth({
   ...auth.options,
+  emailAndPassword: {
+    ...auth.options.emailAndPassword,
+    requireEmailVerification: true,
+  },
   plugins: [
     ...auth.options.plugins.filter(({ id }) => id !== "email-otp"),
     emailOTP({
-      overrideDefaultEmailVerification: true,
-      sendVerificationOTP: () => Promise.resolve(),
+      sendVerificationOTP: (code) => {
+        sentCodes.push(code);
+
+        return Promise.resolve();
+      },
     }),
     testUtils(),
   ],
@@ -128,6 +140,36 @@ const sessionHeaders = async (): Promise<Headers> => {
   return await helpers.getAuthHeaders({ userId });
 };
 
+const signUp = async (password: string): Promise<void> => {
+  expect(
+    await answerOf("/sign-up/email", {
+      email: SIGN_UP_EMAIL,
+      lastName: "Owner",
+      name: "Mailbox",
+      password,
+    })
+  ).toEqual({ code: undefined, status: 200 });
+};
+
+const signIn = (password: string) =>
+  answerOf("/sign-in/email", { email: SIGN_UP_EMAIL, password });
+
+const confirmAddress = async (password: string): Promise<void> => {
+  expect(
+    await answerOf("/email-otp/request-password-reset", {
+      email: SIGN_UP_EMAIL,
+    })
+  ).toEqual({ code: undefined, status: 200 });
+
+  expect(
+    await answerOf("/email-otp/reset-password", {
+      email: SIGN_UP_EMAIL,
+      otp: sentCodes.at(-1)?.otp ?? "",
+      password,
+    })
+  ).toEqual({ code: undefined, status: 200 });
+};
+
 beforeAll(async () => {
   await startTestDatabase();
 });
@@ -144,38 +186,27 @@ afterEach(async () => {
 });
 
 describe("DISABLED_PATHS", () => {
-  test("hides the sign-in with a one-time code", async () => {
-    expect(
-      await answerOf("/sign-in/email-otp", { email: EMAIL, otp: "000000" })
-    ).toEqual({ code: "NOT_FOUND", status: 404 });
-  });
+  test.each(["/sign-in/email-otp", "/email-otp/verify-email"])(
+    "hides %s",
+    async (path) => {
+      expect(await answerOf(path, { email: EMAIL, otp: "000000" })).toEqual({
+        code: "NOT_FOUND",
+        status: 404,
+      });
+    }
+  );
 });
 
 describe("one-time codes", () => {
-  test("are not issued to sign in", async () => {
-    expect(
-      await answerOf(OTP_ISSUING_PATH, { email: EMAIL, type: "sign-in" })
-    ).toEqual({ code: "INVALID_OTP_TYPE", status: 400 });
-  });
-
-  test("are issued to verify an address", async () => {
-    expect(
-      await answerOf(OTP_ISSUING_PATH, {
-        email: EMAIL,
-        type: "email-verification",
-      })
-    ).toEqual({ code: undefined, status: 200 });
-  });
-
-  test("do not verify an address twice", async () => {
-    const otp = await policyAuth.api.createVerificationOTP({
-      body: { email: EMAIL, type: "email-verification" },
-    });
-
-    expect(
-      await answerOf("/email-otp/verify-email", { email: EMAIL, otp })
-    ).toEqual({ code: "INVALID_OTP", status: 400 });
-  });
+  test.each(["sign-in", "email-verification"])(
+    "are not issued for %s",
+    async (type) => {
+      expect(await answerOf(OTP_ISSUING_PATH, { email: EMAIL, type })).toEqual({
+        code: "INVALID_OTP_TYPE",
+        status: 400,
+      });
+    }
+  );
 
   test("revokes existing sessions when resetting a password", async () => {
     const existingSessionHeaders = await sessionHeaders();
@@ -199,6 +230,50 @@ describe("one-time codes", () => {
     expect(
       await policyAuth.api.getSession({ headers: existingSessionHeaders })
     ).toBeNull();
+  });
+});
+
+describe("confirming a sign-up", () => {
+  beforeEach(() => {
+    sentCodes.length = 0;
+  });
+
+  afterEach(async () => {
+    await prisma.user.deleteMany({ where: { email: SIGN_UP_EMAIL } });
+  });
+
+  test("keeps only the password the mailbox owner chose", async () => {
+    await signUp(EARLIER_PASSWORD);
+    await signUp(PASSWORD);
+    await confirmAddress(PASSWORD);
+
+    expect(await signIn(PASSWORD)).toEqual({ code: undefined, status: 200 });
+    expect(await signIn(EARLIER_PASSWORD)).toEqual({
+      code: "INVALID_EMAIL_OR_PASSWORD",
+      status: 401,
+    });
+  });
+
+  test("is asked of a sign-in to an unconfirmed address", async () => {
+    await signUp(PASSWORD);
+
+    expect(await signIn(PASSWORD)).toEqual({
+      code: "EMAIL_NOT_VERIFIED",
+      status: 403,
+    });
+  });
+
+  test("sends one code", async () => {
+    await signUp(PASSWORD);
+    await signIn(PASSWORD);
+    await confirmAddress(PASSWORD);
+
+    expect(sentCodes).toEqual([
+      expect.objectContaining({
+        email: SIGN_UP_EMAIL,
+        type: "forget-password",
+      }),
+    ]);
   });
 });
 

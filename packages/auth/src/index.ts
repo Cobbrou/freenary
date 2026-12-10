@@ -98,7 +98,6 @@ const buildPlugins = (): BetterAuthPlugin[] => {
         allowedAttempts: OTP_ALLOWED_ATTEMPTS,
         expiresIn: OTP_EXPIRY_SECONDS,
         otpLength: OTP_LENGTH,
-        overrideDefaultEmailVerification: true,
         sendVerificationOTP: (request) =>
           sendOtpEmail(request.email, request.otp, request.type),
         storeOTP: "hashed",
@@ -230,22 +229,6 @@ export const createAuth = () =>
       minPasswordLength: MIN_PASSWORD_LENGTH,
       requireEmailVerification: isEmailEnabled,
       revokeSessionsOnPasswordReset: true,
-    },
-
-    emailVerification: {
-      autoSignInAfterVerification: true,
-      beforeEmailVerification: (userBeforeUpdate) => {
-        if (userBeforeUpdate.emailVerified) {
-          throw APIError.from("BAD_REQUEST", {
-            code: "INVALID_OTP",
-            message: "Invalid code",
-          });
-        }
-
-        return Promise.resolve();
-      },
-      expiresIn: OTP_EXPIRY_SECONDS,
-      sendOnSignIn: true,
     },
 
     hooks: {
