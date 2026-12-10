@@ -58,11 +58,18 @@ beforeAll(async () => {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   }
 
+  const { MotionGlobalConfig } = await import("motion/react");
+
+  MotionGlobalConfig.skipAnimations = true;
   testingLibrary = await import("@testing-library/react/pure");
   bannerModule = await import("./update-banner");
 });
 
-afterAll(() => {
+afterAll(async () => {
+  const { MotionGlobalConfig } = await import("motion/react");
+
+  MotionGlobalConfig.skipAnimations = false;
+
   for (const [name, original] of originals) {
     if (original === undefined) {
       Reflect.deleteProperty(globalThis, name);
@@ -72,11 +79,17 @@ afterAll(() => {
   }
 });
 
-const renderBanner = (latest: string | null) => {
+const renderBanner = (latest: string | null, current: string | null = null) => {
   const { render } = testingLibrary;
   const { UpdateBanner } = bannerModule;
 
-  return render(<UpdateBanner latest={latest} />);
+  return render(<UpdateBanner current={current} latest={latest} />);
+};
+
+const waitForNoRegion = async (view: TestingLibrary.RenderResult) => {
+  await testingLibrary.waitFor(() => {
+    expect(view.queryByRole("region")).toBeNull();
+  });
 };
 
 describe("UpdateBanner", () => {
@@ -111,7 +124,7 @@ describe("UpdateBanner", () => {
       view.getByRole("button", { name: "Dismiss the notice for v1.3.0" })
     ).toBeDefined();
 
-    expect(region.getAttribute("role")).toBeNull();
+    expect(region.getAttribute("role")).toBe("region");
 
     view.unmount();
   });
@@ -125,7 +138,7 @@ describe("UpdateBanner", () => {
     view.unmount();
   });
 
-  it("stays dismissed for that release, and returns for a newer one", () => {
+  it("stays dismissed for that release, and returns for a newer one", async () => {
     localStorage.clear();
     const { fireEvent } = testingLibrary;
     const first = renderBanner("1.3.0");
@@ -134,7 +147,8 @@ describe("UpdateBanner", () => {
       first.getByRole("button", { name: "Dismiss the notice for v1.3.0" })
     );
 
-    expect(first.queryByRole("region")).toBeNull();
+    await waitForNoRegion(first);
+
     expect(localStorage.getItem("freenary.update.dismissed")).toBe("1.3.0");
 
     first.unmount();
@@ -160,7 +174,7 @@ describe("UpdateBanner", () => {
     const { UpdateBanner } = bannerModule;
     const view = render(
       <div>
-        <UpdateBanner latest="2.0.0" />
+        <UpdateBanner current={null} latest="2.0.0" />
         <div>
           <nav>
             <button className="cursor-pointer select-none" type="button">
@@ -187,10 +201,9 @@ describe("UpdateBanner", () => {
     view.unmount();
   });
 
-  it("publishes its height for the shell, and clears it once dismissed", () => {
+  it("publishes its height for the shell, and clears it on unmount", () => {
     localStorage.clear();
 
-    const { fireEvent } = testingLibrary;
     const view = renderBanner("2.1.0");
     const root = document.documentElement;
 
@@ -204,11 +217,138 @@ describe("UpdateBanner", () => {
 
     expect(root.style.getPropertyValue("--update-banner-height")).toBe("0px");
 
-    fireEvent.click(
-      view.getByRole("button", { name: "Dismiss the notice for v2.1.0" })
-    );
+    view.unmount();
 
     expect(root.style.getPropertyValue("--update-banner-height")).toBe("");
+  });
+});
+
+describe("UpdateBanner after an update", () => {
+  it("records the running version on a first visit and shows nothing", async () => {
+    localStorage.clear();
+    const view = renderBanner(null, "1.2.0");
+
+    await testingLibrary.waitFor(() => {
+      expect(localStorage.getItem("freenary.update.seen")).toBe("1.2.0");
+    });
+
+    expect(view.queryByRole("region")).toBeNull();
+
+    view.unmount();
+  });
+
+  it("names the new version with a new-tab link to its release notes", () => {
+    localStorage.clear();
+    localStorage.setItem("freenary.update.seen", "1.2.0");
+    const view = renderBanner(null, "1.3.0");
+
+    const region = view.getByRole("region", {
+      name: "Freenary was updated to v1.3.0",
+    });
+
+    const link = region.querySelector("a");
+
+    expect(link?.getAttribute("href")).toBe(
+      "https://github.com/suiramdev/freenary/releases/tag/v1.3.0"
+    );
+
+    expect(link?.getAttribute("target")).toBe("_blank");
+    expect(link?.textContent).toBe("See what’s new(opens in a new tab)");
+    expect(
+      view.getByRole("button", {
+        name: "Dismiss the update notice for v1.3.0",
+      })
+    ).toBeDefined();
+
+    view.unmount();
+  });
+
+  it("hides for the same, an older or an unknown version", () => {
+    localStorage.clear();
+    localStorage.setItem("freenary.update.seen", "1.3.0");
+
+    for (const current of ["1.3.0", "1.2.0", null]) {
+      const view = renderBanner(null, current);
+
+      expect(view.queryByRole("region")).toBeNull();
+
+      view.unmount();
+    }
+
+    expect(localStorage.getItem("freenary.update.seen")).toBe("1.3.0");
+  });
+
+  it("stays hidden once dismissed, and returns after the next update", async () => {
+    localStorage.clear();
+    localStorage.setItem("freenary.update.seen", "1.2.0");
+    const { fireEvent } = testingLibrary;
+    const first = renderBanner(null, "1.3.0");
+
+    fireEvent.click(
+      first.getByRole("button", {
+        name: "Dismiss the update notice for v1.3.0",
+      })
+    );
+
+    await waitForNoRegion(first);
+
+    expect(localStorage.getItem("freenary.update.seen")).toBe("1.3.0");
+
+    first.unmount();
+
+    const reloaded = renderBanner(null, "1.3.0");
+
+    expect(reloaded.queryByRole("region")).toBeNull();
+
+    reloaded.unmount();
+
+    const next = renderBanner(null, "1.4.0");
+
+    expect(
+      next.getByRole("region", { name: "Freenary was updated to v1.4.0" })
+    ).toBeDefined();
+
+    next.unmount();
+  });
+
+  it("hides once its link is opened", async () => {
+    localStorage.clear();
+    localStorage.setItem("freenary.update.seen", "1.2.0");
+    const { fireEvent } = testingLibrary;
+    const view = renderBanner(null, "1.3.0");
+
+    fireEvent.click(view.getByRole("link", { name: /See what’s new/u }));
+
+    await waitForNoRegion(view);
+
+    expect(localStorage.getItem("freenary.update.seen")).toBe("1.3.0");
+
+    view.unmount();
+  });
+
+  it("shows before the available banner, which follows once dismissed", async () => {
+    localStorage.clear();
+    localStorage.setItem("freenary.update.seen", "1.2.0");
+    const { fireEvent } = testingLibrary;
+    const view = renderBanner("1.4.0", "1.3.0");
+
+    expect(view.getAllByRole("region")).toHaveLength(1);
+    expect(
+      view.getByRole("region", { name: "Freenary was updated to v1.3.0" })
+    ).toBeDefined();
+
+    fireEvent.click(
+      view.getByRole("button", {
+        name: "Dismiss the update notice for v1.3.0",
+      })
+    );
+
+    await testingLibrary.waitFor(() => {
+      expect(view.getAllByRole("region")).toHaveLength(1);
+      expect(
+        view.getByRole("region", { name: "Freenary v1.4.0 is available" })
+      ).toBeDefined();
+    });
 
     view.unmount();
   });

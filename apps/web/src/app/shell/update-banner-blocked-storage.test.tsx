@@ -56,11 +56,18 @@ beforeAll(async () => {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   }
 
+  const { MotionGlobalConfig } = await import("motion/react");
+
+  MotionGlobalConfig.skipAnimations = true;
   testingLibrary = await import("@testing-library/react/pure");
   bannerModule = await import("./update-banner");
 });
 
-afterAll(() => {
+afterAll(async () => {
+  const { MotionGlobalConfig } = await import("motion/react");
+
+  MotionGlobalConfig.skipAnimations = false;
+
   for (const [name, original] of originals) {
     if (original === undefined) {
       Reflect.deleteProperty(globalThis, name);
@@ -71,7 +78,7 @@ afterAll(() => {
 });
 
 describe("UpdateBanner on a page without storage", () => {
-  it("still shows and dismisses when the browser blocks storage", () => {
+  it("still shows and dismisses when the browser blocks storage", async () => {
     const { fireEvent, render } = testingLibrary;
     const { UpdateBanner } = bannerModule;
 
@@ -79,7 +86,7 @@ describe("UpdateBanner on a page without storage", () => {
       /not available for opaque origins/u
     );
 
-    const view = render(<UpdateBanner latest="3.0.0" />);
+    const view = render(<UpdateBanner current={null} latest="3.0.0" />);
 
     expect(
       view.getByRole("region", { name: "Freenary v3.0.0 is available" })
@@ -88,6 +95,19 @@ describe("UpdateBanner on a page without storage", () => {
     fireEvent.click(
       view.getByRole("button", { name: "Dismiss the notice for v3.0.0" })
     );
+
+    await testingLibrary.waitFor(() => {
+      expect(view.queryByRole("region")).toBeNull();
+    });
+
+    view.unmount();
+  });
+
+  it("shows no updated notice when the browser blocks storage", () => {
+    const { render } = testingLibrary;
+    const { UpdateBanner } = bannerModule;
+
+    const view = render(<UpdateBanner current="3.0.0" latest={null} />);
 
     expect(view.queryByRole("region")).toBeNull();
 

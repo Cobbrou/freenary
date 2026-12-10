@@ -126,6 +126,7 @@ export default defineConfig(
                       "!@freenary/api/lib/savings-goals",
                       "!@freenary/api/lib/taxonomy",
                       "!@freenary/api/lib/transaction-filters",
+                      "!@freenary/api/lib/version",
                     ],
                     message:
                       "The web runs this code in the browser: import only the isomorphic @freenary/api modules, or `import type` anything else.",

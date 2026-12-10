@@ -2,14 +2,9 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 import { Effect, Exit, Option } from "effect";
 
+import { isNewer, parseVersion } from "../lib/version";
 import type { FetchReleases, GithubRelease } from "./release";
-import {
-  createReleaseCheck,
-  isNewer,
-  newestStable,
-  parseVersion,
-  visibleTo,
-} from "./release";
+import { createReleaseCheck, newestStable, visibleTo } from "./release";
 
 const TOO_MANY_REQUESTS = 429;
 

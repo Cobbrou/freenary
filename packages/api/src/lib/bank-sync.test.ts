@@ -315,6 +315,37 @@ describe("syncWindow", () => {
       ).dateFrom
     ).toBe("2026-07-31");
   });
+
+  it("never reaches past the day the user imports from", () => {
+    expect(
+      syncWindow(
+        null,
+        now,
+        true,
+        Temporal.Instant.from("2026-09-01T00:00:00Z"),
+        Temporal.PlainDate.from("2026-09-30")
+      ).dateFrom
+    ).toBe("2026-09-30");
+  });
+
+  it("keeps the later last sync over an older import day", () => {
+    expect(
+      syncWindow(
+        Temporal.Instant.from("2026-10-25T08:00:00Z"),
+        now,
+        false,
+        null,
+        Temporal.PlainDate.from("2026-09-30")
+      ).dateFrom
+    ).toBe("2026-10-25");
+  });
+
+  it("never starts after today", () => {
+    expect(
+      syncWindow(null, now, false, null, Temporal.PlainDate.from("2026-11-01"))
+        .dateFrom
+    ).toBe("2026-10-29");
+  });
 });
 
 describe("staleTransactionsWhere", () => {

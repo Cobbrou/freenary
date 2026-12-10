@@ -1,7 +1,12 @@
-import { Button } from "@freenary/ui/components/button";
-import { ExternalLinkIcon, XIcon } from "kubai-icons-react/line";
+import {
+  Banner,
+  BannerAction,
+  BannerActions,
+  BannerTitle,
+} from "@freenary/ui/components/banner";
+import { ExternalLinkIcon } from "kubai-icons-react/line";
 import type { RefObject } from "react";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { releaseNotesUrl, updateGuideUrl } from "@/shared/config";
@@ -11,18 +16,29 @@ import {
   isBannerShown,
   useDismissedUpdate,
 } from "./update-dismissal";
+import { markVersionSeen, useUpdatedVersion } from "./update-seen";
 
-const NewTabLink = ({ href, label }: { href: string; label: string }) => (
-  <a
-    className="focus-visible:ring-foreground inline-flex min-h-6 items-center gap-1 rounded-sm font-medium underline underline-offset-4 outline-none hover:decoration-2 focus-visible:ring-2"
+const NewTabLink = ({
+  href,
+  label,
+  onOpen,
+  variant,
+}: {
+  href: string;
+  label: string;
+  onOpen?: () => void;
+  variant: "secondary" | "ghost";
+}) => (
+  <BannerAction
+    external
     href={href}
-    rel="noopener noreferrer"
-    target="_blank"
+    onClick={onOpen}
+    trailingIcon={ExternalLinkIcon}
+    variant={variant}
   >
     {label}
-    <ExternalLinkIcon aria-hidden="true" className="size-3.5 shrink-0" />
     <span className="sr-only">{m.update_banner_new_tab()}</span>
-  </a>
+  </BannerAction>
 );
 
 const CONTENT_HEADER_CONTROL = "main > header button, main > header a";
@@ -66,74 +82,111 @@ const usePublishedHeight = (banner: RefObject<HTMLElement | null>): void => {
   }, [banner]);
 };
 
-const useRevealed = (): boolean => {
-  const [revealed, setRevealed] = useState(false);
+interface NoticeProps {
+  version: string | null;
+  onClose: (close: () => void) => void;
+}
 
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setRevealed(true);
-    });
-
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  return revealed;
-};
-
-const Banner = ({ latest }: { latest: string }) => {
+const AvailableNotice = ({ version, onClose }: NoticeProps) => {
   const headingId = useId();
-  const reveal = useRef<HTMLDivElement>(null);
-  const revealed = useRevealed();
-
-  usePublishedHeight(reveal);
+  const shown = version ?? "";
 
   return (
-    <div
-      className="grid shrink-0 grid-rows-[0fr] transition-[grid-template-rows] duration-150 ease-out data-[revealed]:grid-rows-[1fr] motion-reduce:transition-none md:sticky md:top-0 md:z-30"
-      data-revealed={revealed || undefined}
-      ref={reveal}
+    <Banner
+      aria-labelledby={headingId}
+      dismissLabel={m.update_banner_dismiss({ version: shown })}
+      dismissible
+      onDismiss={() => {
+        onClose(() => {
+          dismissUpdate(shown);
+        });
+      }}
+      open={version !== null}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Banner renders its own <div>, and a named region keeps the notice from being announced as a live status on every page load.
+      role="region"
+      size="compact"
+      variant="fixed"
     >
-      <div className="min-h-0 overflow-hidden">
-        <section
-          aria-labelledby={headingId}
-          className="bg-muted text-foreground border-border flex flex-wrap items-center gap-x-4 gap-y-1 border-b py-2 ps-4 pe-2 text-sm"
-        >
-          <p className="font-medium" id={headingId}>
-            {m.update_banner_title({ version: latest })}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <NewTabLink
-              href={releaseNotesUrl(latest)}
-              label={m.account_menu_update_release_notes()}
-            />
-            <NewTabLink
-              href={updateGuideUrl()}
-              label={m.account_menu_update_guide()}
-            />
-          </div>
-          <Button
-            aria-label={m.update_banner_dismiss({ version: latest })}
-            className="ms-auto"
-            onClick={() => {
-              focusPastTheBanner(reveal.current);
-              dismissUpdate(latest);
-            }}
-            size="icon-compact"
-            type="button"
-            variant="tertiary"
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
-        </section>
-      </div>
-    </div>
+      <BannerTitle id={headingId}>
+        {m.update_banner_title({ version: shown })}
+      </BannerTitle>
+      <BannerActions>
+        <NewTabLink
+          href={releaseNotesUrl(shown)}
+          label={m.account_menu_update_release_notes()}
+          variant="secondary"
+        />
+        <NewTabLink
+          href={updateGuideUrl()}
+          label={m.account_menu_update_guide()}
+          variant="ghost"
+        />
+      </BannerActions>
+    </Banner>
   );
 };
 
-export const UpdateBanner = ({ latest }: { latest: string | null }) => {
-  const dismissed = useDismissedUpdate();
+const UpdatedNotice = ({ version, onClose }: NoticeProps) => {
+  const headingId = useId();
+  const shown = version ?? "";
+  const markSeen = () => {
+    onClose(() => {
+      markVersionSeen(shown);
+    });
+  };
 
-  return isBannerShown(latest, dismissed) ? <Banner latest={latest} /> : null;
+  return (
+    <Banner
+      aria-labelledby={headingId}
+      dismissLabel={m.updated_banner_dismiss({ version: shown })}
+      dismissible
+      onDismiss={markSeen}
+      open={version !== null}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Banner renders its own <div>, and a named region keeps the notice from being announced as a live status on every page load.
+      role="region"
+      size="compact"
+      variant="fixed"
+    >
+      <BannerTitle id={headingId}>
+        {m.updated_banner_title({ version: shown })}
+      </BannerTitle>
+      <BannerActions>
+        <NewTabLink
+          href={releaseNotesUrl(shown)}
+          label={m.updated_banner_whats_new()}
+          onOpen={markSeen}
+          variant="secondary"
+        />
+      </BannerActions>
+    </Banner>
+  );
+};
+
+export const UpdateBanner = ({
+  current,
+  latest,
+}: {
+  current: string | null;
+  latest: string | null;
+}) => {
+  const dismissed = useDismissedUpdate();
+  const updated = useUpdatedVersion(current);
+  const available =
+    updated === null && isBannerShown(latest, dismissed) ? latest : null;
+
+  const region = useRef<HTMLDivElement>(null);
+
+  usePublishedHeight(region);
+
+  const onClose = (close: () => void) => {
+    focusPastTheBanner(region.current);
+    close();
+  };
+
+  return (
+    <div className="shrink-0 md:sticky md:top-0 md:z-30" ref={region}>
+      <UpdatedNotice onClose={onClose} version={updated} />
+      <AvailableNotice onClose={onClose} version={available} />
+    </div>
+  );
 };

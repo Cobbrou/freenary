@@ -1,10 +1,11 @@
 import type { OnboardingState } from "./onboarding-state";
 
 export const ONBOARDING_STEPS = {
-  bank: 2,
-  budget: 3,
+  bank: 3,
+  budget: 4,
   budgetMonth: 1,
   country: 0,
+  history: 2,
 } as const;
 
 export const resumedStep = (state: OnboardingState | null): number => {
@@ -12,7 +13,11 @@ export const resumedStep = (state: OnboardingState | null): number => {
     return ONBOARDING_STEPS.country;
   }
 
-  return state.budgetMonth === undefined
-    ? ONBOARDING_STEPS.budgetMonth
+  if (state.budgetMonth === undefined) {
+    return ONBOARDING_STEPS.budgetMonth;
+  }
+
+  return state.history === undefined
+    ? ONBOARDING_STEPS.history
     : ONBOARDING_STEPS.bank;
 };

@@ -34,10 +34,12 @@ const OnboardingContent = () => {
         budgetMonth={wizard.budgetMonth}
         connectedCount={connectionsQuery.data?.connections.length ?? 0}
         direction={wizard.direction}
+        history={wizard.history}
         isBanksError={banksQuery.isError}
         isBanksPending={banksQuery.isPending}
         isCompleting={wizard.isCompleting}
         isPending={bankLinking === "pending"}
+        isSavingHistory={wizard.isSavingHistory}
         onBack={wizard.handleBack}
         onBankContinue={wizard.handleBankContinue}
         onBudgetMonthChange={wizard.handleBudgetMonthChange}
@@ -45,6 +47,8 @@ const OnboardingContent = () => {
         onCountriesChange={wizard.handleCountriesChange}
         onCountryContinue={wizard.handleCountryContinue}
         onFinish={wizard.handleFinish}
+        onHistoryChange={wizard.handleHistoryChange}
+        onHistoryContinue={wizard.handleHistoryContinue}
         onSignOut={wizard.handleSignOut}
         step={wizard.step}
         taxCountries={wizard.taxCountries}

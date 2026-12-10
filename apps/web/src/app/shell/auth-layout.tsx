@@ -24,7 +24,7 @@ import { isFullWidthRoute } from "./nav-items";
 import { ShellNotificationsProvider } from "./shell-notifications";
 import { SyncProgressToast } from "./sync-progress-toast";
 import { UpdateBanner } from "./update-banner";
-import { useAvailableUpdate } from "./use-available-update";
+import { useAvailableUpdate, useRunningVersion } from "./use-available-update";
 import { useNavTrail } from "./use-nav-trail";
 
 const SHELL_BELOW_THE_BANNER =
@@ -33,16 +33,17 @@ const SHELL_BELOW_THE_BANNER =
 export const AuthLayout = () => {
   const { routeId, trail } = useNavTrail();
   const latestRelease = useAvailableUpdate();
+  const runningVersion = useRunningVersion();
 
   return (
     <TooltipProvider>
       <div className="flex min-h-svh flex-col">
-        <UpdateBanner latest={latestRelease} />
+        <UpdateBanner current={runningVersion} latest={latestRelease} />
         <SidebarProvider className={SHELL_BELOW_THE_BANNER}>
           <ShellNotificationsProvider>
             <AppSidebar />
             <SidebarInset className={BOTTOM_TAB_BAR_CLEARANCE}>
-              <header className="flex h-16 shrink-0 items-center gap-2 px-4">
+              <header className="flex h-16 shrink-0 items-center gap-2 px-4 max-md:hidden">
                 <SidebarTrigger className="-ms-1 max-md:hidden" size="icon" />
                 <Separator
                   orientation="vertical"
@@ -69,7 +70,7 @@ export const AuthLayout = () => {
               <SyncProgressToast />
               <div
                 className={cn(
-                  "mx-auto flex w-full flex-1 flex-col",
+                  "mx-auto flex w-full flex-1 flex-col max-md:pt-4",
                   !isFullWidthRoute(routeId) && "max-w-5xl"
                 )}
               >
