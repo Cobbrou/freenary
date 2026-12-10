@@ -45,7 +45,7 @@ This page helps you add a procedure to the API: a typed function the web app cal
 
    Keys of the router object stay in alphabetical order (the lint enforces `sort-keys`). A procedure with no input skips `.input()`, like `list: protectedProcedure.handler(...)`.
 
-2. Refuse a call with `throw new ORPCError(code, { message })`. The routers use the codes `BAD_REQUEST`, `NOT_FOUND`, `CONFLICT`, `PRECONDITION_FAILED`, `TOO_MANY_REQUESTS`, `FORBIDDEN`, `UNAUTHORIZED`, `SERVICE_UNAVAILABLE` and `NOT_IMPLEMENTED`. The API server logs an error only when its status is 500 or above (`isCallerRefusal` in `apps/server/src/index.ts`).
+2. Refuse a call with `throw new ORPCError(code, { message })`. The routers use the codes `BAD_REQUEST`, `NOT_FOUND`, `CONFLICT`, `PRECONDITION_FAILED`, `UNPROCESSABLE_CONTENT`, `TOO_MANY_REQUESTS`, `FORBIDDEN`, `UNAUTHORIZED`, `SERVICE_UNAVAILABLE` and `NOT_IMPLEMENTED`. The API server logs an error only when its status is 500 or above (`isCallerRefusal` in `apps/server/src/index.ts`).
 
 3. For a new area, create `packages/api/src/routers/<area>.ts` and register its router in `appRouter`, in `packages/api/src/routers/index.ts`:
 

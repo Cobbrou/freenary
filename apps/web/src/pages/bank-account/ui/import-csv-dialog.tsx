@@ -28,6 +28,8 @@ import { invalidateBudgetData } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 
+import { decodeCsv } from "../lib/decode-csv";
+
 const CSV_EXAMPLE =
   "date,amount,description,counterparty,category\n2026-12-01,-12.50,Bread,Bakery,groceries";
 
@@ -48,6 +50,7 @@ const PROBLEM_MESSAGES = {
   "cell-count": m.manual_csv_problem_cells,
   "missing-columns": m.manual_csv_problem_missing_columns,
   "no-description": m.manual_csv_problem_description,
+  "no-rows": m.manual_csv_problem_no_rows,
   "text-too-long": m.manual_csv_problem_text,
   "too-many-columns": m.manual_csv_problem_columns,
   "too-many-rows": m.manual_csv_problem_rows,
@@ -66,6 +69,7 @@ const REFUSAL_MESSAGES = new Map([
   ["NOT_FOUND", m.manual_csv_account_gone],
   ["PRECONDITION_FAILED", m.manual_transaction_owes_nothing],
   ["TOO_MANY_REQUESTS", m.manual_csv_rate_limited],
+  ["UNPROCESSABLE_CONTENT", m.manual_csv_balance_too_large],
 ]);
 
 const refusalOf = (error: Error): string => {
@@ -75,7 +79,7 @@ const refusalOf = (error: Error): string => {
   return (message ?? m.manual_csv_failed)();
 };
 
-const lineErrorsOf = (error: Error): ManualCsvError[] => {
+const lineErrorsOf = (error: Error | null): ManualCsvError[] => {
   if (!(error instanceof ORPCError && error.code === "BAD_REQUEST")) {
     return [];
   }
@@ -95,26 +99,28 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
     mutationFn: async (chosen: File) =>
       client.portfolio.importManualTransactions({
         accountId,
-        csv: await chosen.text(),
+        csv: decodeCsv(await chosen.arrayBuffer()),
       }),
     onError: (error) => {
-      if (lineErrorsOf(error).length === 0) {
-        toast.error(refusalOf(error));
-      }
+      toast.error(refusalOf(error));
     },
     onSettled: () => invalidateBudgetData(queryClient),
     onSuccess: ({ imported, skipped }) => {
-      toast.success(m.manual_csv_done({ imported, skipped }));
+      toast.success(
+        skipped === 0
+          ? m.manual_csv_done({ imported })
+          : m.manual_csv_done_skipped({ imported, skipped })
+      );
+
       setOpen(false);
     },
   });
 
   const isTooLarge = file !== null && file.size > MAX_MANUAL_CSV_LENGTH;
-  const lineMessages = upload.error
-    ? lineErrorsOf(upload.error).map(lineMessage)
-    : [];
+  const messages = isTooLarge
+    ? [m.manual_csv_too_large()]
+    : lineErrorsOf(upload.error).map(lineMessage);
 
-  const messages = isTooLarge ? [m.manual_csv_error()] : lineMessages;
   const isInvalid = messages.length > 0;
 
   return (
@@ -151,7 +157,7 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
             <DialogTitle>{m.manual_csv_import()}</DialogTitle>
             <DialogDescription>{m.manual_csv_description()}</DialogDescription>
           </DialogHeader>
-          <pre className="bg-muted overflow-x-auto rounded-md p-2 text-xs">
+          <pre className="bg-muted rounded-md p-2 text-xs break-words whitespace-pre-wrap">
             {CSV_EXAMPLE}
           </pre>
           <Field data-invalid={isInvalid}>

@@ -556,14 +556,15 @@ describe("CSV import", () => {
 
     expect(await balanceOf(accountId)).toBe(18_750);
 
-    expect(
-      await codeOf(
-        owner.portfolio.importManualTransactions({
-          accountId,
-          csv: "date,amount,description\nyesterday,-1,Tea\n",
-        })
-      )
-    ).toBe("BAD_REQUEST");
+    await expect(
+      owner.portfolio.importManualTransactions({
+        accountId,
+        csv: "date,amount,description\nyesterday,-1,Tea\n",
+      })
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      data: { errors: [{ line: 2, problem: "bad-date", value: "" }] },
+    });
 
     expect(await prisma.transaction.count({ where: { accountId } })).toBe(2);
   });
@@ -629,5 +630,21 @@ describe("CSV import", () => {
 
     expect(await prisma.transaction.count({ where: { accountId } })).toBe(0);
     expect(await balanceOf(accountId)).toBe(100);
+  });
+
+  it("says when the balance would be too large", async () => {
+    const { accountId, owner } = await openAccount(
+      "CHECKING",
+      MAX_SAFE_MINOR_UNITS
+    );
+
+    expect(
+      await codeOf(
+        owner.portfolio.importManualTransactions({
+          accountId,
+          csv: "date,amount,description\n2026-12-01,2,Gift\n",
+        })
+      )
+    ).toBe("UNPROCESSABLE_CONTENT");
   });
 });

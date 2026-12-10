@@ -509,7 +509,7 @@ export const portfolioRouter = {
           await shiftManualBalance(
             db,
             account,
-            inserted.reduce((sum, row) => sum + row.amount, 0)
+            Number(inserted.reduce((sum, row) => sum + BigInt(row.amount), 0n))
           );
 
           return inserted;

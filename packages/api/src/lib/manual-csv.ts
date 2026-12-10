@@ -1,23 +1,24 @@
 import { createHash } from "node:crypto";
 
 import { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
-import { Temporal } from "temporal-polyfill";
 
-import { toMinor } from "./money";
+import {
+  manualDateInput,
+  MAX_MANUAL_CSV_ROWS,
+  MAX_MANUAL_TEXT_LENGTH,
+} from "./manual-transaction";
+import type { ManualCsvError, ManualCsvProblem } from "./manual-transaction";
+import { minorUnitDigits } from "./money";
 import { SPENDING_CATEGORIES } from "./taxonomy";
 import type { SpendingCategory } from "./taxonomy";
 
-export const MAX_MANUAL_CSV_LENGTH = 1_000_000;
-
-export const MAX_MANUAL_CSV_ROWS = 5000;
-
-export const MAX_MANUAL_TEXT_LENGTH = 200;
+const MAX_COLUMNS = 50;
 
 const MAX_REPORTED_ERRORS = 20;
 
 const REQUIRED_COLUMNS = ["date", "amount", "description"] as const;
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const HEADER_LINE = 1;
 
 export interface ManualCsvRow {
   amountMinor: number;
@@ -28,199 +29,247 @@ export interface ManualCsvRow {
   providerTransactionId: string;
 }
 
-export interface ManualCsvError {
+interface CsvRecord {
+  cells: string[];
+  hasBadQuote: boolean;
   line: number;
-  message: string;
 }
 
 const delimiterOf = (text: string): string => {
-  const [header = ""] = text.split(/\r?\n/u, 1);
+  const [header = ""] = text.split("\n", 1);
 
   return header.split(";").length > header.split(",").length ? ";" : ",";
 };
 
-const csvRecords = (text: string, delimiter: string): string[][] => {
-  const records: string[][] = [];
-  let record: string[] = [];
+const csvRecords = function* csvRecords(
+  text: string,
+  delimiter: string
+): Generator<CsvRecord, undefined> {
+  let state: "bare" | "closed" | "quoted" = "bare";
   let cell = "";
-  let isQuoted = false;
+  let line = HEADER_LINE;
+  let record: CsvRecord = { cells: [], hasBadQuote: false, line };
 
   for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
+    const char = text[index] ?? "";
 
-    if (isQuoted) {
-      if (char === '"' && text[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else if (char === '"') {
-        isQuoted = false;
-      } else {
+    if (char === "\n") {
+      line += 1;
+    }
+
+    if (state === "quoted") {
+      if (char !== '"') {
         cell += char;
-      }
-    } else if (char === '"') {
-      isQuoted = true;
-    } else if (char === delimiter) {
-      record.push(cell);
-      cell = "";
-    } else if (char === "\n" || char === "\r") {
-      if (char === "\r" && text[index + 1] === "\n") {
+      } else if (text[index + 1] === '"') {
+        cell += char;
         index += 1;
+      } else {
+        state = "closed";
       }
-
-      record.push(cell);
-      records.push(record);
-      record = [];
+    } else if (char === '"' && state === "bare" && cell === "") {
+      state = "quoted";
+    } else if (char === delimiter || char === "\n") {
+      record.cells.push(cell);
       cell = "";
+      state = "bare";
+
+      if (char === "\n") {
+        yield record;
+        record = { cells: [], hasBadQuote: false, line };
+      }
     } else {
+      record.hasBadQuote ||= state === "closed" && char !== " ";
       cell += char;
     }
   }
 
-  if (cell !== "" || record.length > 0) {
-    record.push(cell);
-    records.push(record);
-  }
-
-  return records;
-};
-
-const isValidDate = (value: string): boolean => {
-  if (!ISO_DATE.test(value)) {
-    return false;
-  }
-
-  try {
-    Temporal.PlainDate.from(value, { overflow: "reject" });
-
-    return true;
-  } catch {
-    return false;
+  if (cell !== "" || record.cells.length > 0 || state !== "bare") {
+    record.cells.push(cell);
+    record.hasBadQuote ||= state === "quoted";
+    yield record;
   }
 };
 
-const amountMinorOf = (value: string, currency: string): number => {
-  const major = Number(value.replaceAll(/\s/gu, "").replace(",", "."));
+const amountPatternOf = (currency: string): RegExp => {
+  const digits = minorUnitDigits(currency);
 
-  return value.trim() === "" || !Number.isFinite(major)
-    ? Number.NaN
-    : toMinor(major, currency);
+  return digits === 0
+    ? /^[+-]?\d+$/u
+    : new RegExp(`^[+-]?\\d+(?:[.,]\\d{1,${digits}})?$`, "u");
+};
+
+const minorOf = (amount: string, currency: string): number => {
+  const [whole = "", decimals = ""] = amount.split(/[.,]/u);
+
+  return Number(`${whole}${decimals.padEnd(minorUnitDigits(currency), "0")}`);
 };
 
 const isSpendingCategory = (value: string): value is SpendingCategory =>
   SPENDING_CATEGORIES.some((category) => category === value);
 
-const rowIdOf = (
-  row: Omit<ManualCsvRow, "providerTransactionId">,
-  occurrence: number
-) =>
+const rowIdOf = (rowKey: string, occurrence: number) =>
   `csv-${createHash("sha256")
-    .update(
-      JSON.stringify([
-        row.date,
-        row.amountMinor,
-        row.description,
-        row.counterpartyName,
-        occurrence,
-      ])
-    )
+    .update(JSON.stringify([rowKey, occurrence]))
     .digest("hex")}`;
 
-const readRecord = (cellOf: (name: string) => string, currency: string) => {
-  const date = cellOf("date");
-  const amountMinor = amountMinorOf(cellOf("amount"), currency);
-  const description = cellOf("description");
-  const counterpartyName = cellOf("counterparty") || null;
-  const category = cellOf("category");
-  const problems = [
-    isValidDate(date) ? null : "date must be YYYY-MM-DD",
-    Number.isFinite(amountMinor) &&
-    amountMinor !== 0 &&
-    Math.abs(amountMinor) <= MAX_SAFE_MINOR_UNITS
-      ? null
-      : "amount must be a number other than 0, such as -12.50",
-    description === "" ? "description is empty" : null,
-    description.length > MAX_MANUAL_TEXT_LENGTH ||
-    (counterpartyName?.length ?? 0) > MAX_MANUAL_TEXT_LENGTH
-      ? `description and counterparty hold ${MAX_MANUAL_TEXT_LENGTH} characters at most`
-      : null,
-    category === "" || isSpendingCategory(category)
-      ? null
-      : `unknown category "${category}"`,
-  ].filter((problem) => problem !== null);
+const headerErrorOf = (
+  columns: readonly string[]
+): Pick<ManualCsvError, "problem" | "value"> | null => {
+  if (columns.length > MAX_COLUMNS) {
+    return { problem: "too-many-columns", value: String(MAX_COLUMNS) };
+  }
 
-  return {
-    problems,
-    row: {
-      amountMinor,
-      category: isSpendingCategory(category) ? category : null,
-      counterpartyName,
-      date,
-      description,
-    },
+  const missing = REQUIRED_COLUMNS.filter((name) => !columns.includes(name));
+
+  return missing.length > 0
+    ? { problem: "missing-columns", value: missing.join(", ") }
+    : null;
+};
+
+const rowReader = (columns: readonly string[], currency: string) => {
+  const amountPattern = amountPatternOf(currency);
+  const cellReader = (name: string) => {
+    const position = columns.indexOf(name);
+
+    return (cells: readonly string[]) => (cells[position] ?? "").trim();
+  };
+
+  const amountOf = cellReader("amount");
+  const categoryOf = cellReader("category");
+  const counterpartyOf = cellReader("counterparty");
+  const dateOf = cellReader("date");
+  const descriptionOf = cellReader("description");
+
+  const readCells = (cells: readonly string[]) => {
+    const amount = amountOf(cells);
+
+    return {
+      amountMinor: amountPattern.test(amount) ? minorOf(amount, currency) : 0,
+      category: categoryOf(cells).toLowerCase(),
+      counterpartyName: counterpartyOf(cells) || null,
+      date: dateOf(cells),
+      description: descriptionOf(cells),
+    };
+  };
+
+  return ({ cells, hasBadQuote }: CsvRecord) => {
+    const { category, ...row } = readCells(cells);
+    const shownCategory = category.slice(0, MAX_MANUAL_TEXT_LENGTH);
+    const isWhole = !hasBadQuote && cells.length === columns.length;
+    const brokenShape: ManualCsvProblem = hasBadQuote
+      ? "bad-quote"
+      : "cell-count";
+
+    const cellProblems: readonly (ManualCsvProblem | null)[] = [
+      manualDateInput.safeParse(row.date).success ? null : "bad-date",
+      row.amountMinor !== 0 && Math.abs(row.amountMinor) <= MAX_SAFE_MINOR_UNITS
+        ? null
+        : "bad-amount",
+      row.description === "" ? "no-description" : null,
+      row.description.length > MAX_MANUAL_TEXT_LENGTH ||
+      (row.counterpartyName?.length ?? 0) > MAX_MANUAL_TEXT_LENGTH
+        ? "text-too-long"
+        : null,
+      category === "" || isSpendingCategory(category)
+        ? null
+        : "unknown-category",
+    ];
+
+    return {
+      problems: (isWhole ? cellProblems : [brokenShape]).flatMap((problem) =>
+        problem === null
+          ? []
+          : [
+              {
+                problem,
+                value: problem === "unknown-category" ? shownCategory : "",
+              },
+            ]
+      ),
+      row: {
+        ...row,
+        category: isSpendingCategory(category) ? category : null,
+      },
+    };
   };
 };
+
+const refused = (
+  line: number,
+  problem: ManualCsvProblem,
+  value = ""
+): { errors: ManualCsvError[]; rows: ManualCsvRow[] } => ({
+  errors: [{ line, problem, value }],
+  rows: [],
+});
 
 export const parseManualCsv = (
   input: string,
   currency: string
 ): { errors: ManualCsvError[]; rows: ManualCsvRow[] } => {
-  const text = input.replace(/^﻿/u, "");
-  const [header, ...records] = csvRecords(text, delimiterOf(text));
-  const columns = (header ?? []).map((name) => name.trim().toLowerCase());
-  const missing = REQUIRED_COLUMNS.filter((name) => !columns.includes(name));
+  const text = input.replace(/^\uFEFF/u, "").replaceAll(/\r\n?/gu, "\n");
+  const records = csvRecords(text, delimiterOf(text));
+  const header = records.next().value;
+  const columns = (header?.cells ?? []).map((name) =>
+    name.trim().toLowerCase()
+  );
 
-  if (missing.length > 0) {
-    return {
-      errors: [{ line: 1, message: `Missing columns: ${missing.join(", ")}` }],
-      rows: [],
-    };
+  const headerError = headerErrorOf(columns);
+
+  if (headerError) {
+    return refused(HEADER_LINE, headerError.problem, headerError.value);
   }
 
+  const readRow = rowReader(columns, currency);
   const errors: ManualCsvError[] = [];
   const rows: ManualCsvRow[] = [];
   const occurrences = new Map<string, number>();
+  let recordCount = 0;
+  let totalMinor = 0;
 
-  for (const [index, record] of records.entries()) {
-    const line = index + 2;
-    const cellOf = (name: string) =>
-      (record[columns.indexOf(name)] ?? "").trim();
+  for (const record of records) {
+    const { line } = record;
 
-    if (record.every((cell) => cell.trim() === "")) {
+    if (record.cells.every((cell) => cell.trim() === "")) {
       continue;
     }
 
-    const { problems, row } = readRecord(cellOf, currency);
+    recordCount += 1;
+
+    if (recordCount > MAX_MANUAL_CSV_ROWS) {
+      return refused(line, "too-many-rows", String(MAX_MANUAL_CSV_ROWS));
+    }
+
+    const { problems, row } = readRow(record);
 
     if (problems.length > 0) {
-      errors.push({ line, message: problems.join("; ") });
+      errors.push(...problems.map((problem) => ({ ...problem, line })));
+    } else {
+      totalMinor += row.amountMinor;
 
-      continue;
+      if (Math.abs(totalMinor) > MAX_SAFE_MINOR_UNITS) {
+        return refused(line, "total-too-large");
+      }
+
+      const key = JSON.stringify([
+        row.date,
+        row.amountMinor,
+        row.description,
+        row.counterpartyName,
+      ]);
+
+      const occurrence = occurrences.get(key) ?? 0;
+
+      occurrences.set(key, occurrence + 1);
+      rows.push({ ...row, providerTransactionId: rowIdOf(key, occurrence) });
     }
 
-    const key = JSON.stringify([
-      row.date,
-      row.amountMinor,
-      row.description,
-      row.counterpartyName,
-    ]);
-
-    const occurrence = occurrences.get(key) ?? 0;
-
-    occurrences.set(key, occurrence + 1);
-    rows.push({ ...row, providerTransactionId: rowIdOf(row, occurrence) });
+    if (errors.length >= MAX_REPORTED_ERRORS) {
+      break;
+    }
   }
 
-  if (rows.length + errors.length > MAX_MANUAL_CSV_ROWS) {
-    return {
-      errors: [
-        {
-          line: 1,
-          message: `A file holds ${MAX_MANUAL_CSV_ROWS} transactions at most`,
-        },
-      ],
-      rows: [],
-    };
-  }
-
-  return { errors: errors.slice(0, MAX_REPORTED_ERRORS), rows };
+  return errors.length === 0 && rows.length === 0
+    ? refused(HEADER_LINE, "no-rows")
+    : { errors: errors.slice(0, MAX_REPORTED_ERRORS), rows };
 };

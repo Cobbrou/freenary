@@ -14,7 +14,7 @@ const problemsOf = (lines: string) =>
 describe("parseManualCsv", () => {
   it("reads comma and semicolon files, quotes and decimal commas", () => {
     const comma = parseManualCsv(
-      'date,amount,description,counterparty,category\n2026-12-01,-12.50,"Bread, butter",Bakery,groceries\r\n2026-12-02,1500,Salary,,\n',
+      'date,amount,description,counterparty,Category\n2026-12-01,-12.50,"Bread, butter",Bakery,Groceries\r\n2026-12-02,1500,Salary,,\n',
       "EUR"
     );
 
@@ -144,12 +144,31 @@ describe("parseManualCsv", () => {
     ]);
   });
 
+  it("keeps every digit of an amount as large as a number holds", () => {
+    expect(
+      read(
+        "2026-12-01,-90071992547409.91,House\n2026-12-02,90071992547409.89,Sale"
+      ).rows
+    ).toMatchObject([
+      { amountMinor: -9_007_199_254_740_991 },
+      { amountMinor: 9_007_199_254_740_989 },
+    ]);
+
+    expect(problemsOf("2026-12-01,90071992547409.92,House")).toEqual([
+      { line: 2, problem: "bad-amount" },
+    ]);
+  });
+
   it("refuses amounts that add up past what a number holds", () => {
     const half = "2026-12-01,50000000000000,House\n";
 
     expect(problemsOf(half.repeat(2))).toEqual([
       { line: 3, problem: "total-too-large" },
     ]);
+  });
+
+  it("refuses a file that holds only its header", () => {
+    expect(problemsOf(" \n,,\n")).toEqual([{ line: 1, problem: "no-rows" }]);
   });
 
   it("refuses too many rows and too many columns", () => {

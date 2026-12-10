@@ -35,8 +35,11 @@ export const shiftedBalanceOf = (
   const signedOwedMinor = heldMinor < 0 ? 0 - owedMinor : owedMinor;
   const shiftedMinor = isDebt ? signedOwedMinor : heldMinor + deltaMinor;
 
-  if (Math.abs(shiftedMinor) > MAX_SAFE_MINOR_UNITS) {
-    throw new ORPCError("BAD_REQUEST", {
+  if (
+    Math.abs(deltaMinor) > MAX_SAFE_MINOR_UNITS ||
+    Math.abs(shiftedMinor) > MAX_SAFE_MINOR_UNITS
+  ) {
+    throw new ORPCError("UNPROCESSABLE_CONTENT", {
       message: "The balance would be too large",
     });
   }
