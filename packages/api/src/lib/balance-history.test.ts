@@ -156,6 +156,37 @@ describe("balanceHistory", () => {
     ]);
   });
 
+  it("rewinds a loan entered by hand, where an expense raises what is owed", () => {
+    expect(
+      balanceHistory(
+        [
+          {
+            balanceMinor: 900_000,
+            currency: "EUR",
+            id: "mortgage",
+            isManual: true,
+            type: "LOAN",
+          },
+        ],
+        [
+          {
+            accountId: "mortgage",
+            amount: 10_000,
+            currency: "EUR",
+            date: Temporal.PlainDate.from("2026-11-05"),
+          },
+        ],
+        [],
+        euros,
+        today,
+        1
+      )
+    ).toEqual([
+      { balanceMinor: -910_000, date: "2026-10-31" },
+      { balanceMinor: -900_000, date: "2026-11-18" },
+    ]);
+  });
+
   it("converts each month end at the rate of that day", () => {
     expect(
       balanceHistory(

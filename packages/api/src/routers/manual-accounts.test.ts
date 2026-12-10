@@ -1,12 +1,16 @@
 import { beforeAll, describe, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 
-import prisma from "@freenary/db";
+import prisma, { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { createRouterClient } from "@orpc/server";
 import { Effect, Schedule } from "effect";
 import { Temporal } from "temporal-polyfill";
 
+import {
+  removeManualTransaction,
+  shiftedBalanceOf,
+} from "../lib/manual-balance";
 import { dateFromInstant } from "../lib/temporal";
 import { codeOf, contextOf } from "../testing";
 import { appRouter } from "./index";
@@ -164,7 +168,217 @@ const balanceOf = async (accountId: string) => {
   return account.balanceMinor;
 };
 
+const storedBalancesOf = async (accountId: string) => {
+  const select = { balanceMinor: true, currency: true } as const;
+  const where = { accountId };
+
+  return {
+    balances: await prisma.accountBalance.findMany({ select, where }),
+    held: await balanceOf(accountId),
+    snapshots: await prisma.accountBalanceSnapshot.findMany({ select, where }),
+  };
+};
+
+const openAccount = async (
+  type: "CARD" | "CHECKING" | "LOAN",
+  balanceMinor: number
+) => {
+  const owner = clientOf(await createUser("owner"));
+
+  const { accountId } = await owner.portfolio.createManualAccount({
+    balanceMinor,
+    currency: "EUR",
+    name: "By hand",
+    type,
+  });
+
+  return { accountId, owner };
+};
+
+const bread = { date: "2026-12-01", description: "Bread" };
+
+describe("shiftedBalanceOf", () => {
+  it("moves what a debt owes against the amount, whichever sign it is stored with", () => {
+    expect(shiftedBalanceOf("CHECKING", 1000, -200)).toBe(800);
+    expect(shiftedBalanceOf("LOAN", 1000, -200)).toBe(1200);
+    expect(shiftedBalanceOf("LOAN", 1000, 1000)).toBe(0);
+    expect(shiftedBalanceOf("CARD", -1000, -200)).toBe(-1200);
+    expect(shiftedBalanceOf("CARD", -1000, 200)).toBe(-800);
+    expect(shiftedBalanceOf("CARD", 0, -200)).toBe(200);
+  });
+
+  it("refuses a debt repaid past zero, and a balance past what a number holds", () => {
+    expect(() => shiftedBalanceOf("LOAN", 1000, 1001)).toThrow(
+      "less than nothing"
+    );
+
+    expect(() => shiftedBalanceOf("CHECKING", MAX_SAFE_MINOR_UNITS, 1)).toThrow(
+      "too large"
+    );
+  });
+});
+
 describe("manual transactions", () => {
+  it("raise what a card owes on an expense, and lower it on an income", async () => {
+    const { accountId, owner } = await openAccount("CARD", 10_000);
+
+    await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    expect(await netWorthOf(owner)).toMatchObject({ netWorthMinor: -12_500 });
+
+    await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: 4000,
+    });
+
+    expect(await netWorthOf(owner)).toMatchObject({ netWorthMinor: -8500 });
+  });
+
+  it("write nothing when the balance refuses the amount", async () => {
+    const { accountId, owner } = await openAccount("LOAN", 10_000);
+
+    const refusal = await codeOf(
+      owner.portfolio.createManualTransaction({
+        ...bread,
+        accountId,
+        amountMinor: 10_001,
+      })
+    );
+
+    expect(refusal).toBe("PRECONDITION_FAILED");
+    expect(await balanceOf(accountId)).toBe(10_000);
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(0);
+  });
+
+  it("keep the balance rows in step with the account", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+
+    await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    expect(await storedBalancesOf(accountId)).toMatchObject({
+      balances: [{ balanceMinor: 7500, currency: "EUR" }],
+      held: 7500,
+      snapshots: [{ balanceMinor: 7500, currency: "EUR" }],
+    });
+  });
+
+  it("start from zero on an account with no balance", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+
+    await prisma.bankAccount.update({
+      data: { balanceMinor: null },
+      where: { id: accountId },
+    });
+
+    await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    expect(await storedBalancesOf(accountId)).toMatchObject({
+      balances: [{ balanceMinor: -2500 }],
+      held: -2500,
+    });
+  });
+
+  it("refuse a write made on an amount that changed meanwhile", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+
+    const { transactionId } = await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    const refusal = await codeOf(
+      removeManualTransaction({
+        account: { currency: "EUR", id: accountId },
+        amount: -100,
+        id: transactionId,
+      })
+    );
+
+    expect(refusal).toBe("CONFLICT");
+    expect(await balanceOf(accountId)).toBe(7500);
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(1);
+  });
+
+  it("forget the category they were given once the money goes the other way", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+
+    const { transactionId } = await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    const resolved = {
+      category: "groceries",
+      isInternalTransfer: true,
+      resolutionStage: "test",
+      resolvedCategory: "groceries",
+    };
+
+    const readBack = () =>
+      prisma.transaction.findUniqueOrThrow({
+        select: { category: true, resolutionStage: true },
+        where: { id: transactionId },
+      });
+
+    await prisma.transaction.update({
+      data: resolved,
+      where: { id: transactionId },
+    });
+
+    const edit = { ...bread, transactionId };
+
+    await owner.portfolio.updateManualTransaction({
+      ...edit,
+      amountMinor: -3000,
+    });
+
+    expect(await readBack()).toMatchObject({ category: "groceries" });
+
+    await owner.portfolio.updateManualTransaction({
+      ...edit,
+      amountMinor: 3000,
+    });
+
+    const flipped = await readBack();
+
+    expect(flipped.category).toBeNull();
+    expect(flipped.resolutionStage).not.toBe("test");
+  });
+
+  it("refuse a day outside 1970 to 2099", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+
+    const refusals = await Promise.all(
+      ["1969-12-31", "2100-01-01"].map((date) =>
+        codeOf(
+          owner.portfolio.createManualTransaction({
+            ...bread,
+            accountId,
+            amountMinor: -1,
+            date,
+          })
+        )
+      )
+    );
+
+    expect(refusals).toEqual(["BAD_REQUEST", "BAD_REQUEST"]);
+  });
+
   it("move the balance when one is added, edited and deleted", async () => {
     const owner = clientOf(await createUser("owner"));
 

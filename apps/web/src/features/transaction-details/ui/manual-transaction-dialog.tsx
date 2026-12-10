@@ -1,3 +1,8 @@
+import {
+  MAX_MANUAL_DATE,
+  MAX_MANUAL_TEXT_LENGTH,
+  MIN_MANUAL_DATE,
+} from "@freenary/api/lib/manual-transaction";
 import { fromMinor } from "@freenary/api/lib/money";
 import { Button } from "@freenary/ui/components/button";
 import {
@@ -9,12 +14,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@freenary/ui/components/dialog";
-import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@freenary/ui/components/toggle-group";
+import { ORPCError } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -46,6 +58,18 @@ interface ManualTransactionDialogProps {
   open: boolean;
   target: ManualTransactionTarget;
 }
+
+const refusalOf = (error: Error): string | null => {
+  if (!(error instanceof ORPCError)) {
+    return null;
+  }
+
+  if (error.code === "PRECONDITION_FAILED") {
+    return m.manual_transaction_owes_nothing();
+  }
+
+  return error.code === "CONFLICT" ? m.manual_transaction_conflict() : null;
+};
 
 const draftOf = (target: ManualTransactionTarget, currency: string): Draft => {
   if (target.kind === "create") {
@@ -113,8 +137,8 @@ const ManualTransactionForm = ({
             accountId: target.accountId,
           }));
     },
-    onError: () => {
-      toast.error(m.manual_transaction_save_error());
+    onError: (error) => {
+      toast.error(refusalOf(error) ?? m.manual_transaction_save_error());
     },
     onSettled: () => invalidateBudgetData(queryClient),
     onSuccess: () => onOpenChange(false),
@@ -145,22 +169,27 @@ const ManualTransactionForm = ({
           {m.manual_transaction_add_description()}
         </DialogDescription>
       </DialogHeader>
-      <ToggleGroup
-        aria-label={m.manual_transaction_direction()}
-        onValueChange={([next]) => {
-          if (next === "incoming" || next === "outgoing") {
-            update({ direction: next });
-          }
-        }}
-        value={[draft.direction]}
-      >
-        <ToggleGroupItem value="outgoing">
-          {m.manual_transaction_direction_outgoing()}
-        </ToggleGroupItem>
-        <ToggleGroupItem value="incoming">
-          {m.manual_transaction_direction_incoming()}
-        </ToggleGroupItem>
-      </ToggleGroup>
+      <FieldSet>
+        <FieldLegend variant="label">
+          {m.manual_transaction_direction()}
+        </FieldLegend>
+        <ToggleGroup
+          aria-label={m.manual_transaction_direction()}
+          onValueChange={([next]) => {
+            if (next === "incoming" || next === "outgoing") {
+              update({ direction: next });
+            }
+          }}
+          value={[draft.direction]}
+        >
+          <ToggleGroupItem value="outgoing">
+            {m.manual_transaction_direction_outgoing()}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="incoming">
+            {m.manual_transaction_direction_incoming()}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      </FieldSet>
       <Field data-invalid={isSubmitted && amountError !== null}>
         <FieldLabel htmlFor={amountId}>
           {m.manual_transaction_amount()}
@@ -181,6 +210,8 @@ const ManualTransactionForm = ({
         <FieldLabel htmlFor={dateId}>{m.manual_transaction_date()}</FieldLabel>
         <Input
           id={dateId}
+          max={MAX_MANUAL_DATE}
+          min={MIN_MANUAL_DATE}
           onChange={(event) => update({ date: event.target.value })}
           required
           type="date"
@@ -195,7 +226,7 @@ const ManualTransactionForm = ({
           aria-invalid={isSubmitted && descriptionError !== null}
           autoComplete="off"
           id={descriptionId}
-          maxLength={200}
+          maxLength={MAX_MANUAL_TEXT_LENGTH}
           onChange={(event) => update({ description: event.target.value })}
           value={draft.description}
         />
@@ -210,7 +241,7 @@ const ManualTransactionForm = ({
         <Input
           autoComplete="off"
           id={counterpartyId}
-          maxLength={200}
+          maxLength={MAX_MANUAL_TEXT_LENGTH}
           onChange={(event) => update({ counterparty: event.target.value })}
           value={draft.counterparty}
         />
@@ -286,8 +317,8 @@ export const DeleteManualTransactionDialog = ({
       client.portfolio.deleteManualTransaction({
         transactionId: transaction.id,
       }),
-    onError: () => {
-      toast.error(m.manual_transaction_delete_error());
+    onError: (error) => {
+      toast.error(refusalOf(error) ?? m.manual_transaction_delete_error());
     },
     onSettled: () => invalidateBudgetData(queryClient),
     onSuccess: () => onOpenChange(false),

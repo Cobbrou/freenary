@@ -31,9 +31,11 @@ The account shows under **Entered by hand**, on **Home** with **Entered by hand*
 2. Next to **Transactions**, select **Add a transaction**.
 3. Pick **Expense** or **Income**, fill in **Amount**, **Date**, **Description** and, if you want, **Counterparty (optional)**. Select **Save**.
 
-The transaction shows in the account's list and in your budget, and the account's value moves by its amount: an expense lowers it, an income raises it. Freenary categorises it like a transaction a bank sends, and matches it with its other leg when it moves money between two of your accounts.
+A **Real estate** account has no **Add a transaction**: update its value instead.
 
-To record a transaction from a script, call `portfolio.createManualTransaction` with an API key, as [Call the API with an API key](call-the-api.md) shows. `amountMinor` is negative for an expense, in the account's minor units; `category` is optional.
+The transaction shows in the account's list and in your budget, and the account's value moves by its amount: an expense lowers it, an income raises it. On a loan or a card, it moves what you owe instead: an expense raises it, an income lowers it, down to zero. Freenary categorises it like a transaction a bank sends, and matches it with its other leg when it moves money between two of your accounts.
+
+To record a transaction from a script, call `portfolio.createManualTransaction` with an API key, as [Call the API with an API key](call-the-api.md) shows. `amountMinor` is negative for an expense, in the account's minor units; `category` is optional; a transaction created with one keeps it, so Freenary never matches it as a transfer between your accounts.
 
 ### Import transactions from a CSV file
 

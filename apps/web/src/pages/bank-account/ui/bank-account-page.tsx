@@ -53,7 +53,9 @@ const AccountTransactions = ({
         <h2 className="text-sm font-medium" id="account-transactions-title">
           {m.nav_budget_transactions()}
         </h2>
-        {account.isManual && account.currency ? (
+        {account.isManual &&
+        account.currency &&
+        account.type !== "REAL_ESTATE" ? (
           <div className="flex items-center gap-2">
             <ImportCsvDialog accountId={account.id} />
             <AddManualTransactionButton

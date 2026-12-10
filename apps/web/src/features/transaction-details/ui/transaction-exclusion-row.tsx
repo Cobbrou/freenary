@@ -29,6 +29,32 @@ import {
   ManualTransactionDialog,
 } from "./manual-transaction-dialog";
 
+type ManualDialog = "delete" | "edit";
+
+const ManualTransactionOverlays = ({
+  onOpenChange,
+  opened,
+  transaction,
+}: {
+  onOpenChange: (open: boolean) => void;
+  opened: ManualDialog | null;
+  transaction: Transaction;
+}) => (
+  <>
+    <ManualTransactionDialog
+      currency={transaction.currency}
+      onOpenChange={onOpenChange}
+      open={opened === "edit"}
+      target={{ kind: "edit", transaction }}
+    />
+    <DeleteManualTransactionDialog
+      onOpenChange={onOpenChange}
+      open={opened === "delete"}
+      transaction={transaction}
+    />
+  </>
+);
+
 export const TransactionActionsMenu = ({
   className,
   onChange,
@@ -39,7 +65,7 @@ export const TransactionActionsMenu = ({
   transaction: Transaction;
 }) => {
   const actions = exclusionActionsOf(transaction);
-  const [dialog, setDialog] = useState<"delete" | "edit" | null>(null);
+  const [dialog, setDialog] = useState<ManualDialog | null>(null);
   const isManual = transaction.isManual === true;
 
   if (actions.length === 0 && !isManual) {
@@ -94,17 +120,13 @@ export const TransactionActionsMenu = ({
           ) : null}
         </DropdownContent>
       </DropdownMenu>
-      <ManualTransactionDialog
-        currency={transaction.currency}
-        onOpenChange={closeDialog}
-        open={dialog === "edit"}
-        target={{ kind: "edit", transaction }}
-      />
-      <DeleteManualTransactionDialog
-        onOpenChange={closeDialog}
-        open={dialog === "delete"}
-        transaction={transaction}
-      />
+      {isManual ? (
+        <ManualTransactionOverlays
+          onOpenChange={closeDialog}
+          opened={dialog}
+          transaction={transaction}
+        />
+      ) : null}
     </>
   );
 };

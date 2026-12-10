@@ -1,6 +1,8 @@
 import { afterAll } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 
+import type { PGlite as TestServer } from "@electric-sql/pglite";
+
 const HOST = "127.0.0.1";
 const MAX_CONNECTIONS = 20;
 const MIGRATIONS = new URL("../prisma/migrations/", import.meta.url);
@@ -42,6 +44,21 @@ const readMigrations = async (): Promise<string[]> => {
   );
 };
 
+const EXTENDED_QUERY_MESSAGES = new Set(Buffer.from("PBDECH"));
+
+const keepExtendedQueriesWhole = (db: TestServer): void => {
+  const isInTransaction = db.isInTransaction.bind(db);
+  const execute = db.execProtocolRawStream.bind(db);
+  let awaitsSync = false;
+
+  db.isInTransaction = () => awaitsSync || isInTransaction();
+  db.execProtocolRawStream = (message, options) => {
+    awaitsSync = EXTENDED_QUERY_MESSAGES.has(message[0] ?? 0);
+
+    return execute(message, options);
+  };
+};
+
 const start = async (): Promise<void> => {
   const [{ PGlite }, { citext }, { PGLiteSocketServer }, migrations] =
     await Promise.all([
@@ -54,6 +71,7 @@ const start = async (): Promise<void> => {
   const db = await PGlite.create({ extensions: { citext } });
 
   await db.exec(migrations.join("\n"));
+  keepExtendedQueriesWhole(db);
 
   await new PGLiteSocketServer({
     db,
