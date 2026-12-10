@@ -1,3 +1,11 @@
+import {
+  MANUAL_CSV_PROBLEMS,
+  MAX_MANUAL_CSV_LENGTH,
+} from "@freenary/api/lib/manual-transaction";
+import type {
+  ManualCsvError,
+  ManualCsvProblem,
+} from "@freenary/api/lib/manual-transaction";
 import { Button } from "@freenary/ui/components/button";
 import {
   Dialog,
@@ -24,10 +32,50 @@ const CSV_EXAMPLE =
   "date,amount,description,counterparty,category\n2026-12-01,-12.50,Bread,Bakery,groceries";
 
 const lineErrors = z.object({
-  errors: z.array(z.object({ line: z.number(), message: z.string() })),
+  errors: z.array(
+    z.object({
+      line: z.number(),
+      problem: z.enum(MANUAL_CSV_PROBLEMS),
+      value: z.string(),
+    })
+  ),
 });
 
-const lineErrorsOf = (error: Error) => {
+const PROBLEM_MESSAGES = {
+  "bad-amount": m.manual_csv_problem_amount,
+  "bad-date": m.manual_csv_problem_date,
+  "bad-quote": m.manual_csv_problem_quote,
+  "cell-count": m.manual_csv_problem_cells,
+  "missing-columns": m.manual_csv_problem_missing_columns,
+  "no-description": m.manual_csv_problem_description,
+  "text-too-long": m.manual_csv_problem_text,
+  "too-many-columns": m.manual_csv_problem_columns,
+  "too-many-rows": m.manual_csv_problem_rows,
+  "total-too-large": m.manual_csv_problem_total,
+  "unknown-category": m.manual_csv_problem_category,
+} satisfies Record<ManualCsvProblem, (inputs: { value: string }) => string>;
+
+const lineMessage = ({ line, problem, value }: ManualCsvError): string =>
+  m.manual_csv_line_error({
+    line,
+    message: PROBLEM_MESSAGES[problem]({ value }),
+  });
+
+const REFUSAL_MESSAGES = new Map([
+  ["BAD_REQUEST", m.manual_csv_error],
+  ["NOT_FOUND", m.manual_csv_account_gone],
+  ["PRECONDITION_FAILED", m.manual_transaction_owes_nothing],
+  ["TOO_MANY_REQUESTS", m.manual_csv_rate_limited],
+]);
+
+const refusalOf = (error: Error): string => {
+  const code = error instanceof ORPCError ? error.code : null;
+  const message = code === null ? undefined : REFUSAL_MESSAGES.get(code);
+
+  return (message ?? m.manual_csv_failed)();
+};
+
+const lineErrorsOf = (error: Error): ManualCsvError[] => {
   if (!(error instanceof ORPCError && error.code === "BAD_REQUEST")) {
     return [];
   }
@@ -51,7 +99,7 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
       }),
     onError: (error) => {
       if (lineErrorsOf(error).length === 0) {
-        toast.error(m.manual_csv_error());
+        toast.error(refusalOf(error));
       }
     },
     onSettled: () => invalidateBudgetData(queryClient),
@@ -61,7 +109,13 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
     },
   });
 
-  const errors = upload.error ? lineErrorsOf(upload.error) : [];
+  const isTooLarge = file !== null && file.size > MAX_MANUAL_CSV_LENGTH;
+  const lineMessages = upload.error
+    ? lineErrorsOf(upload.error).map(lineMessage)
+    : [];
+
+  const messages = isTooLarge ? [m.manual_csv_error()] : lineMessages;
+  const isInvalid = messages.length > 0;
 
   return (
     <Dialog
@@ -88,7 +142,7 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
           onSubmit={(event) => {
             event.preventDefault();
 
-            if (file) {
+            if (file && !isTooLarge) {
               upload.mutate(file);
             }
           }}
@@ -100,10 +154,11 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
           <pre className="bg-muted overflow-x-auto rounded-md p-2 text-xs">
             {CSV_EXAMPLE}
           </pre>
-          <Field data-invalid={errors.length > 0}>
+          <Field data-invalid={isInvalid}>
             <FieldLabel htmlFor={fileId}>{m.manual_csv_file()}</FieldLabel>
             <Input
               accept=".csv,text/csv"
+              aria-invalid={isInvalid}
               id={fileId}
               onChange={(event) => {
                 setFile(event.target.files?.[0] ?? null);
@@ -111,20 +166,13 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
               }}
               type="file"
             />
-            {errors.length > 0 ? (
-              <FieldError
-                errors={errors.map((error) => ({
-                  message: m.manual_csv_line_error({
-                    line: error.line,
-                    message: error.message,
-                  }),
-                }))}
-              />
+            {isInvalid ? (
+              <FieldError errors={messages.map((message) => ({ message }))} />
             ) : null}
           </Field>
           <DialogFooter>
             <Button
-              disabled={file === null}
+              disabled={file === null || isTooLarge}
               loading={upload.isPending}
               type="submit"
             >

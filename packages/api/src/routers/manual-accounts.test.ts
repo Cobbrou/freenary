@@ -567,4 +567,67 @@ describe("CSV import", () => {
 
     expect(await prisma.transaction.count({ where: { accountId } })).toBe(2);
   });
+
+  it("imports nothing into another member's account, or one a bank syncs", async () => {
+    const { accountId, owner } = await openAccount("CHECKING", 10_000);
+    const ownerOfSynced = await createUser("owner");
+    const synced = await prisma.bankConnection.create({
+      data: {
+        accounts: {
+          create: { currency: "EUR", name: "Checking", providerAccountId: "c" },
+        },
+        institutionName: "Mock Bank",
+        provider: "mock",
+        providerSessionId: randomUUID(),
+        userId: ownerOfSynced,
+      },
+      select: { accounts: { select: { id: true } } },
+    });
+
+    const csv = "date,amount,description\n2026-12-01,-1,Tea\n";
+    const syncedId = synced.accounts[0]?.id ?? "";
+
+    expect(
+      await Promise.all([
+        codeOf(
+          clientOf(ownerOfSynced).portfolio.importManualTransactions({
+            accountId,
+            csv,
+          })
+        ),
+        codeOf(
+          clientOf(ownerOfSynced).portfolio.importManualTransactions({
+            accountId: syncedId,
+            csv,
+          })
+        ),
+      ])
+    ).toEqual(["NOT_FOUND", "NOT_FOUND"]);
+
+    expect(
+      await prisma.transaction.count({
+        where: { accountId: { in: [accountId, syncedId] } },
+      })
+    ).toBe(0);
+
+    expect(
+      await owner.portfolio.importManualTransactions({ accountId, csv })
+    ).toEqual({ imported: 1, skipped: 0 });
+  });
+
+  it("keeps none of the rows when the balance refuses their total", async () => {
+    const { accountId, owner } = await openAccount("LOAN", 100);
+
+    expect(
+      await codeOf(
+        owner.portfolio.importManualTransactions({
+          accountId,
+          csv: "date,amount,description\n2026-12-01,2,Repayment\n",
+        })
+      )
+    ).toBe("PRECONDITION_FAILED");
+
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(0);
+    expect(await balanceOf(accountId)).toBe(100);
+  });
 });

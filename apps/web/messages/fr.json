@@ -2378,12 +2378,42 @@
   "manual_account_value_title": "Valeur",
   "manual_accounts_description": "Les biens et prêts que vous saisissez vous-même. Ils comptent dans le patrimoine net comme les autres comptes.",
   "manual_accounts_title": "Saisis à la main",
+  "manual_csv_account_gone": "Ce compte n’existe plus.",
   "manual_csv_description": "Freenary lit une ligne d’en-tête, puis une transaction par ligne. date au format AAAA-MM-JJ ; amount négatif pour une dépense ; counterparty et category sont facultatifs. Les lignes déjà importées sont ignorées.",
-  "manual_csv_done": "{imported} transactions importées, {skipped} déjà présentes",
+  "manual_csv_done": [
+    {
+      "declarations": [
+        "input imported",
+        "input skipped",
+        "local importedPlural = imported: plural",
+        "local skippedPlural = skipped: plural"
+      ],
+      "selectors": ["importedPlural", "skippedPlural"],
+      "match": {
+        "importedPlural=one, skippedPlural=one": "{imported} transaction importée, {skipped} déjà présente",
+        "importedPlural=one, skippedPlural=other": "{imported} transaction importée, {skipped} déjà présentes",
+        "importedPlural=other, skippedPlural=one": "{imported} transactions importées, {skipped} déjà présente",
+        "importedPlural=other, skippedPlural=other": "{imported} transactions importées, {skipped} déjà présentes"
+      }
+    }
+  ],
   "manual_csv_error": "Impossible d’importer le fichier. Il doit s’agir d’un CSV de 1 Mo et 5 000 lignes au plus.",
+  "manual_csv_failed": "Impossible d’importer le fichier. Réessayez.",
   "manual_csv_file": "Fichier CSV",
   "manual_csv_import": "Importer un CSV",
   "manual_csv_line_error": "Ligne {line} : {message}",
+  "manual_csv_problem_amount": "amount doit être un nombre différent de 0, comme -12.50, sans séparateur de milliers ni plus de décimales que la devise",
+  "manual_csv_problem_category": "catégorie « {value} » inconnue",
+  "manual_csv_problem_cells": "la ligne n’a pas autant de cellules que la première. Mettez entre guillemets une cellule qui contient le séparateur",
+  "manual_csv_problem_columns": "le fichier a plus de {value} colonnes",
+  "manual_csv_problem_date": "date doit être un jour comme 2026-12-31",
+  "manual_csv_problem_description": "description est vide",
+  "manual_csv_problem_missing_columns": "colonnes manquantes : {value}",
+  "manual_csv_problem_quote": "un guillemet n’est pas fermé, ou du texte le suit",
+  "manual_csv_problem_rows": "le fichier a plus de {value} transactions",
+  "manual_csv_problem_text": "description et counterparty font 200 caractères au plus",
+  "manual_csv_problem_total": "la somme des montants dépasse ce que Freenary peut stocker",
+  "manual_csv_rate_limited": "Vous avez importé trop de fichiers. Réessayez dans une heure.",
   "manual_csv_submit": "Importer",
   "manual_transaction_add": "Ajouter une transaction",
   "manual_transaction_add_description": "Elle modifie le solde de ce compte de son montant.",

@@ -49,15 +49,16 @@ To record a transaction from a script, call `portfolio.createManualTransaction` 
 
    - `date`, `amount` and `description` are required; `counterparty` and `category` can be empty or left out. Freenary ignores other columns.
    - `date` is `YYYY-MM-DD`. `amount` is in the account's currency, negative for an expense, with a dot or a comma before the decimals and no thousands separator.
+   - Every line has as many cells as the first one. Put double quotes around a cell that holds the separator: with commas, write `"-12,50"`, not `-12,50`.
    - `category` is a category key, such as `groceries`, from the list `category` takes in `/api-reference/spec.json`; empty lets Freenary categorise the transaction.
    - A comma or a semicolon separates the columns; Freenary picks the one the first line uses.
 
 2. On the account's page, next to **Transactions**, select **Import a CSV**.
 3. Pick the file and select **Import**.
 
-Freenary adds the transactions, moves the account's value by their total and shows how many it imported. A line already imported, with the same date, amount, description and counterparty, is skipped, so you can import an export that overlaps the previous one. If a line cannot be read, Freenary imports nothing and lists the lines to fix, such as **Line 3: date must be YYYY-MM-DD**.
+Freenary adds the transactions, moves the account's value by their total and shows how many it imported. A line already imported, with the same date, amount, description and counterparty, is skipped, so you can import an export that overlaps the previous one. If a line cannot be read, Freenary imports nothing and lists the lines to fix, such as **Line 3: date must be a day such as 2026-12-31**.
 
-From a script, send the file's text as `csv` to `portfolio.importManualTransactions`, with the account's `accountId`. A member can import 20 files an hour.
+From a script, send the file's text as `csv` to `portfolio.importManualTransactions`, with the account's `accountId`. A file it cannot read answers `BAD_REQUEST`, with one `{ line, problem, value }` in `data.errors` per problem, such as `bad-date` or `cell-count`. A member can import 20 files an hour; a file with lines to fix does not count.
 
 ### Edit or delete a transaction
 

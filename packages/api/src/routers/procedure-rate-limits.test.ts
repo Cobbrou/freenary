@@ -50,10 +50,21 @@ const ANSWER_CODES: Record<
         variantId: "smtp",
       })
     ),
-  "manual-csv-import": (client) =>
-    codeOf(
-      client.portfolio.importManualTransactions({ accountId: "none", csv: "" })
-    ),
+  "manual-csv-import": async (client) => {
+    const { accountId } = await client.portfolio.createManualAccount({
+      balanceMinor: 0,
+      currency: "EUR",
+      name: "Cash",
+      type: "CHECKING",
+    });
+
+    return codeOf(
+      client.portfolio.importManualTransactions({
+        accountId,
+        csv: "date,amount,description\n2026-12-01,-1,Tea\n",
+      })
+    );
+  },
   recategorise: (client) => codeOf(client.budget.recategorise()),
   "suggest-categories": (client) =>
     codeOf(
@@ -95,5 +106,28 @@ describe("PROCEDURE_RATE_LIMITS", () => {
     expect(await ANSWER_CODES["suggest-categories"](clientOf(fresh))).toBe(
       "OK"
     );
+  });
+
+  it("does not count a CSV file it cannot read", async () => {
+    const userId = await createOperator();
+    const client = clientOf(userId);
+    const { accountId } = await client.portfolio.createManualAccount({
+      balanceMinor: 0,
+      currency: "EUR",
+      name: "Cash",
+      type: "CHECKING",
+    });
+
+    expect(
+      await codeOf(
+        client.portfolio.importManualTransactions({ accountId, csv: "nothing" })
+      )
+    ).toBe("BAD_REQUEST");
+
+    expect(
+      await prisma.rateLimit.count({
+        where: { key: `manual-csv-import:${userId}` },
+      })
+    ).toBe(0);
   });
 });
