@@ -10,6 +10,7 @@ export interface HistoryAccount {
   balances?: readonly HeldBalance[];
   currency: string | null;
   id: string;
+  isManual?: boolean;
   type: string;
 }
 
@@ -67,7 +68,7 @@ const ledgersOf = (
       ledgers.set(ledgerKey(account.id, held.currency), {
         balanceNow: signed,
         currency: held.currency,
-        sign: signed === held.balanceMinor ? 1 : -1,
+        sign: account.isManual || signed === held.balanceMinor ? 1 : -1,
         snapshots: holdsPositions ? [] : null,
       });
     }

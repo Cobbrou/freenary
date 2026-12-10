@@ -212,7 +212,9 @@ const AccountTransactions = ({
         <h2 className="text-sm font-medium" id="account-transactions-title">
           {m.nav_budget_transactions()}
         </h2>
-        {account.isManual && account.currency ? (
+        {account.isManual &&
+        account.currency &&
+        account.type !== "REAL_ESTATE" ? (
           <AddManualTransactionButton
             accountId={account.id}
             currency={account.currency}

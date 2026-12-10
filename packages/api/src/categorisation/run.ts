@@ -68,7 +68,7 @@ const clearResolutions = ({
     },
   });
 
-const PIPELINE_RESET = {
+export const PIPELINE_RESET = {
   category: null,
   exchangeFeeMinor: null,
   isInternalTransfer: false,
