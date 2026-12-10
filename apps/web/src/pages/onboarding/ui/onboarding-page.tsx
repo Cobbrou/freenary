@@ -13,7 +13,7 @@ import { OnboardingWizard } from "./onboarding-wizard";
 const OnboardingContent = () => {
   const bankLinking = useBankLinking();
 
-  const wizard = useOnboardingWizard();
+  const wizard = useOnboardingWizard(bankLinking);
 
   const banksQuery = useQuery(
     orpc.bankConnection.listInstitutions.queryOptions({
@@ -51,6 +51,7 @@ const OnboardingContent = () => {
         onHistoryContinue={wizard.handleHistoryContinue}
         onSignOut={wizard.handleSignOut}
         step={wizard.step}
+        steps={wizard.steps}
         taxCountries={wizard.taxCountries}
       />
     </>

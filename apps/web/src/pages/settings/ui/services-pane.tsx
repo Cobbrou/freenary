@@ -1,4 +1,5 @@
-import { applyFailureMessage } from "../model/apply-failure";
+import { m } from "@/paraglide/messages.js";
+
 import { useIntegrationSettings } from "../model/use-integration-settings";
 import { IntegrationDialog } from "./integration-dialog";
 import { IntegrationsRestartNotice } from "./integrations-restart-notice";
@@ -15,9 +16,9 @@ export const ServicesPane = () => {
         notice={
           <IntegrationsRestartNotice
             applyError={
-              integrations.applyFailure === null
-                ? null
-                : applyFailureMessage(integrations.applyFailure)
+              integrations.applyFailed
+                ? m.settings_integrations_apply_failed()
+                : null
             }
             isApplying={integrations.isApplying}
             onApply={integrations.handleApply}

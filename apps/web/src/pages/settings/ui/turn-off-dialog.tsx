@@ -12,17 +12,26 @@ import {
 import { m } from "@/paraglide/messages.js";
 
 interface TurnOffDialogProps {
+  connectionCount: number | undefined;
   isOpen: boolean;
   onCancel: () => void;
   onConfirm: () => void;
   provider: string;
+  stopsConnections: boolean;
 }
 
+const connectionsWarning = (connectionCount: number | undefined): string =>
+  connectionCount === undefined
+    ? m.settings_integrations_turn_off_connections_uncounted()
+    : m.settings_integrations_turn_off_connections({ count: connectionCount });
+
 export const TurnOffDialog = ({
+  connectionCount,
   isOpen,
   onCancel,
   onConfirm,
   provider,
+  stopsConnections,
 }: TurnOffDialogProps) => (
   <Dialog
     alert
@@ -40,6 +49,7 @@ export const TurnOffDialog = ({
         </DialogTitle>
         <DialogDescription>
           {m.settings_integrations_turn_off_description()}
+          {stopsConnections ? ` ${connectionsWarning(connectionCount)}` : null}
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { needsSwitchConfirmation } from "./switch-confirmation";
+import { needsSwitchConfirmation, OFF_VARIANT } from "./switch-confirmation";
 
 const powensWithOneConnection = {
   chosenVariantId: "enable-banking",
@@ -47,6 +47,15 @@ describe("needsSwitchConfirmation", () => {
         ...powensWithOneConnection,
         chosenVariantId: "powens",
         currentVariantId: "disabled",
+      })
+    ).toBe(true);
+  });
+
+  it("asks before turning the bank provider off while a connection exists", () => {
+    expect(
+      needsSwitchConfirmation({
+        ...powensWithOneConnection,
+        chosenVariantId: OFF_VARIANT,
       })
     ).toBe(true);
   });

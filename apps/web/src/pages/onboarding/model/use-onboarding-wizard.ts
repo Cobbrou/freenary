@@ -3,12 +3,12 @@ import {
   DEFAULT_BUDGET_MONTH_START_DAY,
 } from "@freenary/api/lib/budget-month";
 import type { BudgetMonthSetting } from "@freenary/api/lib/budget-month";
-import { ORPCError } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import type { BankLinking } from "@/features/bank-connection";
 import { m } from "@/paraglide/messages.js";
 import { client, orpc } from "@/shared/api";
 import { authClient } from "@/shared/auth";
@@ -19,22 +19,27 @@ import {
   loadOnboardingState,
   persistOnboardingState,
 } from "./onboarding-state";
-import { ONBOARDING_STEPS, resumedStep } from "./steps";
+import {
+  ONBOARDING_STEPS,
+  onboardingStepsOf,
+  previousStep,
+  resumedStep,
+  shownStep,
+} from "./steps";
+import type { OnboardingStep } from "./steps";
 import { defaultHistoryChoice, transactionsFromOf } from "./transactions-from";
 import type { HistoryChoice } from "./transactions-from";
 
-type CompletionOutcome = "completed" | "failed" | "needs-bank";
-
-const outcomeOfFailure = (error: Error): CompletionOutcome =>
-  error instanceof ORPCError && error.code === "PRECONDITION_FAILED"
-    ? "needs-bank"
-    : "failed";
-
-export const useOnboardingWizard = () => {
+export const useOnboardingWizard = (bankLinking: BankLinking) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { refetch: refetchSession } = authClient.useSession();
-  const [step, setStep] = useState(() => resumedStep(loadOnboardingState()));
+  const [reachedStep, setReachedStep] = useState(() =>
+    resumedStep(loadOnboardingState())
+  );
+
+  const steps = onboardingStepsOf(bankLinking);
+  const step = shownStep(reachedStep, steps);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [taxCountries, setTaxCountries] = useState<string[]>(
     () => loadOnboardingState()?.taxCountries ?? []
@@ -62,39 +67,33 @@ export const useOnboardingWizard = () => {
     }
 
     setIsCompleting(true);
-    const outcome = await client.onboarding
-      .completeOnboarding({ budgetMonth, taxCountries })
-      .then((): CompletionOutcome => "completed")
-      .catch(outcomeOfFailure);
 
-    if (outcome === "completed") {
-      clearOnboardingState();
-      await queryClient.invalidateQueries({
-        queryKey: orpc.onboarding.getStatus.queryOptions().queryKey,
-      });
-
-      toast.success(m.onboarding_completed_toast());
-      navigate({ to: "/" });
-    } else if (outcome === "needs-bank") {
-      await queryClient.invalidateQueries({
-        queryKey: orpc.bankConnection.listConnections.queryOptions().queryKey,
-      });
-
-      toast.error(m.onboarding_error_no_bank());
-    } else {
+    try {
+      await client.onboarding.completeOnboarding({ budgetMonth, taxCountries });
+    } catch {
       toast.error(m.onboarding_error_generic());
+      setIsCompleting(false);
+
+      return;
     }
 
+    clearOnboardingState();
+    await queryClient.invalidateQueries({
+      queryKey: orpc.onboarding.getStatus.queryOptions().queryKey,
+    });
+
+    toast.success(m.onboarding_completed_toast());
+    navigate({ to: "/" });
     setIsCompleting(false);
   };
 
-  const goTo = (next: number) => {
+  const goTo = (next: OnboardingStep) => {
     setDirection(next > step ? 1 : -1);
-    setStep(next);
+    setReachedStep(next);
   };
 
   const handleBack = () => {
-    goTo(Math.max(ONBOARDING_STEPS.country, step - 1));
+    goTo(previousStep(step, steps));
   };
 
   const handleCountriesChange = (codes: string[]) => {
@@ -189,6 +188,7 @@ export const useOnboardingWizard = () => {
     isCompleting,
     isSavingHistory,
     step,
+    steps,
     taxCountries,
   };
 };

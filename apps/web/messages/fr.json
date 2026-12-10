@@ -1327,9 +1327,10 @@
   "notifications_undo": "Annuler",
   "notifications_update_error": "Impossible de mettre à jour vos notifications. Réessayez.",
   "onboarding_back": "Retour",
-  "onboarding_bank_description": "Connectez au moins un compte bancaire pour importer vos transactions et vos soldes.",
+  "onboarding_bank_description": "Connectez une banque pour importer vos transactions et vos soldes. Vous pouvez aussi passer cette étape et ajouter des comptes à la main plus tard dans Paramètres › Comptes bancaires.",
+  "onboarding_bank_skip": "Plus tard",
   "onboarding_bank_title": "Connectez votre banque",
-  "onboarding_bank_unavailable_ask_operator": "Demandez à l’opérateur de votre instance de configurer un fournisseur bancaire, puis rechargez cette page.",
+  "onboarding_bank_unavailable_ask_operator": "Cette instance n’a pas de fournisseur bancaire. Passez cette étape et ajoutez des comptes à la main dans Paramètres › Comptes bancaires, ou demandez à l’opérateur de votre instance d’en configurer un.",
   "onboarding_budget_description": "Fixez un montant mensuel par catégorie pour suivre vos dépenses.",
   "onboarding_budget_month_description": "Choisissez quand votre salaire arrive d’habitude, pour qu’il compte dans le mois qu’il finance.",
   "onboarding_budget_month_title": "Quand commence votre mois ?",
@@ -1347,7 +1348,6 @@
   "onboarding_country_search_placeholder": "Ajouter un pays…",
   "onboarding_country_title": "Quelle est votre résidence fiscale ?",
   "onboarding_error_generic": "Une erreur est survenue. Veuillez réessayer.",
-  "onboarding_error_no_bank": "Connectez une banque avant de terminer.",
   "onboarding_history_count_label": "Nombre de mois ou d’années",
   "onboarding_history_description": "Freenary fonctionne mieux quand vous suivez votre argent mois après mois et affinez vos données au fil de l’eau.",
   "onboarding_history_fresh_hint": "Les anciennes transactions peuvent fausser vos statistiques tant que la catégorisation demande encore votre attention. Commencer au début de votre mois budgétaire garde les revenus déjà reçus ce mois-ci.",
@@ -1647,7 +1647,6 @@
   "settings_integrations_applied_toast": "Réglages appliqués",
   "settings_integrations_apply": "Appliquer maintenant",
   "settings_integrations_apply_failed": "Les réglages n’ont pas pu être appliqués. Réessayez.",
-  "settings_integrations_apply_needs_bank_provider": "Configurez le fournisseur bancaire avant d’appliquer ces réglages.",
   "settings_integrations_assistant_description": "Répond à vos discussions dans Demander, et crée et modifie vos tableaux de bord.",
   "settings_integrations_banking_description": "Relie les banques des membres pour que leurs transactions arrivent toutes seules.",
   "settings_integrations_categorisation_description": "Range les nouvelles transactions dans la bonne catégorie pour tout le monde.",
@@ -1673,6 +1672,17 @@
   ],
   "settings_integrations_switch_description_uncounted": "Les connexions bancaires créées avec le fournisseur actuel ne peuvent plus se synchroniser. Freenary n’a pas pu compter les connexions bancaires de ce serveur : leurs propriétaires doivent déconnecter chaque banque puis la reconnecter pour relancer la synchronisation.",
   "settings_integrations_switch_title": "Changer de fournisseur bancaire ?",
+  "settings_integrations_turn_off_connections": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} connexion bancaire de ce serveur, tous membres confondus, ne se synchronise plus tant que vous ne configurez pas à nouveau ce fournisseur.",
+        "countPlural=other": "{count} connexions bancaires de ce serveur, tous membres confondus, ne se synchronisent plus tant que vous ne configurez pas à nouveau ce fournisseur."
+      }
+    }
+  ],
+  "settings_integrations_turn_off_connections_uncounted": "Aucune connexion bancaire de ce serveur ne se synchronise plus tant que vous ne configurez pas à nouveau ce fournisseur. Freenary n’a pas pu les compter.",
   "settings_integrations_turn_off_description": "Ses réglages enregistrés et ses clés sont supprimés. Il faudra les saisir à nouveau pour le réactiver.",
   "settings_integrations_turn_off_title": "Désactiver {provider} ?",
   "settings_line_amount_label": "Montant mensuel",
@@ -1907,7 +1917,6 @@
   "setup_field_smtp_user": "Utilisateur",
   "setup_finish_action": "Terminer la configuration",
   "setup_finish_description": "Vérifiez vos choix, puis terminez.",
-  "setup_finish_error_bank": "Configurez un fournisseur bancaire à l’étape Banque avant de terminer.",
   "setup_finish_error_generic": "La configuration n’a pas pu être terminée. Réessayez.",
   "setup_finish_title": "Vérifier et terminer",
   "setup_integration_assistant_description": "Répond à vos discussions dans Demander, et crée et modifie vos tableaux de bord.",

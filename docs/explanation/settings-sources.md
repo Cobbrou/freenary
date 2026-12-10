@@ -35,7 +35,7 @@ The server tells the screens where each value comes from: the environment, the s
 
 ## Where saved settings live
 
-Saved settings live in the `instance_setting` table of the Freenary database, one row per key. Each row holds the sealed value, the time of the last change, and the ID of the operator who made it. One extra row per integration, named `variant:` and the integration, remembers which choice the operator picked. It tells apart choices that share the same values, such as Jev and SubQ Snap, which both use the `system-one` protocol. **Turn off** in **Settings** deletes the rows of that integration.
+Saved settings live in the `instance_setting` table of the Freenary database, one row per key. Each row holds the sealed value, the time of the last change, and the ID of the operator who made it. One extra row per integration, named `variant:` and the integration, remembers which choice the operator picked. It tells apart choices that share the same values, such as Jev and SubQ Snap, which both use the `system-one` protocol. **Turn off** in **Settings** deletes the rows of that integration. Turning the bank provider off stops every member's bank connections from syncing; the confirmation says how many there are.
 
 Only the operator can read or change these settings through the API.
 
@@ -59,7 +59,7 @@ The server reads saved settings once, when it starts, and keeps them for its who
 
 The server compares the saved settings with the ones it loaded at start, ignoring keys the environment holds. When they differ, **Settings** shows **Restart to apply your changes** and **Saved settings take effect after the server restarts. This page reconnects on its own.**
 
-**Apply now** in **Settings**, and **Finish setup** on the setup screen, ask the server to complete the setup. Both refuse while no bank provider is configured. When a saved change is waiting, the server answers, then ends its own process 250 milliseconds later. The server does not start itself again. In the Compose stack, `restart: unless-stopped` on the `server` service makes Docker start the container again, and the new process reads the saved settings afresh.
+**Apply now** in **Settings**, and **Finish setup** on the setup screen, ask the server to complete the setup. When a saved change is waiting, the server answers, then ends its own process 250 milliseconds later. The server does not start itself again. In the Compose stack, `restart: unless-stopped` on the `server` service makes Docker start the container again, and the new process reads the saved settings afresh.
 
 Meanwhile the page shows **Applying your settings…** and **This page reconnects on its own.** Every two seconds, it asks the server whether a restart is still pending. When the answer is no, **Settings** shows **Settings applied**, and the setup screen shows **The instance is set up.** If no answer comes within 60 seconds, the page shows **The server did not restart** and **It did not answer within one minute.** That happens when nothing restarts the server process.
 

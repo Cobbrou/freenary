@@ -1318,9 +1318,10 @@
   "notifications_undo": "Undo",
   "notifications_update_error": "Could not update your notifications. Try again.",
   "onboarding_back": "Back",
-  "onboarding_bank_description": "Connect at least one bank account to import your transactions and balances.",
+  "onboarding_bank_description": "Connect a bank to import your transactions and balances. You can also skip this step and add accounts by hand later in Settings › Bank accounts.",
+  "onboarding_bank_skip": "Skip for now",
   "onboarding_bank_title": "Connect your bank",
-  "onboarding_bank_unavailable_ask_operator": "Ask your instance’s operator to set up a banking provider, then reload this page.",
+  "onboarding_bank_unavailable_ask_operator": "This instance has no bank provider. Skip this step and add accounts by hand in Settings › Bank accounts, or ask your instance’s operator to set one up.",
   "onboarding_budget_description": "Set a monthly amount per category to track your spending.",
   "onboarding_budget_month_description": "Choose when your salary usually arrives, so it counts in the month it pays for.",
   "onboarding_budget_month_title": "When does your month start?",
@@ -1338,7 +1339,6 @@
   "onboarding_country_search_placeholder": "Add a country…",
   "onboarding_country_title": "What’s your tax residency?",
   "onboarding_error_generic": "Something went wrong. Please try again.",
-  "onboarding_error_no_bank": "Connect a bank before you finish.",
   "onboarding_history_count_label": "Number of months or years",
   "onboarding_history_description": "Freenary works best when you follow your money month by month and refine your data as you go.",
   "onboarding_history_fresh_hint": "Older transactions can skew your statistics while categorisation still needs your eye. Starting with your budget month keeps the income you already received this month.",
@@ -1638,7 +1638,6 @@
   "settings_integrations_applied_toast": "Settings applied",
   "settings_integrations_apply": "Apply now",
   "settings_integrations_apply_failed": "The settings could not be applied. Try again.",
-  "settings_integrations_apply_needs_bank_provider": "Set up the bank provider before you apply these settings.",
   "settings_integrations_assistant_description": "Answers your chats in Ask and builds and changes your dashboards.",
   "settings_integrations_banking_description": "Links members' banks so their transactions arrive on their own.",
   "settings_integrations_categorisation_description": "Puts new transactions in the right category for everyone.",
@@ -1664,6 +1663,17 @@
   ],
   "settings_integrations_switch_description_uncounted": "Bank connections made with the current provider can no longer sync. Freenary could not count the bank connections on this server: their owners have to disconnect each bank and connect it again to resume syncing.",
   "settings_integrations_switch_title": "Switch the bank provider?",
+  "settings_integrations_turn_off_connections": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} bank connection on this server, across every member, stops syncing until you set this provider up again.",
+        "countPlural=other": "{count} bank connections on this server, across every member, stop syncing until you set this provider up again."
+      }
+    }
+  ],
+  "settings_integrations_turn_off_connections_uncounted": "Every bank connection on this server stops syncing until you set this provider up again. Freenary could not count them.",
   "settings_integrations_turn_off_description": "Its saved settings and keys are deleted. You will enter them again to turn it back on.",
   "settings_integrations_turn_off_title": "Turn off {provider}?",
   "settings_line_amount_label": "Monthly amount",
@@ -1898,7 +1908,6 @@
   "setup_field_smtp_user": "User",
   "setup_finish_action": "Finish setup",
   "setup_finish_description": "Check your choices, then finish.",
-  "setup_finish_error_bank": "Set up a bank provider on the Bank step before you finish.",
   "setup_finish_error_generic": "Setup could not be finished. Try again.",
   "setup_finish_title": "Review and finish",
   "setup_integration_assistant_description": "Answers your chats in Ask and builds and changes your dashboards.",

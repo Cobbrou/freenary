@@ -9,7 +9,6 @@ import {
   instanceConfigurableKeys,
   integrations,
   isListedFor,
-  isRequiredForSetup,
   isShownInSetup,
   recogniseVariant,
   rememberedVariantKey,
@@ -161,24 +160,18 @@ describe("instanceConfigurableKeys", () => {
   });
 });
 
-const roleOf = (id: string) => {
-  const integration = Option.getOrThrow(findIntegration(id));
-
-  return {
-    required: isRequiredForSetup(integration),
-    shown: isShownInSetup(integration),
-  };
-};
+const shownInSetup = (id: string): boolean =>
+  isShownInSetup(Option.getOrThrow(findIntegration(id)));
 
 describe("setup roles", () => {
-  test("requires the bank and lets categories be skipped", () => {
-    expect(roleOf("banking")).toEqual({ required: true, shown: true });
-    expect(roleOf("categorisation")).toEqual({ required: false, shown: true });
+  test("shows the bank and categories in setup", () => {
+    expect(shownInSetup("banking")).toBe(true);
+    expect(shownInSetup("categorisation")).toBe(true);
   });
 
   test("leaves email and the assistant out of setup", () => {
-    expect(roleOf("email")).toEqual({ required: false, shown: false });
-    expect(roleOf("assistant")).toEqual({ required: false, shown: false });
+    expect(shownInSetup("email")).toBe(false);
+    expect(shownInSetup("assistant")).toBe(false);
   });
 
   test("orders the setup steps bank first, then categories", () => {

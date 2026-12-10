@@ -1,6 +1,7 @@
 import prisma from "@freenary/db";
 
 import { isOperator, operatorProcedureWith } from "../index";
+import { MANUAL_PROVIDER_ID } from "../providers/manual";
 
 interface BankConnectionCountSource {
   countConnections: () => Promise<number>;
@@ -16,6 +17,9 @@ export const bankConnectionCountWith = ({
   }));
 
 export const bankConnectionCount = bankConnectionCountWith({
-  countConnections: () => prisma.bankConnection.count(),
+  countConnections: () =>
+    prisma.bankConnection.count({
+      where: { provider: { not: MANUAL_PROVIDER_ID } },
+    }),
   isOperatorAccount: isOperator,
 });

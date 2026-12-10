@@ -20,7 +20,7 @@ import { m } from "@/paraglide/messages.js";
 import { WizardShell, WizardStepper } from "@/shared/ui/wizard";
 
 import { setupAvatarState } from "../model/avatar-state";
-import { completionFailureMessage, stepLabel } from "../model/labels";
+import { stepLabel } from "../model/labels";
 import { FINISH_STEP, setupIntegrationsOf } from "../model/setup-steps";
 import { useSetup } from "../model/use-setup";
 import { ClaimStep } from "./claim-step";
@@ -123,11 +123,7 @@ export const SetupPage = () => {
     if (setup.stepId === FINISH_STEP) {
       return (
         <FinishStep
-          error={
-            setup.completionFailure === null
-              ? null
-              : completionFailureMessage(setup.completionFailure)
-          }
+          error={setup.complete.isError ? m.setup_finish_error_generic() : null}
           integrations={setupIntegrationsOf(integrations)}
           isCompleting={setup.complete.isPending}
           onBack={setup.handleBack}
@@ -262,7 +258,7 @@ export const SetupPage = () => {
   return (
     <WizardShell
       avatarState={setupAvatarState({
-        hasCompletionFailure: setup.completionFailure !== null,
+        hasCompletionFailure: setup.complete.isError,
         hasFailedOutcome: isFailedOutcome(outcomes[setup.stepId]),
         hasOutcome: outcomes[setup.stepId] !== undefined,
         isBusy:

@@ -26,18 +26,3 @@ export const integrationStateOf = (
         : "incomplete",
   });
 };
-
-export interface SetupStanding {
-  readonly id: string;
-  readonly requiredForSetup: boolean;
-  readonly state: IntegrationState;
-}
-
-export const missingForSetup = (
-  standings: readonly SetupStanding[]
-): string[] =>
-  standings.flatMap((standing) =>
-    standing.requiredForSetup && standing.state !== "configured"
-      ? [standing.id]
-      : []
-  );

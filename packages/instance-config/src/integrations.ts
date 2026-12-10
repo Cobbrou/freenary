@@ -34,7 +34,7 @@ export interface IntegrationVariant {
   readonly recommended?: boolean;
 }
 
-export type SetupRole = "required" | "skippable" | "not-in-setup";
+export type SetupRole = "skippable" | "not-in-setup";
 
 export interface Integration {
   readonly id: string;
@@ -53,7 +53,7 @@ export type HeldValue = (key: ServerSettingKey) => string | undefined;
 const bankingIntegration: Integration = {
   discriminantKey: "BANKING_PROVIDER",
   id: "banking",
-  setup: "required",
+  setup: "skippable",
   variants: [
     { discriminantValue: null, fields: [], id: "disabled" },
     {
@@ -246,9 +246,6 @@ export const integrations: readonly Integration[] = [
 
 export const isShownInSetup = (integration: Integration): boolean =>
   integration.setup !== "not-in-setup";
-
-export const isRequiredForSetup = (integration: Integration): boolean =>
-  integration.setup === "required";
 
 export const setupIntegrations: readonly Integration[] =
   integrations.filter(isShownInSetup);

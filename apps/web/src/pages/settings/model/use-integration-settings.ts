@@ -2,10 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import {
-  completionFailureOf,
-  useInstanceIntegration,
-} from "@/features/instance-integration";
+import { useInstanceIntegration } from "@/features/instance-integration";
 import type { SaveOutcome } from "@/features/instance-integration";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
@@ -15,9 +12,9 @@ import { INTEGRATION_ROWS, integrationRowsOf } from "./integration-rows";
 import {
   BANKING_INTEGRATION,
   needsSwitchConfirmation,
+  OFF_VARIANT,
 } from "./switch-confirmation";
 
-const OFF_VARIANT = "disabled";
 const INSTANCE_OWNER = "instance";
 
 interface PendingSave {
@@ -205,8 +202,7 @@ export const useIntegrationSettings = (isShown: boolean) => {
   };
 
   return {
-    applyFailure:
-      complete.error === null ? null : completionFailureOf(complete.error),
+    applyFailed: complete.isError,
     connectionCount,
     dialogKey: `${heldId ?? ""}-${openCount}`,
     handleApply: () => complete.mutate({}),

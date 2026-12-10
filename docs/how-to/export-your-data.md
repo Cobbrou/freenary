@@ -7,7 +7,7 @@ This page gets a copy of your financial data out of Freenary, as one JSON file y
 
 ## Before you start
 
-- An account on a running Freenary instance, with its onboarding finished. Until you connect a bank, every page of the app, **Settings** included, sends you back to onboarding.
+- An account on a running Freenary instance, with its onboarding finished. Until you finish it, every page of the app, **Settings** included, sends you back to onboarding.
 
 ## Steps
 
