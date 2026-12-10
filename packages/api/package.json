@@ -30,6 +30,7 @@
     "./lib/public-holidays": "./src/lib/public-holidays.ts",
     "./lib/savings-goals": "./src/lib/savings-goals.ts",
     "./lib/taxonomy": "./src/lib/taxonomy.ts",
+    "./lib/version": "./src/lib/version.ts",
     "./lib/transaction-filters": "./src/lib/transaction-filters.ts",
     "./mcp/handler": "./src/mcp/handler.ts",
     "./providers/mock/consent": "./src/providers/mock/consent.ts",

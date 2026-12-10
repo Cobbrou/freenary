@@ -59,6 +59,8 @@ At startup it checks its environment against the schema in `packages/env/src/sch
 
 The server asks GitHub for the newest Freenary release once at start and then every 24 hours. When it is newer than the running version, the operator sees **Freenary v1.2.0 is available** at the top of every page, with **Release notes** and **How to update**, and **Update available: v1.2.0** in the account menu. Other members see nothing. The close button, **Dismiss the notice for v1.2.0**, hides the notice in that browser until a newer release comes out.
 
+After the instance moves to a newer stable version, every signed-in user sees **Freenary was updated to v1.2.0** at the top of every page, with **See what's new**, which opens the release notes of that version. Opening the link or pressing **Dismiss the update notice for v1.2.0** hides it in that browser until the next update. The browser remembers the last version it saw: on a first visit it records the running version and shows nothing, and it shows nothing when the instance goes back to an older version. When both notices apply, the updated notice shows first, and the available notice follows once it is closed.
+
 The check needs a server image built from a release, which knows its version through `FREENARY_BUILD_VERSION`. Images tagged `main`, `dev` or `sha-…` show no notice. `FREENARY_UPDATE_CHECK=false` turns the check off, and the server then sends no request to GitHub.
 
 ## The web app

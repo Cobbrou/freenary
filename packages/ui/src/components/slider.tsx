@@ -1,6 +1,7 @@
 "use client";
 
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { Tooltip, TooltipGroup } from "@freenary/ui/components/tooltip";
 import { fontWeights } from "@freenary/ui/lib/font-weight";
 import { omit } from "@freenary/ui/lib/omit";
 import { useShape } from "@freenary/ui/lib/shape-context";
@@ -408,6 +409,83 @@ function TooltipValue({ value, formatValue, motionX }: TooltipValueProps) {
 }
 
 // ---------------------------------------------------------------------------
+// StepHoverValue (internal)
+// ---------------------------------------------------------------------------
+
+interface HoverStep {
+  value: number;
+  /** The step's center, in the px of the element the bubble is placed in. */
+  x: number;
+}
+
+interface StepHoverValueProps {
+  open: boolean;
+  /** The step under the pointer; null once the pointer has left. */
+  step: HoverStep | null;
+  /** How far inside that element's top and bottom edges the bubble stops
+   *  (negative: outside them). */
+  inset: number;
+  formatValue: (v: number) => string;
+}
+
+// Steps closer than this on average, in px, keep the bubble that follows the
+// pointer: a glide between them would trail a moving pointer and mount a
+// tooltip per px.
+const STEP_GLIDE_MIN_GAP = 16;
+
+// The hover value over a track whose steps are far enough apart to jump
+// between. Each step is a Tooltip anchored at its position, all in one
+// TooltipGroup, so a single bubble glides from step to step and changes width
+// and label instead of jumping. Only the step under the pointer and the one
+// it just left are mounted: the second hands its bubble to the first.
+function StepHoverValue({
+  open,
+  step,
+  inset,
+  formatValue,
+}: StepHoverValueProps) {
+  const [shown, setShown] = useState<{
+    current: HoverStep | null;
+    previous: HoverStep | null;
+  }>({ current: null, previous: null });
+  // The last step stays after the pointer leaves, for the bubble's exit.
+  if (
+    step &&
+    (step.value !== shown.current?.value || step.x !== shown.current.x)
+  ) {
+    setShown({
+      current: step,
+      previous:
+        step.value === shown.current?.value ? shown.previous : shown.current,
+    });
+  }
+  return (
+    <TooltipGroup>
+      {[shown.previous, shown.current].map(
+        (s) =>
+          s && (
+            <Tooltip
+              key={s.value}
+              content={formatValue(s.value)}
+              forceOpen={open && s === shown.current}
+              sideOffset={0}
+              className="whitespace-nowrap tabular-nums"
+            >
+              {/* As tall as the track: with no room above, the bubble flips
+                  to below the track, not onto it. */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute w-0"
+                style={{ left: s.x, top: inset, bottom: inset }}
+              />
+            </Tooltip>
+          )
+      )}
+    </TooltipGroup>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // CompactSlider — the compact-step design (formerly the only `Slider`).
 // ---------------------------------------------------------------------------
 
@@ -499,6 +577,7 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
       width: number;
       snappedValue: number;
       cursorX: number;
+      glide: boolean;
     } | null>(null);
     const [focusedThumb, setFocusedThumb] = useState<number | null>(null);
     // Set 100ms into a hover; reset as soon as the hover ends.
@@ -594,6 +673,12 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
           snappedVal === min ? 0 : snappedVal === max ? trackWidth : snappedX;
         const left = Math.min(nearest, edgeX);
         const width = Math.abs(edgeX - nearest);
+        // The average distance between steps, in px: the value bubble glides
+        // only where that is at least STEP_GLIDE_MIN_GAP. An average, so a
+        // list with one close pair still glides; only a track dense overall
+        // keeps the following bubble.
+        const gaps = stepValues ? stepValues.length - 1 : (max - min) / step;
+        const gapPx = gaps > 0 ? usable / gaps : 0;
         // cursorX holds the snapped center, not the raw cursor, so the tooltip
         // sits over the step a click would land on.
         setHoverPreview({
@@ -601,6 +686,7 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
           width,
           snappedValue: snappedVal,
           cursorX: snappedX,
+          glide: gapPx >= STEP_GLIDE_MIN_GAP,
         });
       },
       [min, max, step, stepValues, isRange, motionX0, motionX1]
@@ -1039,13 +1125,18 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
                 : THUMB_SIZE + (valuePosition === "tooltip" ? 16 : 0),
             paddingTop: valuePosition === "tooltip" ? 16 : 0,
           }}
-          onPointerEnter={() => setIsHovered(true)}
+          // Hover is the mouse's alone: a touch has none, and the mouse
+          // events a browser sends after a tap would leave the hover bar
+          // behind with nothing to clear it.
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setIsHovered(true);
+          }}
           onPointerLeave={() => {
             setIsHovered(false);
             setHoverPreview(null);
           }}
-          onMouseMove={(e) => {
-            if (dragging.current) return;
+          onPointerMove={(e) => {
+            if (e.pointerType !== "mouse" || dragging.current) return;
             const trackEl = trackRef.current;
             if (!trackEl) return;
             const trackRect = trackEl.getBoundingClientRect();
@@ -1171,12 +1262,29 @@ const CompactSlider = forwardRef<HTMLDivElement, SliderEngineProps>(
             />
             {/* Hover value tooltip */}
             {/* Waits out the 100ms delay, hides while pressed, and gives way
-                in tooltip mode, where each thumb carries its own bubble. */}
+                in tooltip mode, where each thumb carries its own bubble.
+                Between steps far enough apart it glides from one to the next. */}
+            {valuePosition !== "tooltip" && (
+              <StepHoverValue
+                open={!!hoverPreview?.glide && showHoverTooltip && !isPressed}
+                step={
+                  hoverPreview?.glide
+                    ? {
+                        value: hoverPreview.snappedValue,
+                        x: hoverPreview.cursorX,
+                      }
+                    : null
+                }
+                inset={4}
+                formatValue={formatValue}
+              />
+            )}
             <AnimatePresence>
               {hoverPreview &&
                 showHoverTooltip &&
                 !isPressed &&
-                valuePosition !== "tooltip" && (
+                valuePosition !== "tooltip" &&
+                !hoverPreview.glide && (
                   <motion.div
                     key="hover-tooltip"
                     className="pointer-events-none absolute z-20 -translate-x-1/2"
@@ -1392,6 +1500,7 @@ const ComfortableSlider = forwardRef<HTMLDivElement, SliderComfortableProps>(
       width: number;
       snappedValue: number;
       cursorX: number;
+      glide: boolean;
     } | null>(null);
     // Set 100ms into a hover; reset as soon as the hover ends.
     const [hoverDelayDone, setHoverDelayDone] = useState(false);
@@ -1514,7 +1623,19 @@ const ComfortableSlider = forwardRef<HTMLDivElement, SliderComfortableProps>(
         }
         const snappedPercent =
           max === min ? 0 : (snappedVal - min) / (max - min);
-        const snappedX = snappedPercent * w;
+        // Where the fill's edge and the handle line would sit at the snapped
+        // value. Pips offset both from the plain percentage (see
+        // pipsFillWidthStyle and pipsHandleLineLeftStyle): measuring the bar
+        // to the bare percentage left a stub beside the handle when the
+        // cursor was over the current value.
+        const snappedFillX =
+          variant === "pips"
+            ? snappedPercent * w + (20 - 20 * snappedPercent)
+            : snappedPercent * w;
+        const snappedLineX =
+          variant === "pips"
+            ? snappedPercent * w + (12 - 24 * snappedPercent)
+            : snappedPercent * w;
 
         // Current handle position — for pips, match the visual fill edge offset
         const currentPercent = fillPercent.get();
@@ -1528,14 +1649,17 @@ const ComfortableSlider = forwardRef<HTMLDivElement, SliderComfortableProps>(
 
         // Extend hover bar to container edges at extremes so there's no gap
         const edgeX =
-          snappedVal === min ? 0 : snappedVal === max ? w : snappedX;
+          snappedVal === min ? 0 : snappedVal === max ? w : snappedFillX;
         const left = Math.min(handleX, edgeX);
         const width = Math.abs(edgeX - handleX);
+        const gapPx = max === min ? 0 : (step / (max - min)) * w;
         setHoverPreview({
           left,
           width,
           snappedValue: snappedVal,
-          cursorX: snappedX,
+          // The tooltip's anchor: over the handle line's place.
+          cursorX: snappedLineX,
+          glide: gapPx >= STEP_GLIDE_MIN_GAP,
         });
       },
       [variant, pipSteps, pipCount, min, max, step, fillPercent, zeroOffset]
@@ -1736,32 +1860,46 @@ const ComfortableSlider = forwardRef<HTMLDivElement, SliderComfortableProps>(
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         />
-        {/* Hover value tooltip — outside overflow-hidden container */}
+        {/* Hover value tooltip — outside overflow-hidden container. Between
+            steps far enough apart it glides from one to the next. */}
+        <StepHoverValue
+          open={!!hoverPreview?.glide && showHoverTooltip && !isPressed}
+          step={
+            hoverPreview?.glide
+              ? { value: hoverPreview.snappedValue, x: hoverPreview.cursorX }
+              : null
+          }
+          inset={-6}
+          formatValue={formatValue}
+        />
         <AnimatePresence>
-          {hoverPreview && showHoverTooltip && !isPressed && (
-            <motion.div
-              key="hover-tooltip"
-              className="pointer-events-none absolute z-20 -translate-x-1/2"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 4, transition: spring.fast.exit }}
-              transition={spring.fast}
-              style={{
-                left: hoverPreview.cursorX,
-                top: -30,
-              }}
-            >
-              <span
-                className={cn(
-                  "text-background bg-foreground px-2 py-1 text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] whitespace-nowrap tabular-nums",
-                  shape.bg
-                )}
-                style={{ fontVariationSettings: fontWeights.normal }}
+          {hoverPreview &&
+            showHoverTooltip &&
+            !isPressed &&
+            !hoverPreview.glide && (
+              <motion.div
+                key="hover-tooltip"
+                className="pointer-events-none absolute z-20 -translate-x-1/2"
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 4, transition: spring.fast.exit }}
+                transition={spring.fast}
+                style={{
+                  left: hoverPreview.cursorX,
+                  top: -30,
+                }}
               >
-                {formatValue(hoverPreview.snappedValue)}
-              </span>
-            </motion.div>
-          )}
+                <span
+                  className={cn(
+                    "text-background bg-foreground px-2 py-1 text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] whitespace-nowrap tabular-nums",
+                    shape.bg
+                  )}
+                  style={{ fontVariationSettings: fontWeights.normal }}
+                >
+                  {formatValue(hoverPreview.snappedValue)}
+                </span>
+              </motion.div>
+            )}
         </AnimatePresence>
 
         {/* The focus ring is an outline 2px outside the row, which the row's

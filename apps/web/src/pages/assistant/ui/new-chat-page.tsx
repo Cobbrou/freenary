@@ -2,8 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { conversationsQueryOptions } from "@/entities/conversation";
-import { dashboardsQueryOptions } from "@/entities/dashboard";
 import {
   AssistantModelStatus,
   useAssistantModel,
@@ -12,11 +10,9 @@ import {
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { authClient, firstNameOf } from "@/shared/auth";
-import { useNow } from "@/shared/lib/calendar-day";
 
 import { AssistantAvatar } from "./assistant-avatar";
 import { AssistantComposer } from "./assistant-composer";
-import { ChatList } from "./chat-list";
 
 const route = getRouteApi("/_auth/ask/");
 
@@ -24,12 +20,8 @@ export const NewChatPage = () => {
   const { draft: seededDraft } = route.useSearch();
   const [draft, setDraft] = useState(seededDraft ?? "");
   const [composerActive, setComposerActive] = useState(false);
-  const now = useNow();
-  const today = useMemo(() => now.toPlainDate(), [now]);
   const { data: session } = authClient.useSession();
   const status = useQuery(orpc.assistant.getStatus.queryOptions());
-  const chats = useQuery(conversationsQueryOptions());
-  const dashboards = useQuery(dashboardsQueryOptions());
   const { isStarting, startChat } = useStartChat();
   const serverModel = status.data?.serverModel ?? null;
   const model = useAssistantModel(serverModel);
@@ -81,13 +73,6 @@ export const NewChatPage = () => {
         suggestions={suggestions}
         value={draft}
       />
-      <div className="flex max-h-80 flex-col md:hidden">
-        <ChatList
-          chats={chats.data?.conversations}
-          dashboards={dashboards.data?.dashboards}
-          today={today}
-        />
-      </div>
     </div>
   );
 };
