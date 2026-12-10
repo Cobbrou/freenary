@@ -26,11 +26,14 @@ export type SignInStep =
 
 export type SecondFactor = "app" | "recovery";
 
-export interface SignUpValues {
+interface Credentials {
   email: string;
+  password: string;
+}
+
+export interface SignUpValues extends Credentials {
   firstName: string;
   lastName: string;
-  password: string;
 }
 
 interface AuthAttempt<TData> {
@@ -77,6 +80,9 @@ const attemptAuthRequest = <TData>(
     )
   );
 
+const requestCode = (email: string) =>
+  attemptAuthRequest(() => authClient.emailOtp.requestPasswordReset({ email }));
+
 export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
   const navigate = useNavigate();
   const { refetch: refetchSession } = authClient.useSession();
@@ -85,6 +91,7 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
   const [step, setStep] = useState<SignInStep>("credentials");
   const [secondFactor, setSecondFactor] = useState<SecondFactor>("app");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [isPasskeyPending, setIsPasskeyPending] = useState(false);
@@ -119,24 +126,34 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
     toast.success(message);
   };
 
-  const handleSignInSubmit = async (values: {
-    email: string;
-    password: string;
-  }) => {
-    setEmail(values.email);
-    setIsSubmitting(true);
+  const startConfirmation = async (credentials: Credentials) => {
+    setPassword(credentials.password);
+    const { error } = await requestCode(credentials.email);
+
+    setStep("confirm");
+
+    return error;
+  };
+
+  const signIn = async (credentials: Credentials, message: string) => {
     const { data: signedIn, error } = await attemptAuthRequest(() =>
-      authClient.signIn.email(values)
+      authClient.signIn.email(credentials)
     );
+
+    if (error?.code === "EMAIL_NOT_VERIFIED") {
+      const codeError = await startConfirmation(credentials);
+
+      setIsSubmitting(false);
+      refuse(codeError ?? error);
+
+      return;
+    }
 
     setIsSubmitting(false);
 
     if (error) {
       refuse(error);
-
-      if (error.code === "EMAIL_NOT_VERIFIED") {
-        setStep("confirm");
-      }
+      setStep("credentials");
 
       return;
     }
@@ -148,7 +165,13 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
       return;
     }
 
-    await finish(m.auth_signed_in_toast());
+    await finish(message);
+  };
+
+  const handleSignInSubmit = async (credentials: Credentials) => {
+    setEmail(credentials.email);
+    setIsSubmitting(true);
+    await signIn(credentials, m.auth_signed_in_toast());
   };
 
   const handleSignUpSubmit = async ({ firstName, ...values }: SignUpValues) => {
@@ -158,9 +181,8 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
       authClient.signUp.email({ ...values, name: firstName })
     );
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       refuse(error);
 
       return;
@@ -169,42 +191,44 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
     const isSessionWithheldUntilConfirmed = (signedUp?.token ?? null) === null;
 
     if (isSessionWithheldUntilConfirmed) {
+      const codeError = await startConfirmation(values);
+
+      setIsSubmitting(false);
+
+      if (codeError) {
+        refuse(codeError);
+
+        return;
+      }
+
       toast.success(m.auth_signup_code_sent_toast());
-      setStep("confirm");
 
       return;
     }
 
+    setIsSubmitting(false);
     await finish(m.auth_account_created_toast());
   };
 
   const handleConfirmSubmit = async (otp: string) => {
     setIsSubmitting(true);
     const { error } = await attemptAuthRequest(() =>
-      authClient.emailOtp.verifyEmail({ email, otp })
+      authClient.emailOtp.resetPassword({ email, otp, password })
     );
 
-    setIsSubmitting(false);
-
     if (error) {
+      setIsSubmitting(false);
       refuse(error);
 
       return;
     }
 
-    await finish(m.auth_verified_toast());
+    await signIn({ email, password }, m.auth_verified_toast());
   };
 
   const handleResend = async () => {
     setIsResending(true);
-    const { error } = await attemptAuthRequest(() =>
-      step === "reset"
-        ? authClient.emailOtp.requestPasswordReset({ email })
-        : authClient.emailOtp.sendVerificationOtp({
-            email,
-            type: "email-verification",
-          })
-    );
+    const { error } = await requestCode(email);
 
     setIsResending(false);
 
@@ -225,9 +249,7 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
   const handleResetRequestSubmit = async (address: string) => {
     setEmail(address);
     setIsSubmitting(true);
-    const { error } = await attemptAuthRequest(() =>
-      authClient.emailOtp.requestPasswordReset({ email: address })
-    );
+    const { error } = await requestCode(address);
 
     setIsSubmitting(false);
 
