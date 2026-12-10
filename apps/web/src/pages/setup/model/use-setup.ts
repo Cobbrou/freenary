@@ -4,10 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import {
-  completionFailureOf,
-  useInstanceIntegration,
-} from "@/features/instance-integration";
+import { useInstanceIntegration } from "@/features/instance-integration";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
 import { authClient } from "@/shared/auth";
@@ -97,10 +94,6 @@ export const useSetup = () => {
     setConfiguringStep(null);
   };
 
-  const completeError = instanceIntegration.complete.error;
-  const completionFailure =
-    completeError === null ? null : completionFailureOf(completeError);
-
   const handleSignOut = async () => {
     await authClient.signOut();
     await navigate({ to: "/login" });
@@ -141,7 +134,6 @@ export const useSetup = () => {
     claim,
     claimError: claimError(),
     complete: instanceIntegration.complete,
-    completionFailure,
     configuration,
     direction,
     handleBack,

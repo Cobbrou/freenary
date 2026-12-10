@@ -12,6 +12,10 @@ import type {
   SetupIntegrationDescriptor,
 } from "@/features/instance-integration";
 
+import {
+  needsSwitchConfirmation,
+  OFF_VARIANT,
+} from "../model/switch-confirmation";
 import { SwitchProviderDialog } from "./switch-provider-dialog";
 import { TurnOffDialog } from "./turn-off-dialog";
 
@@ -124,6 +128,7 @@ export const IntegrationDialog = ({
           onConfirm={onConfirmSwitch}
         />
         <TurnOffDialog
+          connectionCount={connectionCount}
           isOpen={isTurnOffPending}
           onCancel={() => setIsTurnOffPending(false)}
           onConfirm={() => {
@@ -134,6 +139,15 @@ export const IntegrationDialog = ({
             integration === undefined
               ? ""
               : variantLabel(integration.selectedVariantId)
+          }
+          stopsConnections={
+            integration !== undefined &&
+            needsSwitchConfirmation({
+              chosenVariantId: OFF_VARIANT,
+              connectionCount,
+              currentVariantId: integration.selectedVariantId,
+              integrationId: integration.id,
+            })
           }
         />
       </DialogContent>

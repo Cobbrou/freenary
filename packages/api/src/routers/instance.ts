@@ -17,7 +17,6 @@ import {
   instanceConfigurableKeys,
   integrations,
   isListedFor,
-  isRequiredForSetup,
   isSecretField,
   isShownInSetup,
   markSetupComplete,
@@ -56,11 +55,7 @@ import {
 } from "../instance/merge";
 import { capProbeDetail, findProbe } from "../instance/probes";
 import { visibleTo } from "../instance/release";
-import {
-  DISABLED_VARIANT,
-  integrationStateOf,
-  missingForSetup,
-} from "../instance/setup";
+import { DISABLED_VARIANT, integrationStateOf } from "../instance/setup";
 import { updateCheck } from "../instance/update-check";
 import {
   callerBucket,
@@ -196,7 +191,6 @@ const describeIntegration = (
     discriminantKey: integration.discriminantKey,
     discriminantSource: sourceFor(integration.discriminantKey, stored),
     id: integration.id,
-    requiredForSetup: isRequiredForSetup(integration),
     selectedVariantId,
     shownInSetup: isShownInSetup(integration),
     state: integrationStateOf(
@@ -382,19 +376,6 @@ export const instanceRouter = {
 
   complete: operatorProcedure.handler(async () => {
     const stored = await readCurrentSettings();
-    const missing = missingForSetup(
-      integrations.map((integration) =>
-        describeIntegration(integration, stored)
-      )
-    );
-
-    if (missing.length > 0) {
-      throw new ORPCError("PRECONDITION_FAILED", {
-        data: { missing },
-        message: "Configure a bank provider before finishing setup",
-      });
-    }
-
     await Effect.runPromise(markSetupComplete());
 
     const restarting = hasUnappliedChange(stored);

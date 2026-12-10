@@ -35,7 +35,7 @@ The server tells the screens where each value comes from: the environment, the s
 
 ## Where saved settings live
 
-Saved settings live in the `instance_setting` table of the Freenary database, one row per key. Each row holds the sealed value, the time of the last change, and the ID of the operator who made it. One extra row per integration, named `variant:` and the integration, remembers which choice the operator picked. It tells apart choices that share the same values, such as Jev and SubQ Snap, which both use the `system-one` protocol. **Turn off** in **Settings** deletes the rows of that integration.
+Saved settings live in the `instance_setting` table of the Freenary database, one row per key. Each row holds the sealed value, the time of the last change, and the ID of the operator who made it. One extra row per integration, named `variant:` and the integration, remembers which choice the operator picked. It tells apart choices that share the same values, such as Jev and SubQ Snap, which both use the `system-one` protocol. **Turn off** in **Settings** deletes the rows of that integration. Turning the bank provider off stops every member's bank connections from syncing; the confirmation says how many there are.
 
 Only the operator can read or change these settings through the API.
 

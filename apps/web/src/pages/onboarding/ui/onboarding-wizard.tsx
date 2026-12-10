@@ -7,6 +7,7 @@ import { WizardShell, WizardStepper } from "@/shared/ui/wizard";
 
 import { onboardingAvatarState } from "../model/avatar-state";
 import { ONBOARDING_STEPS } from "../model/steps";
+import type { OnboardingStep } from "../model/steps";
 import type { HistoryChoice } from "../model/transactions-from";
 import { BankConnectionStep } from "./bank-connection-step";
 import { BudgetMonthStep } from "./budget-month-step";
@@ -37,17 +38,18 @@ interface OnboardingWizardProps {
   onHistoryChange: (choice: HistoryChoice) => void;
   onHistoryContinue: () => void;
   onSignOut: () => void;
-  step: number;
+  step: OnboardingStep;
+  steps: readonly OnboardingStep[];
   taxCountries: string[];
 }
 
-const STEP_LABEL_FNS = [
-  m.onboarding_step_country,
-  m.onboarding_step_budget_month,
-  m.onboarding_step_history,
-  m.onboarding_step_bank,
-  m.onboarding_step_budget,
-] as const satisfies readonly (() => string)[];
+const STEP_LABEL_FNS = {
+  [ONBOARDING_STEPS.country]: m.onboarding_step_country,
+  [ONBOARDING_STEPS.budgetMonth]: m.onboarding_step_budget_month,
+  [ONBOARDING_STEPS.history]: m.onboarding_step_history,
+  [ONBOARDING_STEPS.bank]: m.onboarding_step_bank,
+  [ONBOARDING_STEPS.budget]: m.onboarding_step_budget,
+} as const satisfies Record<OnboardingStep, () => string>;
 
 export const OnboardingWizard = ({
   bankLinking,
@@ -72,6 +74,7 @@ export const OnboardingWizard = ({
   onHistoryContinue,
   onSignOut,
   step,
+  steps,
   taxCountries,
 }: OnboardingWizardProps) => {
   const renderStep = () => {
@@ -146,9 +149,9 @@ export const OnboardingWizard = ({
       stepKey={String(step)}
       stepper={
         <WizardStepper
-          current={step}
+          current={steps.indexOf(step)}
           label={m.onboarding_progress_label()}
-          steps={STEP_LABEL_FNS}
+          steps={steps.map((shown) => STEP_LABEL_FNS[shown])}
         />
       }
       toolbar={

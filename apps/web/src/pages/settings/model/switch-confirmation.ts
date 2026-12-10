@@ -1,5 +1,7 @@
 export const BANKING_INTEGRATION = "banking";
 
+export const OFF_VARIANT = "disabled";
+
 interface ProviderSwitch {
   chosenVariantId: string;
   connectionCount: number | undefined;

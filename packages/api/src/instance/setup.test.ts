@@ -4,34 +4,18 @@ import type {
   Integration,
   ServerSettingKey,
 } from "@freenary/instance-config/integrations";
-import {
-  findIntegration,
-  integrations,
-  isRequiredForSetup,
-} from "@freenary/instance-config/integrations";
+import { findIntegration } from "@freenary/instance-config/integrations";
 import { Option } from "effect";
 
 import { environmentVariantOf } from "./merge";
-import type { IntegrationState } from "./setup";
-import { integrationStateOf, missingForSetup } from "./setup";
+import { integrationStateOf } from "./setup";
 
 const banking: Integration = Option.getOrThrow(findIntegration("banking"));
-
-const categorisation: Integration = Option.getOrThrow(
-  findIntegration("categorisation")
-);
 
 const holding =
   (...keys: ServerSettingKey[]) =>
   (key: ServerSettingKey): boolean =>
     keys.includes(key);
-
-const standingsWith = (states: Readonly<Record<string, IntegrationState>>) =>
-  integrations.map((integration) => ({
-    id: integration.id,
-    requiredForSetup: isRequiredForSetup(integration),
-    state: states[integration.id] ?? "disabled",
-  }));
 
 const POWENS_KEYS = [
   "POWENS_DOMAIN",
@@ -65,22 +49,6 @@ describe("integrationStateOf", () => {
       "incomplete"
     );
   });
-});
-
-describe("missingForSetup", () => {
-  test("finishes without a bank provider", () => {
-    expect(missingForSetup(standingsWith({}))).toEqual([]);
-  });
-
-  test("names a required integration that is not configured", () => {
-    expect(
-      missingForSetup([
-        { id: "required", requiredForSetup: true, state: "incomplete" },
-        { id: "done", requiredForSetup: true, state: "configured" },
-        { id: "optional", requiredForSetup: false, state: "disabled" },
-      ])
-    ).toEqual(["required"]);
-  });
 
   test("reads a bank provider the environment configures as configured", () => {
     const environmentVariant = environmentVariantOf(
@@ -99,15 +67,5 @@ describe("missingForSetup", () => {
     );
 
     expect(state).toBe("configured");
-  });
-
-  test("ignores incomplete integrations setup does not require", () => {
-    const state = integrationStateOf(categorisation, "llm", holding());
-
-    expect(
-      missingForSetup(
-        standingsWith({ banking: "incomplete", categorisation: state })
-      )
-    ).toEqual([]);
   });
 });

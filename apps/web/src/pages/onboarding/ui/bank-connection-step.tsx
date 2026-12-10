@@ -33,6 +33,7 @@ export const BankConnectionStep = ({
 }: BankConnectionStepProps) => {
   const ArrowLeftIcon = useIcon("arrow-left");
   const hasConnectedBank = connectedCount > 0;
+  const isPrimary = hasConnectedBank || bankLinking !== "available";
 
   const renderBankLinking = () => {
     if (bankLinking === "check-failed") {
@@ -79,7 +80,7 @@ export const BankConnectionStep = ({
         <Button
           onClick={onContinue}
           type="button"
-          variant={hasConnectedBank ? "primary" : "tertiary"}
+          variant={isPrimary ? "primary" : "tertiary"}
         >
           {hasConnectedBank
             ? m.onboarding_continue_with_count({ count: connectedCount })

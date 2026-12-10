@@ -29,7 +29,6 @@ export {
   integrations,
   isListedFor,
   isOffVariant,
-  isRequiredForSetup,
   isSecretField,
   isShownInSetup,
   keysOf,
