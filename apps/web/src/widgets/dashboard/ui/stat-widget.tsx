@@ -1,4 +1,5 @@
 import type { StatMetric } from "@freenary/api/dashboards/widgets";
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { Elevated } from "@freenary/ui/lib/elevated";
 import { useId } from "react";
@@ -240,7 +241,7 @@ const SavedStat = ({
       caption:
         incoming > 0
           ? m.widget_stat_saved_share({
-              share: new Intl.NumberFormat(getLocale(), SHARE_FORMAT).format(
+              share: numberFormat(getLocale(), SHARE_FORMAT).format(
                 savedMinor / incoming
               ),
             })

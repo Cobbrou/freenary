@@ -27,6 +27,7 @@
     "./lib/exclusion-scope": "./src/lib/exclusion-scope.ts",
     "./lib/json-request": "./src/lib/json-request.ts",
     "./lib/money": "./src/lib/money.ts",
+    "./lib/number-format": "./src/lib/number-format.ts",
     "./lib/public-holidays": "./src/lib/public-holidays.ts",
     "./lib/savings-goals": "./src/lib/savings-goals.ts",
     "./lib/taxonomy": "./src/lib/taxonomy.ts",

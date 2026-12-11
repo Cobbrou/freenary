@@ -59,6 +59,10 @@ export default defineConfig(
           name: "freenary-catch",
           specifier: "./lint/plugins/swallowed-rejection.mjs",
         },
+        {
+          name: "number-format",
+          specifier: "./lint/plugins/number-format.mjs",
+        },
       ],
       overrides: [
         {
@@ -122,6 +126,7 @@ export default defineConfig(
                       "!@freenary/api/lib/categories",
                       "!@freenary/api/lib/exclusion-scope",
                       "!@freenary/api/lib/money",
+                      "!@freenary/api/lib/number-format",
                       "!@freenary/api/lib/public-holidays",
                       "!@freenary/api/lib/savings-goals",
                       "!@freenary/api/lib/taxonomy",
@@ -140,6 +145,16 @@ export default defineConfig(
           files: ["**/*.test.ts", "**/*.test.tsx"],
           rules: {
             "oxslop/require-safety-comment-for-type-assertion": "off",
+          },
+        },
+        {
+          files: [
+            "packages/api/src/lib/number-format.ts",
+            "**/*.test.ts",
+            "**/*.test.tsx",
+          ],
+          rules: {
+            "number-format/no-direct-intl-number-format": "off",
           },
         },
       ],
@@ -165,6 +180,7 @@ export default defineConfig(
           "error",
           { baseline: swallowedRejectionBaseline },
         ],
+        "number-format/no-direct-intl-number-format": "error",
         "systomic/letter-spacing": [
           "warn",
           { trackings: { tight: "-0.02em" } },

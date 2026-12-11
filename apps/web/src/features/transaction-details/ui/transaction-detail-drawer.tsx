@@ -1,4 +1,5 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
+import { numberFormat } from "@freenary/api/lib/number-format";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import { Button } from "@freenary/ui/components/button";
 import {
@@ -69,9 +70,7 @@ const ExchangeRows = ({ transaction }: { transaction: Transaction }) => {
           <span className="text-sm tabular-nums">
             {m.budget_detail_exchange_rate_value({
               from: original.currency,
-              rate: new Intl.NumberFormat(getLocale(), RATE_FORMAT).format(
-                rate
-              ),
+              rate: numberFormat(getLocale(), RATE_FORMAT).format(rate),
               to: transaction.currency,
             })}
           </span>

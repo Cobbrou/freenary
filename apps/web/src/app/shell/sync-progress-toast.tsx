@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Progress } from "@freenary/ui/components/progress";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -55,7 +56,7 @@ export const SyncProgressToast = () => {
     }
 
     const shape = syncProgressShape(progress);
-    const detail = detailText(shape.detail, new Intl.NumberFormat(getLocale()));
+    const detail = detailText(shape.detail, numberFormat(getLocale()));
 
     const title = PHASE_TITLES[shape.phase]();
 

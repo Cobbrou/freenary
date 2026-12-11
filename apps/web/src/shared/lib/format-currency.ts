@@ -1,11 +1,12 @@
 import { fromMinor, minorUnitDigits } from "@freenary/api/lib/money";
+import { numberFormat } from "@freenary/api/lib/number-format";
 
 import { getLocale } from "@/paraglide/runtime.js";
 
 const SYMBOL_PROBE_AMOUNT = 1;
 
 const currencyFormat = (currency: string) =>
-  new Intl.NumberFormat(getLocale(), { currency, style: "currency" });
+  numberFormat(getLocale(), { currency, style: "currency" });
 
 export const formatCurrency = (
   amountMinorUnits: number,
@@ -37,7 +38,7 @@ export const formatAmountInput = (
 ): string => {
   const digits = minorUnitDigits(currency);
 
-  return new Intl.NumberFormat(getLocale(), {
+  return numberFormat(getLocale(), {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
     trailingZeroDisplay: "stripIfInteger",
@@ -49,7 +50,7 @@ export const formatCompactCurrency = (
   amountMinorUnits: number,
   currency: string
 ): string =>
-  new Intl.NumberFormat(getLocale(), {
+  numberFormat(getLocale(), {
     currency,
     maximumFractionDigits: 1,
     notation: "compact",
@@ -60,7 +61,7 @@ export const formatSignedCurrency = (
   amountMinorUnits: number,
   currency: string
 ): string =>
-  new Intl.NumberFormat(getLocale(), {
+  numberFormat(getLocale(), {
     currency,
     signDisplay: "exceptZero",
     style: "currency",

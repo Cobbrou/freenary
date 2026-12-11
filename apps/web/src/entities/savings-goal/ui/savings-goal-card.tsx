@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Progress } from "@freenary/ui/components/progress";
 import { cn } from "@freenary/ui/lib/utils";
 import type { ReactNode } from "react";
@@ -50,7 +51,7 @@ export const SavingsGoalCard = ({
           </span>
         </div>
         <span className="text-sm font-medium tabular-nums">
-          {new Intl.NumberFormat(getLocale(), PERCENT_FORMAT).format(share)}
+          {numberFormat(getLocale(), PERCENT_FORMAT).format(share)}
         </span>
         {action}
       </div>

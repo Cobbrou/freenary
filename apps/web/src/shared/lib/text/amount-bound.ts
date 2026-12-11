@@ -1,3 +1,5 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
+
 export interface AmountRange {
   max: number;
   min: number;
@@ -15,7 +17,7 @@ const NOT_A_NUMBER = /[^\d.]/gu;
 const SPACING = /[\s\u00A0\u202F']/gu;
 
 const localeGroupSeparator = (locale: string) =>
-  new Intl.NumberFormat(locale)
+  numberFormat(locale)
     .formatToParts(GROUPED_SAMPLE_NUMBER)
     .find((part) => part.type === "group")?.value;
 

@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useSize, useTypeScale } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
@@ -120,7 +121,7 @@ export const RecurringInsights = ({
     return null;
   }
 
-  const percentFormat = new Intl.NumberFormat(getLocale(), {
+  const percentFormat = numberFormat(getLocale(), {
     maximumFractionDigits: 0,
     style: "percent",
   });
