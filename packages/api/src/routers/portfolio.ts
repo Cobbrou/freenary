@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import prisma, { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
 import { ORPCError } from "@orpc/server";
+import { Data, Effect } from "effect";
 import { Temporal } from "temporal-polyfill";
 import { z } from "zod";
 
@@ -116,6 +117,23 @@ const INSTITUTION_SELECT = {
 const notFound = () =>
   new ORPCError("NOT_FOUND", { message: "Account not found" });
 
+class TransferRematchNotStarted extends Data.TaggedError(
+  "TransferRematchNotStarted"
+)<{ readonly cause: unknown }> {}
+
+const rematchTransfersAfterCommit = (userId: string): Promise<void> =>
+  Effect.runPromise(
+    Effect.tryPromise({
+      catch: (cause) => new TransferRematchNotStarted({ cause }),
+      try: () => startTransferRematch(userId),
+    }).pipe(
+      Effect.asVoid,
+      Effect.catchTag("TransferRematchNotStarted", (failure) =>
+        Effect.logWarning("Transfer rematch not started", failure)
+      )
+    )
+  );
+
 const findManualAccount = async (userId: string, accountId: string) => {
   const account = await prisma.bankAccount.findFirst({
     select: {
@@ -123,12 +141,19 @@ const findManualAccount = async (userId: string, accountId: string) => {
       currency: true,
       excluded: true,
       id: true,
+      type: true,
     },
     where: manualAccountOf(userId, accountId),
   });
 
   if (!account?.currency) {
     throw notFound();
+  }
+
+  if (account.type === "REAL_ESTATE") {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "A real-estate account takes no transactions: update its value",
+    });
   }
 
   return { ...account, currency: account.currency };
@@ -280,7 +305,7 @@ export const portfolioRouter = {
         return created;
       });
 
-      await startTransferRematch(userId);
+      await rematchTransfersAfterCommit(userId);
 
       return { transactionId: transaction.id };
     }),
@@ -297,7 +322,7 @@ export const portfolioRouter = {
         throw notFound();
       }
 
-      await startTransferRematch(userId);
+      await rematchTransfersAfterCommit(userId);
 
       return { ok: true };
     }),
@@ -310,7 +335,7 @@ export const portfolioRouter = {
         await findManualTransaction(userId, input.transactionId)
       );
 
-      await startTransferRematch(userId);
+      await rematchTransfersAfterCommit(userId);
 
       return { ok: true };
     }),
@@ -518,7 +543,7 @@ export const portfolioRouter = {
       );
 
       if (created.length > 0) {
-        await startTransferRematch(userId);
+        await rematchTransfersAfterCommit(userId);
       }
 
       return {
@@ -638,7 +663,7 @@ export const portfolioRouter = {
         transaction.categoryOverride || isSameMove ? {} : PIPELINE_RESET;
 
       await editManualTransaction(transaction, { ...fields, ...resolution });
-      await startTransferRematch(userId);
+      await rematchTransfersAfterCommit(userId);
 
       return { ok: true };
     }),

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import prisma, { MAX_SAFE_MINOR_UNITS } from "@freenary/db";
@@ -55,8 +55,44 @@ const netWorthOf = async (client: Client) => {
   return netWorth;
 };
 
+const UNSTARTABLE_REMATCH = "no-rematch";
+
+const refuseUnstartableRematches = async () => {
+  await prisma.$executeRawUnsafe(`
+    CREATE OR REPLACE FUNCTION reject_starting_a_rematch()
+    RETURNS trigger AS $$
+    BEGIN
+      IF NEW."userId" LIKE '${UNSTARTABLE_REMATCH}-%' THEN
+        RAISE EXCEPTION 'connection terminated';
+      END IF;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    DROP TRIGGER IF EXISTS reject_starting_a_rematch_trigger ON "sync_run";
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER reject_starting_a_rematch_trigger
+    BEFORE INSERT OR UPDATE ON "sync_run"
+    FOR EACH ROW EXECUTE FUNCTION reject_starting_a_rematch();
+  `);
+};
+
 beforeAll(async () => {
   await startTestDatabase();
+});
+
+afterAll(async () => {
+  await prisma.$executeRawUnsafe(`
+    DROP TRIGGER IF EXISTS reject_starting_a_rematch_trigger ON "sync_run";
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    DROP FUNCTION IF EXISTS reject_starting_a_rematch();
+  `);
 });
 
 describe("manual accounts", () => {
@@ -180,10 +216,11 @@ const storedBalancesOf = async (accountId: string) => {
 };
 
 const openAccount = async (
-  type: "CARD" | "CHECKING" | "LOAN",
-  balanceMinor: number
+  type: "CARD" | "CHECKING" | "LOAN" | "REAL_ESTATE",
+  balanceMinor: number,
+  ownerName = "owner"
 ) => {
-  const owner = clientOf(await createUser("owner"));
+  const owner = clientOf(await createUser(ownerName));
 
   const { accountId } = await owner.portfolio.createManualAccount({
     balanceMinor,
@@ -253,6 +290,50 @@ describe("manual transactions", () => {
     expect(refusal).toBe("PRECONDITION_FAILED");
     expect(await balanceOf(accountId)).toBe(10_000);
     expect(await prisma.transaction.count({ where: { accountId } })).toBe(0);
+  });
+
+  it("refuse a real-estate account, whose value is set instead", async () => {
+    const { accountId, owner } = await openAccount("REAL_ESTATE", 10_000);
+
+    expect(
+      await codeOf(
+        owner.portfolio.createManualTransaction({
+          ...bread,
+          accountId,
+          amountMinor: -2500,
+        })
+      )
+    ).toBe("BAD_REQUEST");
+
+    expect(
+      await codeOf(
+        owner.portfolio.importManualTransactions({
+          accountId,
+          csv: "date,amount,description\n2026-12-01,-1,Tea\n",
+        })
+      )
+    ).toBe("BAD_REQUEST");
+
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(0);
+    expect(await balanceOf(accountId)).toBe(10_000);
+  });
+
+  it("succeed once committed, even when the transfer rematch fails", async () => {
+    const { accountId, owner } = await openAccount(
+      "CHECKING",
+      10_000,
+      UNSTARTABLE_REMATCH
+    );
+
+    await refuseUnstartableRematches();
+    await owner.portfolio.createManualTransaction({
+      ...bread,
+      accountId,
+      amountMinor: -2500,
+    });
+
+    expect(await prisma.transaction.count({ where: { accountId } })).toBe(1);
+    expect(await balanceOf(accountId)).toBe(7500);
   });
 
   it("keep the balance rows in step with the account", async () => {
