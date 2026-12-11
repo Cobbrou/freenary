@@ -6,7 +6,10 @@ export default defineConfig({
     alwaysBundle: [/@freenary\/.*/u],
   },
   dts: false,
-  entry: "./src/index.ts",
+  entry: {
+    "codemode-sandbox": "../../packages/api/src/assistant/codemode-sandbox.ts",
+    index: "./src/index.ts",
+  },
   format: "esm",
   outDir: "./dist",
   report: false,

@@ -1,8 +1,9 @@
-import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-import variant from "@jitl/quickjs-wasmfile-release-sync";
 import type { Tool } from "ai";
 import { tool } from "ai";
+import type { Subprocess } from "bun";
 import {
   Data,
   Deferred,
@@ -11,22 +12,22 @@ import {
   FiberSet,
   Option,
   Predicate,
-  Result,
   Semaphore,
 } from "effect";
-import type {
-  QuickJSContext,
-  QuickJSDeferredPromise,
-  QuickJSHandle,
-  QuickJSRuntime,
-} from "quickjs-emscripten-core";
-import {
-  newQuickJSWASMModuleFromVariant,
-  newVariant,
-  shouldInterruptAfterDeadline,
-} from "quickjs-emscripten-core";
 import { z } from "zod";
 
+import {
+  API_GLOBAL,
+  sandboxOutboundSchema,
+  timeoutReason,
+} from "./codemode-protocol";
+import type {
+  CallOutcome,
+  CodemodeLimits,
+  JsonValue,
+  SandboxInbound,
+  SandboxToolCall,
+} from "./codemode-protocol";
 import {
   CODEMODE_TOOL_NAME,
   assistantToolDefinitions,
@@ -41,28 +42,17 @@ import type {
 } from "./tools";
 
 export const CODEMODE_LIMITS: CodemodeLimits = {
+  killAfterMs: 12_000,
   memoryBytes: 32 * 1024 * 1024,
   timeoutMs: 10_000,
   toolCalls: 50,
 };
 
-export interface CodemodeLimits {
-  readonly memoryBytes: number;
-  readonly timeoutMs: number;
-  readonly toolCalls: number;
-}
-
 const MAX_SCRIPT_CHARS = 20_000;
-
-const MAX_LOG_CHARS = 10_000;
-
-const API_GLOBAL = "freenary";
 
 type DescribedTool = Pick<JsonTool, "description" | "inputSchema">;
 
 type CodemodeToolDescriptions = Readonly<Record<string, DescribedTool>>;
-
-type JsonValue = z.core.util.JSONType;
 
 export type CodemodeToolCall = (
   name: string,
@@ -255,383 +245,33 @@ export const codemodeInputSchema = z.object({
     ),
 });
 
-interface Sandbox {
-  readonly context: QuickJSContext;
-  readonly crashed: Deferred.Deferred<never, string>;
-  readonly deadline: number;
-  readonly logs: string[];
-  readonly pending: Set<QuickJSDeferredPromise>;
-  readonly runtime: QuickJSRuntime;
-  calls: number;
-  closed: boolean;
-  logChars: number;
-}
-
-type RunToolCall = (effect: Effect.Effect<void>) => void;
-
-const WASM_PAGE_BYTES = 65_536;
-
-const QUICKJS_INITIAL_PAGES = 256;
-
-const WASM_MEMORY_HEADROOM_BYTES = 8 * 1024 * 1024;
-
 const MAX_CONCURRENT_SANDBOXES = 4;
 
 const sandboxPermits = Semaphore.makeUnsafe(MAX_CONCURRENT_SANDBOXES);
 
-const QUICKJS_WASM_URL = new URL(
-  "emscripten-module.wasm",
-  import.meta.resolve("@jitl/quickjs-wasmfile-release-sync")
-);
+const SANDBOX_PATH = fileURLToPath(import.meta.resolve("./codemode-sandbox"));
 
-const quickJsWasmModule = Effect.runSync(
-  Effect.cached(
-    Effect.promise(async () =>
-      WebAssembly.compile(await readFile(QUICKJS_WASM_URL))
-    )
-  )
-);
+const SANDBOX_STOPPED = "The script's sandbox stopped unexpectedly.";
 
-const sandboxMemory = (limits: CodemodeLimits) => {
-  const maximum = Math.ceil(
-    (limits.memoryBytes + WASM_MEMORY_HEADROOM_BYTES) / WASM_PAGE_BYTES
-  );
-
-  return new WebAssembly.Memory({
-    initial: Math.min(QUICKJS_INITIAL_PAGES, maximum),
-    maximum,
-  });
-};
-
-const openSandbox = (limits: CodemodeLimits) =>
-  quickJsWasmModule.pipe(
-    Effect.flatMap((wasmModule) =>
-      Effect.promise(() =>
-        newQuickJSWASMModuleFromVariant(
-          newVariant(variant, {
-            wasmMemory: sandboxMemory(limits),
-            wasmModule,
-          })
-        )
-      )
-    ),
-    Effect.map((quickJs): Sandbox => {
-      const runtime = quickJs.newRuntime();
-      const deadline = Date.now() + limits.timeoutMs;
-
-      runtime.setMemoryLimit(limits.memoryBytes);
-      runtime.setInterruptHandler(shouldInterruptAfterDeadline(deadline));
-
-      return {
-        calls: 0,
-        closed: false,
-        context: runtime.newContext(),
-        crashed: Deferred.makeUnsafe<never, string>(),
-        deadline,
-        logChars: 0,
-        logs: [],
-        pending: new Set(),
-        runtime,
-      };
-    })
-  );
-
-const closeSandbox = ({ context, pending, runtime }: Sandbox) =>
-  Effect.try(() => {
-    for (const deferred of pending) {
-      deferred.dispose();
-    }
-
-    context.dispose();
-    runtime.dispose();
-  }).pipe(Effect.ignore);
-
-const timeoutReason = (limits: CodemodeLimits) =>
-  `The script ran longer than ${Duration.format(Duration.millis(limits.timeoutMs))} and was stopped.`;
-
-const memoryReason = (limits: CodemodeLimits) =>
-  `The script used more than ${limits.memoryBytes / 1024 / 1024} MB of memory and was stopped.`;
-
-const thrownSchema = z
-  .object({ message: z.unknown(), name: z.unknown() })
-  .partial()
-  .nullish();
-
-const thrownReason = (
-  sandbox: Sandbox,
-  handle: QuickJSHandle,
-  limits: CodemodeLimits
-): string => {
-  const thrown = z
-    .json()
-    .or(z.undefined())
-    .safeParse(sandbox.context.dump(handle));
-
-  handle.dispose();
-
-  const dumped = thrownSchema.safeParse(thrown.data);
-
-  if (!dumped.success) {
-    return String(thrown.data);
-  }
-
-  if (dumped.data === null || dumped.data === undefined) {
-    return `The script threw ${String(dumped.data)}.`;
-  }
-
-  const name = dumped.data.name === undefined ? "" : String(dumped.data.name);
-  const message = String(dumped.data.message ?? "");
-
-  if (name === "InternalError" && message === "interrupted") {
-    return timeoutReason(limits);
-  }
-
-  if (name === "InternalError" && message === "out of memory") {
-    return memoryReason(limits);
-  }
-
-  return name === "" ? message : `${name}: ${message}`;
-};
-
-const scriptFailure = (sandbox: Sandbox, reason: string) =>
-  new CodemodeScriptFailed({ logs: [...sandbox.logs], reason });
-
-type CallOutcome =
-  | { readonly kind: "returned"; readonly json: string }
-  | { readonly kind: "threw"; readonly message: string };
-
-const crash = (sandbox: Sandbox, reason: string) => {
-  Deferred.doneUnsafe(sandbox.crashed, Effect.fail(reason));
-};
-
-const crashOnHostFailure = (sandbox: Sandbox, limits: CodemodeLimits) =>
-  Effect.orElseSucceed(() => crash(sandbox, memoryReason(limits)));
-
-const drainJobs = (sandbox: Sandbox, limits: CodemodeLimits) =>
-  Effect.try(() => {
-    const drained = sandbox.runtime.executePendingJobs();
-
-    if (drained.error) {
-      crash(sandbox, thrownReason(sandbox, drained.error, limits));
-    } else {
-      drained.dispose();
-    }
-  }).pipe(crashOnHostFailure(sandbox, limits));
-
-const resolveCall = (
-  sandbox: Sandbox,
-  deferred: QuickJSDeferredPromise,
-  outcome: CallOutcome
+const answerToolCall = (
+  sandbox: Subprocess,
+  call: CodemodeToolCall,
+  { id, inputJson, name }: SandboxToolCall
 ) =>
-  Effect.try(() => {
-    const handle =
-      outcome.kind === "returned"
-        ? sandbox.context.newString(outcome.json)
-        : sandbox.context.newError(outcome.message);
-
-    if (outcome.kind === "returned") {
-      deferred.resolve(handle);
-    } else {
-      deferred.reject(handle);
-    }
-
-    handle.dispose();
-    deferred.dispose();
-  });
-
-const settle = (
-  sandbox: Sandbox,
-  deferred: QuickJSDeferredPromise,
-  outcome: CallOutcome,
-  limits: CodemodeLimits
-) => {
-  if (sandbox.closed || !deferred.alive) {
-    return Effect.void;
-  }
-
-  sandbox.pending.delete(deferred);
-
-  return resolveCall(sandbox, deferred, outcome).pipe(
-    Effect.andThen(drainJobs(sandbox, limits)),
-    crashOnHostFailure(sandbox, limits)
-  );
-};
-
-const appendLog = (sandbox: Sandbox, line: string) => {
-  if (sandbox.logChars >= MAX_LOG_CHARS) {
-    return;
-  }
-
-  sandbox.logChars += line.length;
-  sandbox.logs.push(
-    sandbox.logChars < MAX_LOG_CHARS ? line : "[later logs left out]"
-  );
-};
-
-const answerToolCall = Effect.fnUntraced(
-  function* answerToolCall(
-    sandbox: Sandbox,
-    call: CodemodeToolCall,
-    limits: CodemodeLimits,
-    index: number,
-    name: string,
-    inputJson: string
-  ) {
-    if (sandbox.closed) {
-      return yield* Effect.fail("The script has already finished.");
-    }
-
-    if (index > limits.toolCalls) {
-      return yield* Effect.fail(
-        `A script may call at most ${limits.toolCalls} tools; call ${index} was refused.`
-      );
-    }
-
-    return yield* Effect.tryPromise({
-      catch: (cause) =>
-        cause instanceof Error ? cause.message : String(cause),
-      try: (signal) => call(name, inputJson, signal),
-    });
-  },
-  Effect.match({
-    onFailure: (message): CallOutcome => ({ kind: "threw", message }),
-    onSuccess: (json): CallOutcome => ({ json, kind: "returned" }),
-  })
-);
-
-const installHostFunctions = (
-  sandbox: Sandbox,
-  runToolCall: RunToolCall,
-  call: CodemodeToolCall,
-  limits: CodemodeLimits
-) => {
-  const { context } = sandbox;
-
-  const callHandle = context.newFunction("call", (nameHandle, inputHandle) => {
-    const name = context.getString(nameHandle);
-    const inputJson = context.getString(inputHandle);
-    const deferred = context.newPromise();
-
-    sandbox.pending.add(deferred);
-    sandbox.calls += 1;
-
-    runToolCall(
-      Effect.yieldNow.pipe(
-        Effect.andThen(
-          answerToolCall(sandbox, call, limits, sandbox.calls, name, inputJson)
-        ),
-        Effect.flatMap((outcome) => settle(sandbox, deferred, outcome, limits))
+  Effect.tryPromise({
+    catch: (cause) => (cause instanceof Error ? cause.message : String(cause)),
+    try: (signal) => call(name, inputJson, signal),
+  }).pipe(
+    Effect.match({
+      onFailure: (message): CallOutcome => ({ kind: "threw", message }),
+      onSuccess: (json): CallOutcome => ({ json, kind: "returned" }),
+    }),
+    Effect.flatMap((outcome) =>
+      Effect.sync(() =>
+        sandbox.send({ id, kind: "answer", outcome } satisfies SandboxInbound)
       )
-    );
-
-    return deferred.handle;
-  });
-
-  const logHandle = context.newFunction("log", (lineHandle) => {
-    appendLog(sandbox, context.getString(lineHandle));
-  });
-
-  context.setProp(context.global, "__call", callHandle);
-  context.setProp(context.global, "__log", logHandle);
-  callHandle.dispose();
-  logHandle.dispose();
-};
-
-const bootstrapSource = (names: readonly string[]) =>
-  `
-"use strict";
-(() => {
-  const call = globalThis.__call;
-  const log = globalThis.__log;
-  delete globalThis.__call;
-  delete globalThis.__log;
-  const text = (value) => typeof value === "string" ? value : String(JSON.stringify(value));
-  const method = (name) => async (input) =>
-    JSON.parse(await call(name, JSON.stringify(input === undefined ? {} : input) ?? "null"));
-  const api = {};
-  for (const name of ${JSON.stringify(names)}) {
-    api[name] = method(name);
-  }
-  const write = (...values) => log(values.map(text).join(" "));
-  globalThis.${API_GLOBAL} = Object.freeze(api);
-  globalThis.console = Object.freeze({ error: write, info: write, log: write, warn: write });
-})();
-`;
-
-const scriptSource = (script: string) =>
-  `(async () => {\n${script}\n})().then((value) => JSON.stringify(value === undefined ? null : value) ?? "null")`;
-
-const evaluate = (sandbox: Sandbox, source: string, limits: CodemodeLimits) => {
-  const evaluated = sandbox.context.evalCode(source, "script.js");
-
-  return evaluated.error
-    ? Result.fail(thrownReason(sandbox, evaluated.error, limits))
-    : Result.succeed(evaluated.value);
-};
-
-const runInSandbox = Effect.fn("codemode.runInSandbox")(function* runInSandbox(
-  sandbox: Sandbox,
-  runToolCall: RunToolCall,
-  script: string,
-  names: readonly string[],
-  call: CodemodeToolCall,
-  limits: CodemodeLimits
-) {
-  installHostFunctions(sandbox, runToolCall, call, limits);
-
-  const bootstrap = evaluate(sandbox, bootstrapSource(names), limits);
-
-  if (Result.isFailure(bootstrap)) {
-    return yield* scriptFailure(sandbox, bootstrap.failure);
-  }
-
-  bootstrap.success.dispose();
-
-  const started = evaluate(sandbox, scriptSource(script), limits);
-
-  if (Result.isFailure(started)) {
-    return yield* scriptFailure(sandbox, started.failure);
-  }
-
-  const settled = sandbox.context.resolvePromise(started.success);
-
-  started.success.dispose();
-  yield* drainJobs(sandbox, limits);
-
-  const finished = yield* Effect.promise(() => settled).pipe(
-    Effect.raceFirst(Deferred.await(sandbox.crashed)),
-    Effect.mapError((reason) => scriptFailure(sandbox, reason)),
-    Effect.timeoutOption(
-      Duration.millis(Math.max(0, sandbox.deadline - Date.now()))
     )
   );
-
-  if (Option.isNone(finished)) {
-    return yield* scriptFailure(sandbox, timeoutReason(limits));
-  }
-
-  if (finished.value.error) {
-    return yield* scriptFailure(
-      sandbox,
-      thrownReason(sandbox, finished.value.error, limits)
-    );
-  }
-
-  const json = sandbox.context.getString(finished.value.value);
-
-  finished.value.value.dispose();
-
-  const returned = yield* Effect.try({
-    catch: () =>
-      scriptFailure(sandbox, "The script returned a value that is not JSON."),
-    try: () => z.json().parse(JSON.parse(json)),
-  });
-
-  return {
-    logs: [...sandbox.logs],
-    result: returned,
-  } satisfies CodemodeOutput;
-});
 
 export const runCodemodeScript = (
   script: string,
@@ -640,28 +280,66 @@ export const runCodemodeScript = (
   limits: CodemodeLimits = CODEMODE_LIMITS
 ) =>
   Effect.scoped(
-    Effect.gen(function* runInOwnSandbox() {
-      const sandbox = yield* Effect.acquireRelease(
-        openSandbox(limits),
-        closeSandbox
-      );
+    Effect.gen(function* runInOwnProcess() {
+      const finished = Deferred.makeUnsafe<
+        CodemodeOutput,
+        CodemodeScriptFailed
+      >();
+
+      const stop = (reason: string, logs: readonly string[] = []) =>
+        Deferred.doneUnsafe(
+          finished,
+          Effect.fail(new CodemodeScriptFailed({ logs, reason }))
+        );
 
       const runToolCall = yield* FiberSet.makeRuntime();
 
-      yield* Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          sandbox.closed = true;
-        })
+      const sandbox = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          Bun.spawn([process.execPath, "--no-env-file", SANDBOX_PATH], {
+            cwd: path.dirname(SANDBOX_PATH),
+            env: {},
+            ipc: (received, sender) => {
+              const message = sandboxOutboundSchema.safeParse(received).data;
+
+              if (message?.kind === "call") {
+                runToolCall(answerToolCall(sender, call, message));
+              } else if (message?.kind === "succeeded") {
+                Deferred.doneUnsafe(
+                  finished,
+                  Effect.succeed({ logs: message.logs, result: message.result })
+                );
+              } else {
+                stop(message?.reason ?? SANDBOX_STOPPED, message?.logs);
+              }
+            },
+            onExit: () => {
+              stop(SANDBOX_STOPPED);
+            },
+            serialization: "json",
+            stdio: ["ignore", "ignore", "inherit"],
+          })
+        ),
+        (running) => Effect.sync(() => running.kill("SIGKILL"))
       );
 
-      return yield* runInSandbox(
-        sandbox,
-        runToolCall,
+      sandbox.send({
+        kind: "run",
+        limits,
+        names: [...names],
         script,
-        names,
-        call,
-        limits
+      } satisfies SandboxInbound);
+
+      const outcome = yield* Deferred.await(finished).pipe(
+        Effect.timeoutOption(Duration.millis(limits.killAfterMs))
       );
+
+      return Option.isSome(outcome)
+        ? outcome.value
+        : yield* new CodemodeScriptFailed({
+            logs: [],
+            reason: timeoutReason(limits),
+          });
     })
   ).pipe(Semaphore.withPermit(sandboxPermits));
 
