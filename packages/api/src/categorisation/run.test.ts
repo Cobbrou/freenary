@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import prisma from "@freenary/db";
@@ -11,11 +11,51 @@ import {
   claimSyncRun,
   createSyncReporter,
 } from "../lib/sync-progress";
-import { dateFromIsoString } from "../lib/temporal";
-import { categoriseAfterSync, concludeRun } from "./run";
+import { dateFromInstant, dateFromIsoString } from "../lib/temporal";
+import {
+  categoriseAfterSync,
+  concludeRun,
+  matchTransfersInRun,
+  startPendingCategorisation,
+} from "./run";
+
+const UNREADABLE_STALE_TRANSFERS = "stale-read";
 
 beforeAll(async () => {
   await startTestDatabase();
+
+  await prisma.$executeRawUnsafe(`
+    CREATE OR REPLACE FUNCTION reject_taking_stale_transfers()
+    RETURNS trigger AS $$
+    BEGIN
+      IF NEW."userId" LIKE '${UNREADABLE_STALE_TRANSFERS}-%'
+        AND OLD."transfersStale" AND NOT NEW."transfersStale" THEN
+        RAISE EXCEPTION 'connection terminated';
+      END IF;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    DROP TRIGGER IF EXISTS reject_taking_stale_transfers_trigger ON "sync_run";
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER reject_taking_stale_transfers_trigger
+    BEFORE UPDATE ON "sync_run"
+    FOR EACH ROW EXECUTE FUNCTION reject_taking_stale_transfers();
+  `);
+});
+
+afterAll(async () => {
+  await prisma.$executeRawUnsafe(`
+    DROP TRIGGER IF EXISTS reject_taking_stale_transfers_trigger ON "sync_run";
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    DROP FUNCTION IF EXISTS reject_taking_stale_transfers();
+  `);
 });
 
 const memberWithPurchase = async (prefix: string) => {
@@ -214,5 +254,58 @@ describe("concludeRun", () => {
       failures: [],
       phase: "FINISHED",
     });
+  });
+});
+
+const finishRunWithStaleTransfers = (userId: string) =>
+  prisma.syncRun.update({
+    data: {
+      finishedAt: dateFromInstant(Temporal.Now.instant()),
+      phase: "FINISHED",
+      transfersStale: true,
+    },
+    where: { userId },
+  });
+
+const runFinished = async (userId: string) => {
+  const run = await prisma.syncRun.findUniqueOrThrow({ where: { userId } });
+
+  if (run.finishedAt === null) {
+    await Bun.sleep(50);
+    await runFinished(userId);
+  }
+};
+
+describe("matchTransfersInRun", () => {
+  it("records a failed run when reading stale transfers fails", async () => {
+    const { userId } = await memberWithPurchase(UNREADABLE_STALE_TRANSFERS);
+
+    await finishRunWithStaleTransfers(userId);
+    await startPendingCategorisation(userId);
+    await runFinished(userId);
+
+    expect(
+      await prisma.syncRun.findUniqueOrThrow({ where: { userId } })
+    ).toMatchObject({
+      categorised: 0,
+      failures: [{ kind: "categorisation" }],
+      phase: "FINISHED",
+    });
+  });
+
+  it("marks the transfers stale again when matching them again fails", async () => {
+    const { userId } = await memberWithPurchase("stale-rematch");
+
+    await finishRunWithStaleTransfers(userId);
+
+    expect(
+      await matchTransfersInRun(userId, null, () =>
+        Promise.reject(new Error("connection terminated"))
+      )
+    ).toEqual({ hasRematchFailed: true });
+
+    expect(
+      await prisma.syncRun.findUniqueOrThrow({ where: { userId } })
+    ).toMatchObject({ transfersStale: true });
   });
 });

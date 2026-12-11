@@ -335,6 +335,21 @@ const markTransfersStale = (userId: string) =>
     where: { userId },
   });
 
+const rematchStaleTransfers = (
+  userId: string,
+  rematch: (userId: string) => Promise<number>
+) =>
+  Effect.tryPromise(() => rematch(userId)).pipe(
+    Effect.tapError(() => retryBriefly(() => markTransfersStale(userId))),
+    Effect.matchEffect({
+      onFailure: (cause) =>
+        Effect.logWarning("Matching internal transfers failed", cause).pipe(
+          Effect.as({ hasRematchFailed: true })
+        ),
+      onSuccess: () => Effect.succeed({ hasRematchFailed: false }),
+    })
+  );
+
 export const matchTransfersInRun = (
   userId: string,
   bookedSince: Temporal.Instant | null,
@@ -344,20 +359,11 @@ export const matchTransfersInRun = (
     Effect.tryPromise(() => takeStaleTransfers(userId)).pipe(
       Effect.flatMap((areStale) =>
         areStale
-          ? Effect.tryPromise(() => rematch(userId)).pipe(
-              Effect.tapError(() =>
-                retryBriefly(() => markTransfersStale(userId))
-              )
-            )
-          : Effect.tryPromise(() => matchInternalTransfers(userId, bookedSince))
-      ),
-      Effect.matchEffect({
-        onFailure: (cause) =>
-          Effect.logWarning("Matching internal transfers failed", cause).pipe(
-            Effect.as({ hasRematchFailed: true })
-          ),
-        onSuccess: () => Effect.succeed({ hasRematchFailed: false }),
-      })
+          ? rematchStaleTransfers(userId, rematch)
+          : Effect.tryPromise(() =>
+              matchInternalTransfers(userId, bookedSince)
+            ).pipe(Effect.as({ hasRematchFailed: false }))
+      )
     )
   );
 
