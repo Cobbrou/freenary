@@ -23,8 +23,16 @@ export interface CategoryMenuRow extends CategoryRow {
   icon: IconComponent;
 }
 
+export interface CategoryMenuAction {
+  icon?: IconComponent;
+  label: string;
+  onSelect: () => void;
+}
+
 interface CategoryMenuProps<T extends CategoryMenuRow> {
+  action?: CategoryMenuAction;
   checkedValue?: string;
+  checkedValues?: readonly string[];
   className?: string;
   emptyLabel: ReactNode;
   matches?: (row: T, query: string) => boolean;
@@ -54,7 +62,9 @@ const groupsOf = <T extends CategoryMenuRow>(rows: readonly T[]) => {
 };
 
 export const CategoryMenu = <T extends CategoryMenuRow>({
+  action,
   checkedValue,
+  checkedValues,
   className,
   emptyLabel,
   matches = categoryRowMatches,
@@ -80,7 +90,16 @@ export const CategoryMenu = <T extends CategoryMenuRow>({
 
   const groups = useMemo(() => groupsOf(shown), [shown]);
 
+  const isChecked = (row: T) =>
+    checkedValues
+      ? checkedValues.includes(row.value)
+      : row.value === checkedValue;
+
   const checkedIndex = shown.findIndex((row) => row.value === checkedValue);
+
+  const checkedIndices = checkedValues
+    ? shown.flatMap((row, index) => (isChecked(row) ? [index] : []))
+    : undefined;
 
   return (
     <DropdownMenu
@@ -96,6 +115,7 @@ export const CategoryMenu = <T extends CategoryMenuRow>({
       <DropdownContent
         align="start"
         checkedIndex={checkedIndex === -1 ? undefined : checkedIndex}
+        checkedIndices={checkedIndices}
         className={cn("max-h-80 w-64 overflow-y-auto", className)}
       >
         <DropdownSearch
@@ -112,7 +132,7 @@ export const CategoryMenu = <T extends CategoryMenuRow>({
             ) : null}
             {group.rows.map(({ index, row }) => (
               <MenuItem
-                checked={row.value === checkedValue}
+                checked={isChecked(row)}
                 icon={row.icon}
                 index={index}
                 key={row.value}
@@ -124,6 +144,17 @@ export const CategoryMenu = <T extends CategoryMenuRow>({
         ))}
         {shown.length === 0 ? (
           <DropdownEmpty>{emptyLabel}</DropdownEmpty>
+        ) : null}
+        {action ? (
+          <DropdownGroup>
+            <DropdownSeparator />
+            <MenuItem
+              icon={action.icon}
+              index={shown.length}
+              label={action.label}
+              onSelect={() => action.onSelect()}
+            />
+          </DropdownGroup>
         ) : null}
       </DropdownContent>
     </DropdownMenu>

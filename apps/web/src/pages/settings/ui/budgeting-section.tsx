@@ -6,7 +6,11 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { BudgetFirstLineForm, BudgetLineList } from "@/features/budget-profile";
-import type { EditorLine, NewEditorLine } from "@/features/budget-profile";
+import type {
+  CategoryPickerProps,
+  EditorLine,
+  NewEditorLine,
+} from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 
 import { BudgetProfilePreview } from "./budget-profile-preview";
@@ -33,6 +37,7 @@ interface BudgetingSectionProps {
   loadError: ReactNode;
   moveLine: (id: string, direction: "down" | "up") => void;
   removeLine: (id: string) => void;
+  renderCategoryPicker: (picker: CategoryPickerProps) => ReactNode;
   renderNewCategoryDialog: (dialog: NewCategoryDialogSlot) => ReactNode;
   reorderLines: (lines: EditorLine[]) => void;
   reportingCurrency: ReactNode;
@@ -52,6 +57,7 @@ export const BudgetingSection = ({
   loadError,
   moveLine,
   removeLine,
+  renderCategoryPicker,
   renderNewCategoryDialog,
   reorderLines,
   reportingCurrency,
@@ -91,6 +97,7 @@ export const BudgetingSection = ({
             addLine={addLine}
             categories={categories}
             currency={currency}
+            renderCategoryPicker={renderCategoryPicker}
           />
         </SettingsSection>
       );
@@ -113,6 +120,7 @@ export const BudgetingSection = ({
           moveLine={moveLine}
           onCreateCategory={setLineIdAwaitingNewCategory}
           removeLine={removeLine}
+          renderCategoryPicker={renderCategoryPicker}
           reorderLines={reorderLines}
           updateLine={updateLine}
         />

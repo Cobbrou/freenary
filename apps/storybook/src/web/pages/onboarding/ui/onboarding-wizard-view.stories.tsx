@@ -5,7 +5,11 @@ import {
   boursorama,
   institutions,
 } from "#src/web/features/bank-connection/fixtures";
-import { categories, lines } from "#src/web/features/budget-profile/fixtures";
+import {
+  categories,
+  lines,
+  renderCategoryPicker,
+} from "#src/web/features/budget-profile/fixtures";
 import { BankConnectionPanelView } from "@/features/bank-connection/ui/bank-connection-panel-view";
 import { BudgetLineList } from "@/features/budget-profile/ui/budget-line-list";
 import { ONBOARDING_STEPS } from "@/pages/onboarding/model/steps";
@@ -39,6 +43,7 @@ const editor = (
     lines={lines}
     moveLine={fn()}
     removeLine={fn()}
+    renderCategoryPicker={renderCategoryPicker}
     reorderLines={fn()}
     updateLine={fn()}
   />

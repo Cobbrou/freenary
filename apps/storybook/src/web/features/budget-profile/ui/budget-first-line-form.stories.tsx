@@ -1,7 +1,10 @@
 import { expect, fn } from "storybook/test";
 
 import preview from "#.storybook/preview";
-import { categories } from "#src/web/features/budget-profile/fixtures";
+import {
+  categories,
+  renderCategoryPicker,
+} from "#src/web/features/budget-profile/fixtures";
 import { BudgetFirstLineForm } from "@/features/budget-profile/ui/budget-first-line-form";
 
 const meta = preview.meta({
@@ -10,6 +13,7 @@ const meta = preview.meta({
     categories,
     currency: "EUR",
     onCreateCategory: fn(),
+    renderCategoryPicker,
   },
   component: BudgetFirstLineForm,
   title: "App/Features/Budget profile/First line form",

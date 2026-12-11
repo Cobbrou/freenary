@@ -5,7 +5,10 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { assistantStatusQueryOptions } from "@/entities/assistant-subscription";
-import { useBudgetProfileEditor } from "@/features/budget-profile";
+import {
+  CategoryPicker,
+  useBudgetProfileEditor,
+} from "@/features/budget-profile";
 import type { ServerBudgetProfile } from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 import { orpc } from "@/shared/api";
@@ -206,6 +209,7 @@ const SettingsContent = ({
           loadError={budgetLoadError}
           moveLine={editor.moveLine}
           removeLine={editor.removeLine}
+          renderCategoryPicker={(picker) => <CategoryPicker {...picker} />}
           renderNewCategoryDialog={(dialog) => (
             <CustomCategoryDialog
               edited={null}

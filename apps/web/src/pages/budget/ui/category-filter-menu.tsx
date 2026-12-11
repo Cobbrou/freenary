@@ -7,27 +7,21 @@ import type {
   CategoryGroup,
   SpendingCategory,
 } from "@freenary/api/lib/taxonomy";
-import {
-  Combobox,
-  ComboboxChips,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
-} from "@freenary/ui/components/combobox";
+import { Badge } from "@freenary/ui/components/badge";
+import { Button } from "@freenary/ui/components/button";
 import { FilterIcon } from "kubai-icons-react/line";
 import { useMemo } from "react";
 
 import {
+  CategoryMenu,
   categoryGroupLabel,
   categoryLabel,
   categoryMenuIcon,
-  categoryRowMatches,
-  EMPTY_CATEGORY_FILTER,
+  filterCount,
   toggleCategory,
   toggleGroup,
 } from "@/entities/category";
-import type { CategoryFilter, CategoryRow } from "@/entities/category";
+import type { CategoryFilter, CategoryMenuRow } from "@/entities/category";
 import { m } from "@/paraglide/messages.js";
 
 interface CategoryFilterMenuProps {
@@ -35,54 +29,52 @@ interface CategoryFilterMenuProps {
   onFilterChange: (filter: CategoryFilter) => void;
 }
 
-const GROUP_PREFIX = "g:";
-const CATEGORY_PREFIX = "c:";
-const groupValue = (group: CategoryGroup) => `${GROUP_PREFIX}${group}`;
+type FilterRow = CategoryMenuRow &
+  (
+    | { category: SpendingCategory; kind: "category" }
+    | { groupKey: CategoryGroup; kind: "group" }
+  );
 
-const categoryValue = (category: SpendingCategory) =>
-  `${CATEGORY_PREFIX}${category}`;
+const groupValue = (group: CategoryGroup) => `g:${group}`;
 
-// SAFETY: only `groupValue` mints a `g:` value, and only from the taxonomy.
-const groupOf = (value: string): CategoryGroup =>
-  value.slice(GROUP_PREFIX.length) as CategoryGroup;
+const categoryValue = (category: SpendingCategory) => `c:${category}`;
 
-// SAFETY: only `categoryValue` mints a `c:` value, and only from the taxonomy.
-const categoryOf = (value: string): SpendingCategory =>
-  value.slice(CATEGORY_PREFIX.length) as SpendingCategory;
+const rowsOf = (chosenGroups: readonly CategoryGroup[]): FilterRow[] =>
+  CATEGORY_GROUPS.flatMap((groupKey) => {
+    const group = categoryGroupLabel(groupKey);
+    const groupRow: FilterRow = {
+      group,
+      groupKey,
+      icon: categoryMenuIcon(categoryGroupAppearance(groupKey)),
+      kind: "group",
+      label: m.budget_filter_category_whole_group(),
+      value: groupValue(groupKey),
+    };
+
+    if (chosenGroups.includes(groupKey)) {
+      return [groupRow];
+    }
+
+    return [
+      groupRow,
+      ...categoriesInGroup(groupKey).map((category): FilterRow => ({
+        category,
+        group,
+        icon: categoryMenuIcon(predefinedCategoryAppearance(category)),
+        kind: "category",
+        label: categoryLabel(category),
+        value: categoryValue(category),
+      })),
+    ];
+  });
 
 export const CategoryFilterMenu = ({
   filter,
   onFilterChange,
 }: CategoryFilterMenuProps) => {
-  const items = useMemo<CategoryRow[]>(() => {
-    const rows: CategoryRow[] = [];
+  const rows = useMemo(() => rowsOf(filter.groups), [filter.groups]);
 
-    for (const group of CATEGORY_GROUPS) {
-      const groupName = categoryGroupLabel(group);
-
-      rows.push({
-        group: groupName,
-        label: groupName,
-        value: groupValue(group),
-      });
-
-      if (filter.groups.includes(group)) {
-        continue;
-      }
-
-      for (const category of categoriesInGroup(group)) {
-        rows.push({
-          group: groupName,
-          label: categoryLabel(category),
-          value: categoryValue(category),
-        });
-      }
-    }
-
-    return rows;
-  }, [filter.groups]);
-
-  const values = useMemo(
+  const checkedValues = useMemo(
     () => [
       ...filter.groups.map(groupValue),
       ...filter.categories.map(categoryValue),
@@ -90,67 +82,28 @@ export const CategoryFilterMenu = ({
     [filter]
   );
 
-  const handleChange = (next: string[]) => {
-    if (next.length === 0) {
-      onFilterChange(EMPTY_CATEGORY_FILTER);
-
-      return;
-    }
-
-    const changed =
-      next.find((value) => !values.includes(value)) ??
-      values.find((value) => !next.includes(value));
-
-    if (changed === undefined) {
-      return;
-    }
-
-    onFilterChange(
-      changed.startsWith(GROUP_PREFIX)
-        ? toggleGroup(filter, groupOf(changed))
-        : toggleCategory(filter, categoryOf(changed))
-    );
-  };
+  const activeCount = filterCount(filter);
 
   return (
-    <Combobox
-      filter={categoryRowMatches}
-      items={items}
-      multiple
-      onValueChange={handleChange}
-      value={values}
-    >
-      <ComboboxChips
-        className="min-w-52"
-        clearable
-        icon={FilterIcon}
-        placeholder={m.budget_filter_category()}
-      />
-      <ComboboxContent align="start">
-        <ComboboxEmpty>{m.budget_category_search_empty()}</ComboboxEmpty>
-        <ComboboxList>
-          {(item) => {
-            // SAFETY: every row comes from `items`, built above.
-            const row = item as CategoryRow;
-            const isGroup = row.value.startsWith(GROUP_PREFIX);
-
-            return (
-              <ComboboxItem
-                icon={categoryMenuIcon(
-                  isGroup
-                    ? categoryGroupAppearance(groupOf(row.value))
-                    : predefinedCategoryAppearance(categoryOf(row.value))
-                )}
-                value={row.value}
-              >
-                <span className={isGroup ? "font-medium" : "ps-3"}>
-                  {row.label}
-                </span>
-              </ComboboxItem>
-            );
-          }}
-        </ComboboxList>
-      </ComboboxContent>
-    </Combobox>
+    <CategoryMenu
+      checkedValues={checkedValues}
+      emptyLabel={m.budget_category_search_empty()}
+      onSelect={(row) =>
+        onFilterChange(
+          row.kind === "group"
+            ? toggleGroup(filter, row.groupKey)
+            : toggleCategory(filter, row.category)
+        )
+      }
+      rows={rows}
+      searchLabel={m.budget_category_search_placeholder()}
+      trigger={<Button leadingIcon={FilterIcon} variant="tertiary" />}
+      triggerLabel={
+        <>
+          {m.budget_filter_category()}
+          {activeCount > 0 && <Badge className="ml-1.5">{activeCount}</Badge>}
+        </>
+      }
+    />
   );
 };

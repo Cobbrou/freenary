@@ -2,6 +2,7 @@ import type { CategoryEntry } from "@freenary/api/lib/categories";
 import { Button } from "@freenary/ui/components/button";
 import { useIcon } from "@freenary/ui/lib/icon-context";
 import { Reorder } from "motion/react";
+import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
 
@@ -11,6 +12,7 @@ import type {
   NewEditorLine,
 } from "../model/use-budget-profile-editor";
 import { BudgetLineRow } from "./budget-line-row";
+import type { CategoryPickerProps } from "./category-picker-view";
 
 interface BudgetLineListProps {
   addLine: (initial: NewEditorLine) => void;
@@ -21,6 +23,7 @@ interface BudgetLineListProps {
   moveLine: (id: string, direction: "down" | "up") => void;
   onCreateCategory?: (lineId: string) => void;
   removeLine: (id: string) => void;
+  renderCategoryPicker: (picker: CategoryPickerProps) => ReactNode;
   reorderLines: (lines: EditorLine[]) => void;
   updateLine: (id: string, patch: Partial<EditorLine>) => void;
 }
@@ -34,6 +37,7 @@ export const BudgetLineList = ({
   moveLine,
   onCreateCategory,
   removeLine,
+  renderCategoryPicker,
   reorderLines,
   updateLine,
 }: BudgetLineListProps) => {
@@ -61,6 +65,7 @@ export const BudgetLineList = ({
               onMove={moveLine}
               onRemove={removeLine}
               onUpdate={updateLine}
+              renderCategoryPicker={renderCategoryPicker}
             />
           ))}
         </Reorder.Group>

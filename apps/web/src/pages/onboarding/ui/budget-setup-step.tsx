@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import {
   BudgetLineList,
+  CategoryPicker,
   useBudgetProfileEditor,
 } from "@/features/budget-profile";
 import { orpc } from "@/shared/api";
@@ -36,6 +37,7 @@ export const BudgetSetupStep = ({
             lines={editor.lines}
             moveLine={editor.moveLine}
             removeLine={editor.removeLine}
+            renderCategoryPicker={(picker) => <CategoryPicker {...picker} />}
             reorderLines={editor.reorderLines}
             updateLine={editor.updateLine}
           />

@@ -3,19 +3,21 @@ import { Button } from "@freenary/ui/components/button";
 import { Field, FieldLabel } from "@freenary/ui/components/field";
 import { Input } from "@freenary/ui/components/input";
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
 import { AmountInput } from "@/shared/ui/amount-input";
 
 import { budgetableCategories } from "../model/budget-categories";
 import type { NewEditorLine } from "../model/use-budget-profile-editor";
-import { CategoryPicker } from "./category-picker";
+import type { CategoryPickerProps } from "./category-picker-view";
 
 interface BudgetFirstLineFormProps {
   addLine: (initial: NewEditorLine) => void;
   categories: CategoryEntry[];
   currency: string;
   onCreateCategory?: () => void;
+  renderCategoryPicker: (picker: CategoryPickerProps) => ReactNode;
 }
 
 const NO_CATEGORY_CHOSEN = "";
@@ -25,6 +27,7 @@ export const BudgetFirstLineForm = ({
   categories,
   currency,
   onCreateCategory,
+  renderCategoryPicker,
 }: BudgetFirstLineFormProps) => {
   const fieldId = useId();
   const [categoryKey, setCategoryKey] = useState(NO_CATEGORY_CHOSEN);
@@ -43,14 +46,14 @@ export const BudgetFirstLineForm = ({
         <FieldLabel htmlFor={`${fieldId}-category`}>
           {m.settings_field_category()}
         </FieldLabel>
-        <CategoryPicker
-          categories={budgetableCategories(categories)}
-          fillsWidth
-          id={`${fieldId}-category`}
-          onCreateRequest={onCreateCategory}
-          onSelect={setCategoryKey}
-          value={categoryKey}
-        />
+        {renderCategoryPicker({
+          categories: budgetableCategories(categories),
+          fillsWidth: true,
+          id: `${fieldId}-category`,
+          onCreateRequest: onCreateCategory,
+          onSelect: setCategoryKey,
+          value: categoryKey,
+        })}
       </Field>
 
       <Field className="min-w-0 sm:flex-1">

@@ -1,7 +1,11 @@
 import { fn } from "storybook/test";
 
 import preview from "#.storybook/preview";
-import { categories, lines } from "#src/web/features/budget-profile/fixtures";
+import {
+  categories,
+  lines,
+  renderCategoryPicker,
+} from "#src/web/features/budget-profile/fixtures";
 import { BudgetMonthSectionView } from "@/pages/settings/ui/budget-month-section-view";
 import { BudgetingSection } from "@/pages/settings/ui/budgeting-section";
 import { CustomCategoryDialogView } from "@/pages/settings/ui/custom-category-dialog-view";
@@ -27,6 +31,7 @@ const meta = preview.meta({
     loadError: null,
     moveLine: fn(),
     removeLine: fn(),
+    renderCategoryPicker,
     renderNewCategoryDialog: (dialog) => (
       <CustomCategoryDialogView
         edited={null}

@@ -1,7 +1,11 @@
 import { fn } from "storybook/test";
 
 import preview from "#.storybook/preview";
-import { categories, lines } from "#src/web/features/budget-profile/fixtures";
+import {
+  categories,
+  lines,
+  renderCategoryPicker,
+} from "#src/web/features/budget-profile/fixtures";
 import { BudgetLineList } from "@/features/budget-profile/ui/budget-line-list";
 import { BudgetSetupStepView } from "@/pages/onboarding/ui/budget-setup-step-view";
 
@@ -14,6 +18,7 @@ const editor = (
     lines={lines}
     moveLine={fn()}
     removeLine={fn()}
+    renderCategoryPicker={renderCategoryPicker}
     reorderLines={fn()}
     updateLine={fn()}
   />

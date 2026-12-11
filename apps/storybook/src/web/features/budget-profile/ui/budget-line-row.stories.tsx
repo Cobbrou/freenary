@@ -7,7 +7,7 @@ import { budgetableCategories } from "@/features/budget-profile/model/budget-cat
 import type { EditorLine } from "@/features/budget-profile/model/use-budget-profile-editor";
 import { BudgetLineRow } from "@/features/budget-profile/ui/budget-line-row";
 
-import { categories, lines } from "../fixtures";
+import { categories, lines, renderCategoryPicker } from "../fixtures";
 
 const [rent] = lines;
 
@@ -33,6 +33,7 @@ const EditableBudgetLine = ({
         line={line}
         onMove={onMove}
         onRemove={onRemove}
+        renderCategoryPicker={renderCategoryPicker}
         onUpdate={(_id, patch) =>
           setLine((previous) => ({ ...previous, ...patch }))
         }

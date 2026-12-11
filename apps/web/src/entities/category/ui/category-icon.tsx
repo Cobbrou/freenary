@@ -127,8 +127,8 @@ export const CategoryIcon = ({
     <div
       className={cn(
         "flex shrink-0 items-center justify-center rounded-full",
-        bg,
-        className
+        className,
+        bg
       )}
     >
       <IconComponent variant="fill" />

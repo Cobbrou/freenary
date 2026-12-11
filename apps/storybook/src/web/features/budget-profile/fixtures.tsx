@@ -1,6 +1,8 @@
 import { predefinedCategoryGroups } from "@freenary/api/lib/categories";
 
 import type { EditorLine } from "@/features/budget-profile/model/use-budget-profile-editor";
+import { CategoryPickerView } from "@/features/budget-profile/ui/category-picker-view";
+import type { CategoryPickerProps } from "@/features/budget-profile/ui/category-picker-view";
 
 export const categories = predefinedCategoryGroups().flatMap(
   ({ categories: entries, group }) => [group, ...entries]
@@ -30,3 +32,15 @@ export const lines: EditorLine[] = [
     label: "Phone plan",
   },
 ];
+
+const noop = () => null;
+
+export const renderCategoryPicker = (picker: CategoryPickerProps) => (
+  <CategoryPickerView
+    {...picker}
+    isSearching={false}
+    onOpenChange={noop}
+    onQueryChange={noop}
+    suggestions={[]}
+  />
+);

@@ -1,6 +1,6 @@
 import { Button } from "@freenary/ui/components/button";
 import { useState } from "react";
-import { fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import preview from "#.storybook/preview";
 import { CategoryMenu } from "@/entities/category/ui/category-menu";
@@ -41,20 +41,39 @@ const rows = [
 
 const ControlledCategoryMenu = ({
   initial,
+  multiple = false,
+  onCreate,
   onSelect,
 }: {
   initial?: string;
+  multiple?: boolean;
+  onCreate?: () => void;
   onSelect: (value: string) => void;
 }) => {
-  const [checked, setChecked] = useState(initial);
-  const label = rows.find((row) => row.value === checked)?.label ?? "Category";
+  const [checked, setChecked] = useState<string[]>(initial ? [initial] : []);
+  const label = multiple
+    ? `Categories (${checked.length})`
+    : (rows.find((row) => row.value === checked[0])?.label ?? "Category");
 
   return (
     <CategoryMenu
-      checkedValue={checked}
+      action={
+        onCreate ? { label: "New category…", onSelect: onCreate } : undefined
+      }
+      checkedValue={multiple ? undefined : checked[0]}
+      checkedValues={multiple ? checked : undefined}
       emptyLabel="No category matches"
       onSelect={(row) => {
-        setChecked(row.value);
+        setChecked((previous) => {
+          if (!multiple) {
+            return [row.value];
+          }
+
+          return previous.includes(row.value)
+            ? previous.filter((value) => value !== row.value)
+            : [...previous, row.value];
+        });
+
         onSelect(row.value);
       }}
       rows={rows}
@@ -91,5 +110,29 @@ export const NoMatch = meta.story({
     );
 
     await userEvent.type(search, "zzz");
+  },
+});
+
+export const Multiple = meta.story({
+  args: { initial: "groceries", multiple: true },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Categories (1)" })
+    );
+  },
+});
+
+export const WithAction = meta.story({
+  args: { onCreate: fn() },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Category" }));
+
+    const page = within(canvasElement.ownerDocument.body);
+
+    await waitFor(() =>
+      expect(
+        page.getByRole("menuitem", { name: "New category…" })
+      ).toBeVisible()
+    );
   },
 });

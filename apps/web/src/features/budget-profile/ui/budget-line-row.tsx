@@ -8,7 +8,7 @@ import { useSurface } from "@freenary/ui/lib/surface-context";
 import { cn } from "@freenary/ui/lib/utils";
 import { GripVerticalIcon, TrashIcon } from "kubai-icons-react/line";
 import { Reorder, useDragControls } from "motion/react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useState } from "react";
 
 import { categoryEntryLabel } from "@/entities/category";
@@ -16,7 +16,7 @@ import { m } from "@/paraglide/messages.js";
 import { AmountInput } from "@/shared/ui/amount-input";
 
 import type { EditorLine } from "../model/use-budget-profile-editor";
-import { CategoryPicker } from "./category-picker";
+import type { CategoryPickerProps } from "./category-picker-view";
 
 interface BudgetLineRowProps {
   categories: CategoryEntry[];
@@ -27,6 +27,7 @@ interface BudgetLineRowProps {
   onMove: (id: string, direction: "down" | "up") => void;
   onRemove: (id: string) => void;
   onUpdate: (id: string, patch: Partial<EditorLine>) => void;
+  renderCategoryPicker: (picker: CategoryPickerProps) => ReactNode;
 }
 
 export const BudgetLineRow = ({
@@ -38,6 +39,7 @@ export const BudgetLineRow = ({
   onMove,
   onRemove,
   onUpdate,
+  renderCategoryPicker,
 }: BudgetLineRowProps) => {
   const handleOnlyDragControls = useDragControls();
   const [isDragging, setIsDragging] = useState(false);
@@ -106,14 +108,13 @@ export const BudgetLineRow = ({
             value={line.amountInput}
           />
 
-          <CategoryPicker
-            categories={categories}
-            onCreateRequest={
-              onCreateCategory && (() => onCreateCategory(line.id))
-            }
-            onSelect={(categoryKey) => onUpdate(line.id, { categoryKey })}
-            value={line.categoryKey}
-          />
+          {renderCategoryPicker({
+            categories,
+            onCreateRequest:
+              onCreateCategory && (() => onCreateCategory(line.id)),
+            onSelect: (categoryKey) => onUpdate(line.id, { categoryKey }),
+            value: line.categoryKey,
+          })}
 
           <Button
             onClick={() => onRemove(line.id)}

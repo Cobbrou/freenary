@@ -5,7 +5,7 @@ import preview from "#.storybook/preview";
 import type { EditorLine } from "@/features/budget-profile/model/use-budget-profile-editor";
 import { BudgetLineList } from "@/features/budget-profile/ui/budget-line-list";
 
-import { categories, lines } from "../fixtures";
+import { categories, lines, renderCategoryPicker } from "../fixtures";
 
 const moved = (current: EditorLine[], id: string, direction: "down" | "up") => {
   const from = current.findIndex((line) => line.id === id);
@@ -58,6 +58,7 @@ const EditableBudgetLines = ({
       removeLine={(id) =>
         setCurrent((previous) => previous.filter((line) => line.id !== id))
       }
+      renderCategoryPicker={renderCategoryPicker}
       reorderLines={setCurrent}
       updateLine={(id, patch) =>
         setCurrent((previous) =>

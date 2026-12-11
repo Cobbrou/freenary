@@ -693,6 +693,7 @@
   "budget_filter_amount_under": "Under {amount}",
   "budget_filter_amount_upto": "Up to {amount}",
   "budget_filter_category": "Category",
+  "budget_filter_category_whole_group": "Whole group",
   "budget_filter_clear_all": "Clear all",
   "budget_filter_exclusion_any": "All excluded",
   "budget_filter_exclusion_merchant": "Merchant",

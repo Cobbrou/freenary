@@ -702,6 +702,7 @@
   "budget_filter_amount_under": "Moins de {amount}",
   "budget_filter_amount_upto": "Jusqu’à {amount}",
   "budget_filter_category": "Catégorie",
+  "budget_filter_category_whole_group": "Tout le groupe",
   "budget_filter_clear_all": "Tout effacer",
   "budget_filter_exclusion_any": "Toutes les exclusions",
   "budget_filter_exclusion_merchant": "Marchand",

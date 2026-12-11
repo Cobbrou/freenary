@@ -1,4 +1,5 @@
 @import "@freenary/ui/globals.css";
+@source "../..";
 
 /* The assistant writes Markdown, and Preflight strips every element it uses
    back to bare text. These are the rules that give a rendered answer its
