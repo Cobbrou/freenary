@@ -11,7 +11,7 @@ import {
 } from "../categorisation/own-counterparty";
 import {
   categoriseAfterSync,
-  hasStaleTransfers,
+  concludeRun,
   matchTransfersInRun,
   startPendingCategorisation,
 } from "../categorisation/run";
@@ -816,7 +816,11 @@ export const concludeSync = Effect.fnUntraced(function* concludeSync(
   expireConnection: () => Promise<void>
 ) {
   if (failures.some((failure) => failure.needsReconnect)) {
-    yield* Effect.promise(expireConnection);
+    yield* Effect.tryPromise(expireConnection).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logError("Expiring a bank connection failed", cause)
+      )
+    );
   }
 
   return failures.map((failure) => failure.message);
@@ -890,6 +894,13 @@ const syncEveryConnection = (
     Effect.map((failures) => failures.filter((failure) => failure !== null))
   );
 
+const SYNC_RUN_FAILED = {
+  kind: "sync-run",
+} as const satisfies BudgetPipelineReason;
+
+const syncRunFailure = (cause: unknown) =>
+  new BudgetPipelineFailed({ cause, reason: SYNC_RUN_FAILED });
+
 const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
   userId: string,
   connectionId: string | undefined,
@@ -903,22 +914,24 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
     where.id = connectionId;
   }
 
-  const storedConnections = yield* Effect.promise(() =>
-    prisma.bankConnection.findMany({
-      include: {
-        accounts: {
-          select: {
-            currency: true,
-            id: true,
-            providerAccountId: true,
-            type: true,
+  const storedConnections = yield* Effect.tryPromise({
+    catch: syncRunFailure,
+    try: () =>
+      prisma.bankConnection.findMany({
+        include: {
+          accounts: {
+            select: {
+              currency: true,
+              id: true,
+              providerAccountId: true,
+              type: true,
+            },
+            where: { inConsent: true },
           },
-          where: { inConsent: true },
         },
-      },
-      where,
-    })
-  );
+        where,
+      }),
+  });
 
   const connections = storedConnections.map((connection) => ({
     ...connection,
@@ -928,9 +941,11 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
         : instantFromDate(connection.lastSyncedAt),
   }));
 
-  const oldestPending = yield* Effect.promise(() =>
-    oldestPendingDate(connections.map((connection) => connection.id))
-  );
+  const oldestPending = yield* Effect.tryPromise({
+    catch: syncRunFailure,
+    try: () =>
+      oldestPendingDate(connections.map((connection) => connection.id)),
+  });
 
   const connectionFailures = yield* syncEveryConnection(
     connections,
@@ -939,15 +954,20 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
     force
   );
 
-  yield* Effect.promise(() => refreshExchangeRatesNow());
+  yield* Effect.tryPromise({
+    catch: syncRunFailure,
+    try: () => refreshExchangeRatesNow(),
+  });
 
   const importedSince = earliestImportedDay(connections, force, oldestPending);
-  const matching = yield* Effect.promise(() =>
-    matchTransfersInRun(
-      userId,
-      importedSince === null ? null : instantOfPlainDate(importedSince)
-    )
-  );
+  const matching = yield* Effect.tryPromise({
+    catch: syncRunFailure,
+    try: () =>
+      matchTransfersInRun(
+        userId,
+        importedSince === null ? null : instantOfPlainDate(importedSince)
+      ),
+  });
 
   const { categorised, failure } = yield* categoriseAfterSync(
     userId,
@@ -978,20 +998,14 @@ export const startAccountSync = async (
   const reporter = createSyncReporter(userId, "IMPORTING", claimedAt);
 
   background.run(
-    runSyncAccounts(userId, connectionId, force, reporter, claimedAt).pipe(
-      Effect.tapCause(Effect.logError),
-      Effect.matchCauseEffect({
-        onFailure: () => Effect.promise(() => reporter.finished()),
-        onSuccess: ({ matching, ...outcome }) =>
-          Effect.promise(async () => {
-            await reporter.finishedWith(outcome);
-
-            if (await hasStaleTransfers(userId, matching)) {
-              await startPendingCategorisation(userId);
-            }
-          }),
-      }),
-      Effect.onInterrupt(() => Effect.promise(() => reporter.finished()))
+    concludeRun(
+      runSyncAccounts(userId, connectionId, force, reporter, claimedAt),
+      {
+        reporter,
+        startAgain: startPendingCategorisation,
+        userId,
+        whenItFails: SYNC_RUN_FAILED,
+      }
     )
   );
 

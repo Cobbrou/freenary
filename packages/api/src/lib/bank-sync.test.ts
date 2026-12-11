@@ -47,7 +47,6 @@ const reporter: SyncReporter = {
   accountsDiscovered: () => Promise.resolve(),
   categorised: () => Promise.resolve(),
   categorisingStarted: () => Promise.resolve(),
-  finished: () => Promise.resolve(),
   finishedWith: () => Promise.resolve(),
   heartbeat: () => Promise.resolve(),
   transactionsImported: () => Promise.resolve(),
