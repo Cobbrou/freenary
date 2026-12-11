@@ -22,7 +22,7 @@ import { useSessionRevocation } from "../model/use-session-revocation";
 import { SecurityRowsSkeleton } from "./security-rows-skeleton";
 import { SecuritySessionRow } from "./security-session-row";
 import { SettingsRowList } from "./settings-row-list";
-import { SettingsPane } from "./settings-section";
+import { SettingsCard, SettingsPane } from "./settings-section";
 
 interface SecuritySessionsSectionProps {
   isPending: boolean;
@@ -156,7 +156,7 @@ export const SecuritySessionsSection = ({
       description={m.settings_sessions_description()}
       title={m.settings_tab_sessions()}
     >
-      {renderRows()}
+      <SettingsCard>{renderRows()}</SettingsCard>
     </SettingsPane>
   );
 };

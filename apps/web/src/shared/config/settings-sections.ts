@@ -1,30 +1,33 @@
 export const SETTINGS_SECTIONS = [
-  "profile",
-  "appearance",
-  "notifications",
-  "assistant",
+  "account",
+  "devices",
+  "preferences",
   "bank-accounts",
   "budget",
-  "categories",
-  "sign-in",
-  "sessions",
-  "api-keys",
+  "assistant",
   "export",
   "services",
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
-export const DEFAULT_SETTINGS_SECTION = "appearance" satisfies SettingsSection;
+export const DEFAULT_SETTINGS_SECTION = "account" satisfies SettingsSection;
 
 export const OPERATOR_SETTINGS_SECTIONS: ReadonlySet<SettingsSection> = new Set(
   ["services"]
 );
 
 const MERGED_SETTINGS_SECTIONS: ReadonlyMap<string, SettingsSection> = new Map([
+  ["api-keys", "devices"],
+  ["appearance", "preferences"],
+  ["categories", "budget"],
   ["connections", "bank-accounts"],
   ["integrations", "services"],
-  ["security", "sign-in"],
+  ["notifications", "preferences"],
+  ["profile", "account"],
+  ["security", "account"],
+  ["sessions", "devices"],
+  ["sign-in", "account"],
 ]);
 
 export const isSettingsSection = (

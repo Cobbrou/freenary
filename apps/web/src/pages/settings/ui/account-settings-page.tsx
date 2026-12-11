@@ -194,6 +194,11 @@ export const AccountSettingsPage = () => {
   const overview = useQuery(orpc.portfolio.getOverview.queryOptions());
   const instanceStatus = useQuery(orpc.instance.status.queryOptions());
   const assistantStatus = useQuery(assistantStatusQueryOptions());
+  const standing = operatorStandingOf({
+    isOperator: instanceStatus.data?.isOperator,
+    isPending: instanceStatus.isPending,
+  });
+
   const account = overview.data?.accounts.find(
     (candidate) => candidate.id === accountId
   );
@@ -217,12 +222,9 @@ export const AccountSettingsPage = () => {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 pb-20 lg:flex-row lg:gap-10">
       <SettingsNav
-        hidden={hiddenSectionsOf(assistantStatus.data)}
+        hidden={hiddenSectionsOf(assistantStatus.data, standing)}
         section="bank-accounts"
-        standing={operatorStandingOf({
-          isOperator: instanceStatus.data?.isOperator,
-          isPending: instanceStatus.isPending,
-        })}
+        standing={standing}
       />
 
       <div className="flex max-w-3xl min-w-0 flex-1 flex-col gap-3">
@@ -232,7 +234,7 @@ export const AccountSettingsPage = () => {
           to="/settings"
         >
           <ChevronLeftIcon aria-hidden="true" className="size-4" />
-          {m.settings_tab_bank_accounts()}
+          {m.settings_tab_banks()}
         </Link>
         {renderContent()}
       </div>

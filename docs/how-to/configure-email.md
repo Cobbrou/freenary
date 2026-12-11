@@ -7,7 +7,7 @@ This page connects Freenary to an email provider, so it can send one-time codes:
 
 ## Before you start
 
-- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the **Services** list in **Settings**.
+- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the **Server** page in **Settings**.
 - To use **Settings**, you finished your own onboarding: until then every page of the app, including **Settings**, sends you back to onboarding. See [First run and the operator](../explanation/first-run-and-operator.md#onboarding). The `.env` way works at any time.
 - You have a sender address, for example `Freenary <no-reply@example.com>`.
 - For Resend, you have a Resend API key. For SMTP, you have the host name of the mail server, and its user and password if it asks for them.
@@ -18,7 +18,7 @@ This page connects Freenary to an email provider, so it can send one-time codes:
 
 ### In the app
 
-1. Open **Settings** › **Services**. Find **Email delivery** and select **Set up**.
+1. Open **Settings** › **Server**. Find **Email delivery** and select **Set up**.
 2. Select **Resend** or **SMTP**, then select **Continue**.
 3. Enter the sender in **Sender address**.
 4. For Resend, paste the key in **API key**. For SMTP, enter the mail server in **Host**, then open **More options** to fill **Port**, **Implicit TLS**, **User** and **Password** if your server needs them.
@@ -64,7 +64,7 @@ This page connects Freenary to an email provider, so it can send one-time codes:
    The answer contains `"emailDelivery":true`. Before you set up email, it contains `"emailDelivery":false`.
 
 2. Sign out. The sign-in form now shows **Forgot password?**. Select it and send a reset code to your own address. The email arrives with the subject `Your Freenary code`.
-3. In **Settings** › **Services**, the **Email delivery** row reads **Configured · Resend** or **Configured · SMTP**, or **Set by your server · …** when the values come from `.env`.
+3. In **Settings** › **Server**, the **Email delivery** row reads **Configured · Resend** or **Configured · SMTP**, or **Set by your server · …** when the values come from `.env`.
 
 ## If something goes wrong
 

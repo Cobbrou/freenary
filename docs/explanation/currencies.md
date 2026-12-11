@@ -26,7 +26,7 @@ Account balances list every currency the account holds, such as `€1,200.00 · 
 
 ## The reporting currency
 
-Totals add up money from different currencies, so Freenary converts them into one currency, the reporting currency. Each member chooses it in **Settings** › **Budget** under **Reporting currency**. **Automatic** follows the currency most of the member's current accounts use, and falls back to every account, then to euros. The choice is stored in the `reportingCurrency` column of the `user` table; empty means automatic. The list offers euros and every currency Frankfurter lists; the server keeps that list for 24 hours after a successful answer. When Frankfurter does not answer within 5 seconds or fails, the list offers euros and the currencies that have stored rates. Saving any currency other than **Automatic** starts a download of the missing rates.
+Totals add up money from different currencies, so Freenary converts them into one currency, the reporting currency. Each member chooses it in **Settings** › **Budget & categories** under **Reporting currency**. **Automatic** follows the currency most of the member's current accounts use, and falls back to every account, then to euros. The choice is stored in the `reportingCurrency` column of the `user` table; empty means automatic. The list offers euros and every currency Frankfurter lists; the server keeps that list for 24 hours after a successful answer. When Frankfurter does not answer within 5 seconds or fails, the list offers euros and the currencies that have stored rates. Saving any currency other than **Automatic** starts a download of the missing rates.
 
 These figures are in the reporting currency:
 

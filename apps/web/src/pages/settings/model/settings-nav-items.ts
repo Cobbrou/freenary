@@ -1,15 +1,11 @@
 import {
   ArchiveDown,
-  Bell,
   BotSparkle,
   CurrencyDollar,
-  KeyRound,
   Landmark,
   Laptop,
   Palette,
   ServerCog,
-  ShieldLock,
-  Tags,
   User,
 } from "kubai-icons-react";
 import type { KubaiIconComponent } from "kubai-icons-react";
@@ -39,112 +35,70 @@ interface SettingsNavCategory {
 
 export const SETTINGS_NAV_CATEGORIES = [
   {
-    id: "account",
+    id: "you",
     items: [
       {
         color: CHART_COLOR_VARS.blue,
         icon: User,
-        label: m.settings_tab_profile,
-        section: "profile",
+        label: m.settings_tab_account,
+        section: "account",
       },
-    ],
-    label: m.settings_nav_group_account,
-  },
-  {
-    id: "preferences",
-    items: [
+      {
+        color: CHART_COLOR_VARS.purple,
+        icon: Laptop,
+        label: m.settings_tab_devices,
+        section: "devices",
+      },
       {
         color: CHART_COLOR_VARS.pink,
         icon: Palette,
-        label: m.settings_tab_appearance,
-        section: "appearance",
+        label: m.settings_tab_preferences,
+        section: "preferences",
+      },
+    ],
+    label: m.settings_nav_group_you,
+  },
+  {
+    id: "money",
+    items: [
+      {
+        color: CHART_COLOR_VARS.blue,
+        icon: Landmark,
+        label: m.settings_tab_banks,
+        section: "bank-accounts",
       },
       {
-        color: CHART_COLOR_VARS.orange,
-        icon: Bell,
-        label: m.settings_tab_notifications,
-        section: "notifications",
+        color: CHART_COLOR_VARS.green,
+        icon: CurrencyDollar,
+        label: m.settings_tab_budget_categories,
+        section: "budget",
       },
+    ],
+    label: m.settings_nav_group_money,
+  },
+  {
+    id: "more",
+    items: [
       {
         color: CHART_COLOR_VARS.purple,
         icon: BotSparkle,
         label: m.settings_tab_assistant,
         section: "assistant",
       },
-    ],
-    label: m.settings_nav_group_preferences,
-  },
-  {
-    id: "finances",
-    items: [
-      {
-        color: CHART_COLOR_VARS.blue,
-        icon: Landmark,
-        label: m.settings_tab_bank_accounts,
-        section: "bank-accounts",
-      },
-      {
-        color: CHART_COLOR_VARS.green,
-        icon: CurrencyDollar,
-        label: m.settings_tab_budget,
-        section: "budget",
-      },
-      {
-        color: CHART_COLOR_VARS.orange,
-        icon: Tags,
-        label: m.settings_tab_categories,
-        section: "categories",
-      },
-    ],
-    label: m.settings_nav_group_finances,
-  },
-  {
-    id: "security",
-    items: [
-      {
-        color: CHART_COLOR_VARS.purple,
-        icon: ShieldLock,
-        label: m.settings_tab_sign_in,
-        section: "sign-in",
-      },
-      {
-        color: CHART_COLOR_VARS.purple,
-        icon: Laptop,
-        label: m.settings_tab_sessions,
-        section: "sessions",
-      },
-      {
-        color: CHART_COLOR_VARS.purple,
-        icon: KeyRound,
-        label: m.settings_tab_api_keys,
-        section: "api-keys",
-      },
-    ],
-    label: m.settings_nav_group_security,
-  },
-  {
-    id: "data",
-    items: [
       {
         color: CHART_COLOR_VARS.green,
         icon: ArchiveDown,
-        label: m.settings_tab_export,
+        label: m.settings_tab_data,
         section: "export",
       },
-    ],
-    label: m.settings_nav_group_data,
-  },
-  {
-    id: "instance",
-    items: [
       {
         color: CHART_COLOR_VARS.grey,
         icon: ServerCog,
-        label: m.settings_tab_services,
+        label: m.settings_tab_server,
         section: "services",
       },
     ],
-    label: m.settings_nav_group_instance,
+    label: m.settings_nav_group_more,
   },
 ] as const satisfies readonly SettingsNavCategory[];
 
@@ -171,13 +125,16 @@ export const operatorStandingOf = ({
 
 const NOTHING_HIDDEN: ReadonlySet<SettingsSection> = new Set();
 
-export const hiddenSectionsOf = (
-  status: SubscriptionStatus | undefined
-): ReadonlySet<SettingsSection> =>
-  showsSubscriptionSettings(status) ? NOTHING_HIDDEN : new Set(["assistant"]);
-
 export const showsServices = (standing: OperatorStanding): boolean =>
   standing === "operator";
+
+export const hiddenSectionsOf = (
+  status: SubscriptionStatus | undefined,
+  standing: OperatorStanding
+): ReadonlySet<SettingsSection> =>
+  showsSubscriptionSettings(status) || showsServices(standing)
+    ? NOTHING_HIDDEN
+    : new Set(["assistant"]);
 
 export const isSectionShownTo = (
   section: SettingsSection,

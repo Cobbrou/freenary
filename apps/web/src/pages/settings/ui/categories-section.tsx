@@ -33,6 +33,7 @@ import { categoryParentOptions } from "../model/category-parent-options";
 import { editedOf, toCustomCategoryTree } from "../model/category-sections";
 import { useCustomCategoryActions } from "../model/use-custom-category-actions";
 import type { EditedCustomCategory } from "../model/use-custom-category-form";
+import { CategoryQuickCreateForm } from "./category-quick-create-form";
 import {
   CATEGORY_CHIP_BOX,
   CATEGORY_COUNT_TEXT,
@@ -41,8 +42,12 @@ import {
   ROW_ABOVE_HOVER_FILL,
 } from "./category-row";
 import { CustomCategoryDialog } from "./custom-category-dialog";
-import { RecategoriseSection } from "./recategorise-section";
-import { SETTINGS_BLEED, SettingsPane } from "./settings-section";
+import {
+  SETTINGS_BLEED,
+  SettingsCard,
+  SettingsPane,
+  SettingsSection,
+} from "./settings-section";
 
 type CategoryEditorState = EditedCustomCategory | "new" | null;
 
@@ -223,8 +228,6 @@ export const CategoriesSection = ({
         title={m.settings_tab_categories()}
       >
         {loadError}
-
-        <RecategoriseSection />
       </SettingsPane>
     );
   }
@@ -232,135 +235,146 @@ export const CategoriesSection = ({
   return (
     <SettingsPane
       action={
-        <Button
-          disabled={isPending}
-          leadingIcon={PlusIcon}
-          onClick={() => setCategoryEditor("new")}
-          variant="tertiary"
-        >
-          {m.settings_category_new()}
-        </Button>
+        tree.length === 0 ? null : (
+          <Button
+            disabled={isPending}
+            leadingIcon={PlusIcon}
+            onClick={() => setCategoryEditor("new")}
+            variant="tertiary"
+          >
+            {m.settings_category_new()}
+          </Button>
+        )
       }
       description={m.settings_categories_description()}
       title={m.settings_tab_categories()}
     >
       {isPending ? (
-        <div aria-busy="true">
-          <output className="sr-only">{m.settings_categories_loading()}</output>
-          <div
-            aria-hidden="true"
-            className={cn("flex flex-col", SETTINGS_BLEED)}
-          >
-            {Array.from({ length: SKELETON_GROUPS }, (_, i) => (
-              <div className={cn("flex items-center px-3", control)} key={i}>
-                <Skeleton className="h-3 w-40" />
-              </div>
-            ))}
+        <SettingsCard>
+          <div aria-busy="true">
+            <output className="sr-only">
+              {m.settings_categories_loading()}
+            </output>
+            <div
+              aria-hidden="true"
+              className={cn("flex flex-col", SETTINGS_BLEED)}
+            >
+              {Array.from({ length: SKELETON_GROUPS }, (_, i) => (
+                <div className={cn("flex items-center px-3", control)} key={i}>
+                  <Skeleton className="h-3 w-40" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </SettingsCard>
       ) : (
         tree.length === 0 && (
-          <p className="text-muted-foreground">
-            {m.settings_categories_empty()}
-          </p>
+          <SettingsSection
+            description={m.settings_categories_empty()}
+            title={m.settings_categories_empty_title()}
+          >
+            <CategoryQuickCreateForm parentOptions={parentOptions} />
+          </SettingsSection>
         )
       )}
       {tree.length > 0 ? (
-        <SizeProvider size={LIST_SIZE}>
-          <div
-            className={cn("relative flex flex-col", SETTINGS_BLEED)}
-            ref={listRef}
-            {...hover.handlers}
-          >
-            <FluidHoverHighlight
-              className={shape.bg}
-              hidden={hover.activeIndex === null}
-              hover={hover}
-            />
-            <Accordion
-              className="w-full max-w-none gap-0"
-              onValueChange={(next: string[]) => changeOpenGroups(next)}
-              type="multiple"
-              value={openGroups}
+        <SettingsCard>
+          <SizeProvider size={LIST_SIZE}>
+            <div
+              className={cn("relative flex flex-col", SETTINGS_BLEED)}
+              ref={listRef}
+              {...hover.handlers}
             >
-              <ul className="flex flex-col">
-                {tree.map(({ children, group }) => {
-                  const fallbackLabel = catchAllCategoryLabelOf(group.key);
-                  const isUsersOwnCategoryWithoutSubcategories =
-                    group.isCustom && children.length === 0;
+              <FluidHoverHighlight
+                className={shape.bg}
+                hidden={hover.activeIndex === null}
+                hover={hover}
+              />
+              <Accordion
+                className="w-full max-w-none gap-0"
+                onValueChange={(next: string[]) => changeOpenGroups(next)}
+                type="multiple"
+                value={openGroups}
+              >
+                <ul className="flex flex-col">
+                  {tree.map(({ children, group }) => {
+                    const fallbackLabel = catchAllCategoryLabelOf(group.key);
+                    const isUsersOwnCategoryWithoutSubcategories =
+                      group.isCustom && children.length === 0;
 
-                  if (isUsersOwnCategoryWithoutSubcategories) {
+                    if (isUsersOwnCategoryWithoutSubcategories) {
+                      return (
+                        <CategoryRow
+                          entry={group}
+                          fallbackLabel={fallbackLabel}
+                          index={hoverIndices.get(group.key) ?? 0}
+                          isDeleting={isDeleting}
+                          isMoving={isMoving}
+                          key={group.key}
+                          onDelete={deleteCategory}
+                          onEdit={(edited) =>
+                            setCategoryEditor(editedOf(edited))
+                          }
+                          onMove={moveCategory}
+                          registerItem={hover.registerItem}
+                        />
+                      );
+                    }
+
                     return (
-                      <CategoryRow
-                        entry={group}
-                        fallbackLabel={fallbackLabel}
-                        index={hoverIndices.get(group.key) ?? 0}
-                        isDeleting={isDeleting}
-                        isMoving={isMoving}
-                        key={group.key}
-                        onDelete={deleteCategory}
-                        onEdit={(edited) => setCategoryEditor(editedOf(edited))}
-                        onMove={moveCategory}
-                        registerItem={hover.registerItem}
-                      />
+                      <li key={group.key}>
+                        <AccordionItem highlight="trigger" value={group.key}>
+                          {group.isCustom ? (
+                            <CustomCategoryParentRow
+                              entry={group}
+                              fallbackLabel={fallbackLabel}
+                              isDeleting={isDeleting}
+                              isMoving={isMoving}
+                              onDelete={deleteCategory}
+                              onEdit={(edited) =>
+                                setCategoryEditor(editedOf(edited))
+                              }
+                              onMove={moveCategory}
+                              subcategories={children}
+                            />
+                          ) : (
+                            <CategoryGroupHeader group={group} />
+                          )}
+                          <AccordionContent className="[&>div]:p-0">
+                            <ul
+                              className={cn(
+                                "flex flex-col",
+                                CHILDREN_UNDER_THE_PARENT_ICON
+                              )}
+                            >
+                              {children.map((entry) => (
+                                <CategoryRow
+                                  entry={entry}
+                                  fallbackLabel={fallbackLabel}
+                                  index={hoverIndices.get(entry.key) ?? 0}
+                                  isDeleting={isDeleting}
+                                  isMoving={isMoving}
+                                  key={entry.key}
+                                  onDelete={deleteCategory}
+                                  onEdit={(edited) =>
+                                    setCategoryEditor(editedOf(edited))
+                                  }
+                                  onMove={moveCategory}
+                                  registerItem={hover.registerItem}
+                                />
+                              ))}
+                            </ul>
+                          </AccordionContent>
+                        </AccordionItem>
+                      </li>
                     );
-                  }
-
-                  return (
-                    <li key={group.key}>
-                      <AccordionItem highlight="trigger" value={group.key}>
-                        {group.isCustom ? (
-                          <CustomCategoryParentRow
-                            entry={group}
-                            fallbackLabel={fallbackLabel}
-                            isDeleting={isDeleting}
-                            isMoving={isMoving}
-                            onDelete={deleteCategory}
-                            onEdit={(edited) =>
-                              setCategoryEditor(editedOf(edited))
-                            }
-                            onMove={moveCategory}
-                            subcategories={children}
-                          />
-                        ) : (
-                          <CategoryGroupHeader group={group} />
-                        )}
-                        <AccordionContent className="[&>div]:p-0">
-                          <ul
-                            className={cn(
-                              "flex flex-col",
-                              CHILDREN_UNDER_THE_PARENT_ICON
-                            )}
-                          >
-                            {children.map((entry) => (
-                              <CategoryRow
-                                entry={entry}
-                                fallbackLabel={fallbackLabel}
-                                index={hoverIndices.get(entry.key) ?? 0}
-                                isDeleting={isDeleting}
-                                isMoving={isMoving}
-                                key={entry.key}
-                                onDelete={deleteCategory}
-                                onEdit={(edited) =>
-                                  setCategoryEditor(editedOf(edited))
-                                }
-                                onMove={moveCategory}
-                                registerItem={hover.registerItem}
-                              />
-                            ))}
-                          </ul>
-                        </AccordionContent>
-                      </AccordionItem>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Accordion>
-          </div>
-        </SizeProvider>
+                  })}
+                </ul>
+              </Accordion>
+            </div>
+          </SizeProvider>
+        </SettingsCard>
       ) : null}
-
-      <RecategoriseSection />
 
       <CustomCategoryDialog
         edited={categoryEditor === "new" ? null : categoryEditor}

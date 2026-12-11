@@ -26,25 +26,19 @@ describe("SETTINGS_NAV_ITEMS", () => {
 });
 
 describe("settingsNavCategoriesFor", () => {
-  it("groups the operator's tabs under six categories", () => {
+  it("groups the operator's tabs under You, Money and More", () => {
     expect(sectionsByCategory("operator")).toEqual([
-      ["account", ["profile"]],
-      ["preferences", ["appearance", "notifications", "assistant"]],
-      ["finances", ["bank-accounts", "budget", "categories"]],
-      ["security", ["sign-in", "sessions", "api-keys"]],
-      ["data", ["export"]],
-      ["instance", ["services"]],
+      ["you", ["account", "devices", "preferences"]],
+      ["money", ["bank-accounts", "budget"]],
+      ["more", ["assistant", "export", "services"]],
     ]);
   });
 
-  it("drops the Instance category for a member and while pending", () => {
+  it("drops Server for a member and while pending", () => {
     for (const standing of ["member", "pending"] as const) {
-      expect(sectionsByCategory(standing).map(([id]) => id)).toEqual([
-        "account",
-        "preferences",
-        "finances",
-        "security",
-        "data",
+      expect(sectionsByCategory(standing).at(-1)).toEqual([
+        "more",
+        ["assistant", "export"],
       ]);
     }
   });
@@ -58,7 +52,10 @@ describe("hiddenSectionsOf", () => {
       isSectionShownTo(
         "assistant",
         "member",
-        hiddenSectionsOf({ subscriptions: [], subscriptionsEnabled: false })
+        hiddenSectionsOf(
+          { subscriptions: [], subscriptionsEnabled: false },
+          "member"
+        )
       )
     ).toBe(false);
 
@@ -66,10 +63,13 @@ describe("hiddenSectionsOf", () => {
       isSectionShownTo(
         "assistant",
         "member",
-        hiddenSectionsOf({
-          subscriptions: connected,
-          subscriptionsEnabled: false,
-        })
+        hiddenSectionsOf(
+          {
+            subscriptions: connected,
+            subscriptionsEnabled: false,
+          },
+          "member"
+        )
       )
     ).toBe(true);
 
@@ -77,11 +77,27 @@ describe("hiddenSectionsOf", () => {
       isSectionShownTo(
         "assistant",
         "member",
-        hiddenSectionsOf({ subscriptions: [], subscriptionsEnabled: true })
+        hiddenSectionsOf(
+          { subscriptions: [], subscriptionsEnabled: true },
+          "member"
+        )
       )
     ).toBe(true);
 
     expect(isSectionShownTo("assistant", "member")).toBe(true);
+  });
+
+  it("keeps the Assistant tab for the operator, who sets up the server model there", () => {
+    expect(
+      isSectionShownTo(
+        "assistant",
+        "operator",
+        hiddenSectionsOf(
+          { subscriptions: [], subscriptionsEnabled: false },
+          "operator"
+        )
+      )
+    ).toBe(true);
   });
 });
 

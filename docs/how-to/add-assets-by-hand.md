@@ -14,7 +14,7 @@ This page helps you add what no bank syncs to Freenary, such as a home, crypto, 
 
 ### Add an account
 
-1. In **Settings** › **Bank accounts**, under **Entered by hand**, select **Add an asset or a loan**.
+1. In **Settings** › **Banks**, under **Entered by hand**, select **Add an asset or a loan**.
 2. Fill in **Name**, **Type**, **Currency** and **Value**. For a loan, enter the amount left to repay.
 3. Select **Add**.
 

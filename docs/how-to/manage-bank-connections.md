@@ -8,13 +8,13 @@ This page helps you change what Freenary keeps from a bank you connected: which 
 ## Before you start
 
 - An account on a running Freenary instance, with a bank connected, as in [Connect your first bank](../tutorials/connect-your-first-bank.md).
-- In **Settings**, **Bank accounts** lists each bank you connected, with its number of accounts and its last sync, and under it each of its accounts with its number of transactions. Each bank has an actions button, **Actions for Mock Bank**. The examples below use a bank named Mock Bank and an account named Joint account; the app shows your own names.
+- In **Settings**, **Banks** lists each bank you connected, with its number of accounts and its last sync, and under it each of its accounts with its number of transactions. Each bank has an actions button, **Actions for Mock Bank**. The examples below use a bank named Mock Bank and an account named Joint account; the app shows your own names.
 
 ## Steps
 
 ### Change which accounts a bank shares
 
-1. In **Settings** › **Bank accounts**, next to the bank, open **Actions for Mock Bank** and select **Edit access**. A bank that reads **Paused until you confirm access at your bank** offers **Reconnect** instead, which goes straight to your bank: skip to step 3.
+1. In **Settings** › **Banks**, next to the bank, open **Actions for Mock Bank** and select **Edit access**. A bank that reads **Paused until you confirm access at your bank** offers **Reconnect** instead, which goes straight to your bank: skip to step 3.
 2. The dialog **Edit access to Mock Bank?** opens. Select **Continue to Mock Bank**.
 3. On your bank's page, pick the accounts Freenary can read, and approve.
 4. Back in Freenary, if you left out an account your bank shared until now, the dialog **1 account is no longer shared** (or **2 accounts are no longer shared**) lists each one with its number of transactions:
@@ -45,8 +45,8 @@ Freenary asks your bank to revoke its access, then deletes the connection with e
 
 ## Check that it works
 
-- After deleting accounts, a message reads **1 account deleted** (or **2 accounts deleted**), and the accounts leave **Settings** › **Bank accounts**, **Home** and **Transactions**.
-- After disconnecting a bank, a message reads **Mock Bank disconnected**, and the bank leaves **Settings** › **Bank accounts**.
+- After deleting accounts, a message reads **1 account deleted** (or **2 accounts deleted**), and the accounts leave **Settings** › **Banks**, **Home** and **Transactions**.
+- After disconnecting a bank, a message reads **Mock Bank disconnected**, and the bank leaves **Settings** › **Banks**.
 
 When a deleted transaction was one leg of a transfer between your accounts, the other leg is checked again, as [How transactions are categorised](../explanation/categorisation.md#when-an-account-is-deleted) explains.
 

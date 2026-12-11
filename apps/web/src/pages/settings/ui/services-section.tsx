@@ -30,7 +30,7 @@ import type {
   IntegrationRowStatus,
 } from "../model/integration-rows";
 import { ManageBanksDialog } from "./manage-banks-dialog";
-import { SettingsList, SettingsPane } from "./settings-section";
+import { SettingsCard, SettingsList, SettingsPane } from "./settings-section";
 
 const BANKING_ROW = "banking";
 
@@ -59,23 +59,25 @@ const ACTION_NAMED_LABELS = {
   (inputs: { service: string }) => string
 >;
 
-interface ServicesSectionProps {
+interface ServiceRowsProps {
   isError: boolean;
   isPending: boolean;
-  notice: React.ReactNode;
   onConfigure: (integrationId: string) => void;
   onRetry: () => void;
   rows: IntegrationRowEntry<SetupIntegrationDescriptor>[];
 }
 
-export const ServicesSection = ({
+interface ServicesSectionProps extends ServiceRowsProps {
+  notice: React.ReactNode;
+}
+
+export const ServiceRows = ({
   isError,
   isPending,
-  notice,
   onConfigure,
   onRetry,
   rows,
-}: ServicesSectionProps) => {
+}: ServiceRowsProps) => {
   const { control } = useSize();
 
   const renderRows = () => {
@@ -164,15 +166,20 @@ export const ServicesSection = ({
   };
 
   return (
-    <SettingsPane
-      description={m.settings_services_description()}
-      title={m.settings_tab_services()}
-    >
+    <>
       {isPending ? (
         <output className="sr-only">{m.settings_integrations_loading()}</output>
       ) : null}
-      {notice}
       <SettingsList>{renderRows()}</SettingsList>
-    </SettingsPane>
+    </>
   );
 };
+
+export const ServicesSection = ({ notice, ...rows }: ServicesSectionProps) => (
+  <SettingsPane title={m.settings_services_group_title()}>
+    {notice}
+    <SettingsCard>
+      <ServiceRows {...rows} />
+    </SettingsCard>
+  </SettingsPane>
+);

@@ -55,12 +55,12 @@ This page turns the data of a real Freenary account into a fixture, a file the m
 
    > **TODO (unverified):** whether Compose watch copies a new file that Git ignores into the `server` container. If the bank does not show up, copy the fixture with `docker cp packages/api/fixtures/<name>.json freenary-<slug>-server-1:/app/packages/api/fixtures/`.
 
-4. In the app, open **Settings** › **Bank accounts**, select **Connect a bank** and pick the bank of the fixture, under its real name. A fixture made from an export with several banks lists each of them.
+4. In the app, open **Settings** › **Banks**, select **Connect a bank** and pick the bank of the fixture, under its real name. A fixture made from an export with several banks lists each of them.
 5. On the mock bank page, which says it replays the accounts and transactions of a fixture file, select **Approve**.
 
 ## Check that it works
 
-After the sync, **Settings** › **Bank accounts** shows the bank with the accounts of the export, and **Transactions** shows its history. The mock bank serves the whole history of the fixture on every sync, not only the last 90 days a real bank serves.
+After the sync, **Settings** › **Banks** shows the bank with the accounts of the export, and **Transactions** shows its history. The mock bank serves the whole history of the fixture on every sync, not only the last 90 days a real bank serves.
 
 Without `--keep-dates`, the mock bank moves every date by whole months, so that the last transaction falls in the current month, or in the previous one when its day is still to come. A salary paid on the 28th stays on the 28th, and the budget months split the history as they did on the account. Dates written inside the bank texts, such as `CARTE 29/08`, stay as they were.
 

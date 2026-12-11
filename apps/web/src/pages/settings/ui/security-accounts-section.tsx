@@ -25,8 +25,6 @@ import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { m } from "@/paraglide/messages.js";
-import { getLocale } from "@/paraglide/runtime.js";
-import { formatInstant } from "@/shared/lib/date-boundary";
 
 import { CREDENTIAL_PROVIDER_ID } from "../api/auth-queries";
 import type { LinkedAccount } from "../api/auth-queries";
@@ -185,16 +183,6 @@ export const SecurityAccountsSection = ({
     nearest: true,
   });
 
-  const locale = getLocale();
-  const formatter = useMemo(
-    () => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }),
-    [locale]
-  );
-
-  const passwordAccount = accounts?.find(
-    (account) => account.providerId === CREDENTIAL_PROVIDER_ID
-  );
-
   const rows = useMemo<ProviderRow[]>(() => {
     const linkedOauth = (accounts ?? []).filter(
       (account) => account.providerId !== CREDENTIAL_PROVIDER_ID
@@ -220,36 +208,17 @@ export const SecurityAccountsSection = ({
 
     return (
       <>
-        {passwordAccount === undefined && (
-          <p className="text-muted-foreground">
-            {m.settings_accounts_no_password_note()}
-          </p>
-        )}
-
         {providers === undefined && (
           <p className="text-muted-foreground">
             {m.settings_accounts_providers_load_error()}
           </p>
         )}
 
-        {(passwordAccount !== undefined || rows.length > 0) && (
+        {rows.length > 0 && (
           <SettingsRowList hover={hover} ref={listRef}>
-            {passwordAccount === undefined ? null : (
-              <AccountRow index={0} registerItem={hover.registerItem}>
-                <ItemContent className="min-w-0">
-                  <ItemTitle>{m.settings_accounts_password()}</ItemTitle>
-                  <ItemDescription>
-                    {m.settings_accounts_added({
-                      date: formatInstant(formatter, passwordAccount.createdAt),
-                    })}
-                  </ItemDescription>
-                </ItemContent>
-              </AccountRow>
-            )}
-
             {rows.map((row, position) => (
               <AccountRow
-                index={(passwordAccount === undefined ? 0 : 1) + position}
+                index={position}
                 key={row.providerId}
                 registerItem={hover.registerItem}
               >
@@ -298,6 +267,16 @@ export const SecurityAccountsSection = ({
       </>
     );
   };
+
+  const hasNothingToShow =
+    !isPending &&
+    accounts !== undefined &&
+    providers !== undefined &&
+    rows.length === 0;
+
+  if (hasNothingToShow) {
+    return null;
+  }
 
   return (
     <SettingsSection

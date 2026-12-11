@@ -7,7 +7,7 @@ This page connects a classifier, a model that picks a category for a merchant th
 
 ## Before you start
 
-- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the setup screen and the **Services** list in **Settings**.
+- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the setup screen and the **Server** page in **Settings**.
 - To use **Settings**, you finished your own onboarding: until then every page of the app, including **Settings**, sends you back to onboarding. See [First run and the operator](../explanation/first-run-and-operator.md#onboarding). The `.env` way works at any time.
 - You have picked a classifier. The app offers three:
   - **Jev by TypeSafe**, hosted. It needs an API key from the [TypeSafe quickstart](https://docs.typesafe.ai/introduction/quickstart).
@@ -21,7 +21,7 @@ This page connects a classifier, a model that picks a category for a merchant th
 
 ### In the app
 
-1. Open the setup screen and go to the **Categories** step. On an instance that is already set up, open **Settings** › **Services** instead, find **Categorisation model**, and select **Set up** or **Change**.
+1. Open the setup screen and go to the **Categories** step. On an instance that is already set up, open **Settings** › **Server** instead, find **Categorisation model**, and select **Set up** or **Change**.
 2. Select **Jev by TypeSafe**, **SubQ Snap** or **OpenAI-compatible endpoint**, then select **Continue**.
 
    ![The Categorisation model choices on the setup screen: Jev by TypeSafe, SubQ Snap and OpenAI-compatible endpoint](../images/06-categories-step.png)
@@ -65,8 +65,8 @@ This page connects a classifier, a model that picks a category for a merchant th
 
 ## Check that it works
 
-1. In **Settings** › **Services**, the **Categorisation model** row reads **Configured ·** and the classifier name, or **Set by your server ·** and the name when the values come from `.env`.
-2. Open **Settings** › **Categories** and, under **Re-categorise transactions**, select **Re-categorise all**. The progress shows **Sorting transactions into categories**. This sorts again every transaction whose category you did not set yourself, without asking your banks for new transactions.
+1. In **Settings** › **Server**, the **Categorisation model** row reads **Configured ·** and the classifier name, or **Set by your server ·** and the name when the values come from `.env`.
+2. Open **Settings** › **Budget & categories** and, under **Re-categorise transactions**, select **Re-categorise all**. The progress shows **Sorting transactions into categories**. This sorts again every transaction whose category you did not set yourself, without asking your banks for new transactions.
 3. Check that transactions that were uncategorised now carry a category, and that the server log has no `[categorisation] classifier` warnings:
 
    ```bash

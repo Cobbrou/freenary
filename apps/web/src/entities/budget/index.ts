@@ -22,5 +22,6 @@ export {
   transactionTitle,
 } from "./model/transaction";
 export { BudgetMonthField } from "./ui/budget-month-field";
+export { BudgetMonthExample } from "./ui/budget-month-start-input";
 export { CATEGORY_MEDIA_BOX } from "./ui/category-media-box";
 export { TransactionAmount } from "./ui/transaction-amount";

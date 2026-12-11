@@ -1,6 +1,5 @@
 import { Button } from "@freenary/ui/components/button";
 import { Skeleton } from "@freenary/ui/components/skeleton";
-import { Switch } from "@freenary/ui/components/switch";
 import { useState } from "react";
 
 import { m } from "@/paraglide/messages.js";
@@ -35,16 +34,12 @@ export const SecurityTwoFactorSection = ({
 
   const renderHeaderAction = () => {
     if (isPending || isAccountsPending) {
-      return (
-        <div className="flex min-h-7 items-center">
-          <Skeleton aria-hidden="true" className="h-4 w-7 rounded-full" />
-        </div>
-      );
+      return <Skeleton aria-hidden="true" className="h-7 w-20 rounded-lg" />;
     }
 
-    return (
-      <div className="flex min-h-7 items-center gap-2">
-        {isEnabled && (
+    if (isEnabled) {
+      return (
+        <>
           <Button
             onClick={() => {
               setPurpose("regenerate");
@@ -54,51 +49,46 @@ export const SecurityTwoFactorSection = ({
           >
             {m.settings_2fa_regenerate()}
           </Button>
-        )}
-        <Switch
-          checked={isEnabled}
-          className="p-0 [&>span:last-child]:sr-only"
-          disabled={!(isEnabled || hasConfirmedPassword)}
-          label={m.settings_2fa_title()}
-          onToggle={() => {
-            if (!isEnabled) {
-              setPurpose("enable");
-              setIsDialogOpen(true);
+          <Button onClick={() => setIsDisableOpen(true)} variant="tertiary">
+            {m.settings_2fa_turn_off()}
+          </Button>
+        </>
+      );
+    }
 
-              return;
-            }
-
-            setIsDisableOpen(true);
-          }}
-        />
-      </div>
+    return (
+      <Button
+        disabled={!hasConfirmedPassword}
+        onClick={() => {
+          setPurpose("enable");
+          setIsDialogOpen(true);
+        }}
+        variant="secondary"
+      >
+        {m.settings_2fa_turn_on()}
+      </Button>
     );
   };
 
   return (
     <SettingsSection
       action={renderHeaderAction()}
-      description={m.settings_2fa_description()}
+      description={
+        isEnabled
+          ? m.settings_2fa_on_explanation()
+          : m.settings_2fa_off_explanation()
+      }
       title={m.settings_2fa_title()}
     >
       <div aria-busy={isPending || undefined} className="flex flex-col gap-2">
-        {isPending ? (
-          <Skeleton aria-hidden="true" className="h-[1.5em] w-full max-w-md" />
-        ) : (
-          <p className="text-muted-foreground">
-            {isEnabled
-              ? m.settings_2fa_on_explanation()
-              : m.settings_2fa_off_explanation()}
-          </p>
-        )}
         {isPending && (
           <output className="sr-only">{m.settings_2fa_loading()}</output>
         )}
-        <p className="text-muted-foreground">
-          {explainsMissingPassword
-            ? m.settings_2fa_no_password_note()
-            : m.settings_2fa_scope_explained()}
-        </p>
+        {explainsMissingPassword && (
+          <p className="text-muted-foreground">
+            {m.settings_2fa_no_password_note()}
+          </p>
+        )}
         {explainsAccountsOutage && (
           <p className="text-muted-foreground">
             {m.settings_2fa_accounts_error()}

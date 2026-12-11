@@ -21,6 +21,8 @@ import { toCategorySections } from "../model/budget-categories";
 
 interface CategoryPickerProps {
   categories: CategoryEntry[];
+  fillsWidth?: boolean;
+  id?: string;
   onCreateRequest?: () => void;
   onSelect: (key: string) => void;
   value: string;
@@ -32,6 +34,8 @@ interface EntryRow extends CategoryRow {
 
 export const CategoryPicker = ({
   categories,
+  fillsWidth = false,
+  id,
   onCreateRequest,
   onSelect,
   value,
@@ -74,7 +78,8 @@ export const CategoryPicker = ({
     >
       <ComboboxInput
         aria-label={m.settings_category_picker_placeholder()}
-        className="w-44 shrink-0"
+        className={fillsWidth ? "w-full" : "w-44 shrink-0"}
+        id={id}
         icon={selected ? categoryMenuIcon(selected.entry) : undefined}
         placeholder={m.settings_category_picker_placeholder()}
       />

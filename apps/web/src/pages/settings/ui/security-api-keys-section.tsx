@@ -12,7 +12,11 @@ import { SecurityApiKeyCreateDialog } from "./security-api-key-create-dialog";
 import { SecurityApiKeyRow } from "./security-api-key-row";
 import { SecurityRowsSkeleton } from "./security-rows-skeleton";
 import { SettingsRowList } from "./settings-row-list";
-import { SettingsPane } from "./settings-section";
+import {
+  SettingsCard,
+  SettingsPane,
+  SettingsSection,
+} from "./settings-section";
 
 export const SecurityApiKeysSection = () => {
   const {
@@ -40,49 +44,63 @@ export const SecurityApiKeysSection = () => {
   const renderRows = () => {
     if (isPending) {
       return (
-        <SecurityRowsSkeleton loadingLabel={m.settings_api_keys_loading()} />
+        <SettingsCard>
+          <SecurityRowsSkeleton loadingLabel={m.settings_api_keys_loading()} />
+        </SettingsCard>
       );
     }
 
     if (error) {
       return (
-        <p className="text-muted-foreground">
-          {m.settings_api_keys_load_error()}
-        </p>
+        <SettingsCard>
+          <p className="text-muted-foreground">
+            {m.settings_api_keys_load_error()}
+          </p>
+        </SettingsCard>
       );
     }
 
     if (apiKeys.length === 0) {
       return (
-        <p className="text-muted-foreground">
-          {m.settings_api_keys_empty_explanation()}
-        </p>
+        <SettingsSection
+          action={
+            <Button onClick={() => setIsCreateOpen(true)} variant="secondary">
+              {m.settings_api_keys_create()}
+            </Button>
+          }
+          description={m.settings_api_keys_empty_row()}
+          title={m.settings_api_keys_empty_title()}
+        />
       );
     }
 
     return (
-      <SettingsRowList hover={hover} ref={listRef}>
-        {apiKeys.map((apiKey, index) => (
-          <SecurityApiKeyRow
-            apiKey={apiKey}
-            formatter={formatter}
-            index={index}
-            isRevoking={revokingId === apiKey.id}
-            key={apiKey.id}
-            onRevoke={revoke}
-            registerItem={hover.registerItem}
-          />
-        ))}
-      </SettingsRowList>
+      <SettingsCard>
+        <SettingsRowList hover={hover} ref={listRef}>
+          {apiKeys.map((apiKey, index) => (
+            <SecurityApiKeyRow
+              apiKey={apiKey}
+              formatter={formatter}
+              index={index}
+              isRevoking={revokingId === apiKey.id}
+              key={apiKey.id}
+              onRevoke={revoke}
+              registerItem={hover.registerItem}
+            />
+          ))}
+        </SettingsRowList>
+      </SettingsCard>
     );
   };
 
   return (
     <SettingsPane
       action={
-        <Button onClick={() => setIsCreateOpen(true)}>
-          {m.settings_api_keys_create()}
-        </Button>
+        isPending || error || apiKeys.length === 0 ? null : (
+          <Button onClick={() => setIsCreateOpen(true)} variant="tertiary">
+            {m.settings_api_keys_create()}
+          </Button>
+        )
       }
       description={m.settings_api_keys_description()}
       title={m.settings_tab_api_keys()}

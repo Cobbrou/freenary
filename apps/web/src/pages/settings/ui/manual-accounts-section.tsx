@@ -26,7 +26,7 @@ export const ManualAccountsSection = () => {
 
   return (
     <SettingsSection
-      action={<AddManualAccountDialog />}
+      action={accounts.length > 0 ? <AddManualAccountDialog /> : null}
       description={m.manual_accounts_description()}
       title={m.manual_accounts_title()}
     >
@@ -62,7 +62,13 @@ export const ManualAccountsSection = () => {
             </Item>
           ))}
         </SettingsList>
-      ) : null}
+      ) : (
+        <SettingsSection
+          action={<AddManualAccountDialog />}
+          description={m.manual_accounts_empty_description()}
+          title={m.manual_accounts_empty_title()}
+        />
+      )}
     </SettingsSection>
   );
 };

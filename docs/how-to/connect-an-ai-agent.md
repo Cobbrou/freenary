@@ -13,7 +13,7 @@ This page connects an AI agent to your Freenary account. The agent talks to Free
 
 ## Steps
 
-1. In Freenary, open **Settings**, then **API keys**.
+1. In Freenary, open **Settings**, then **Devices & API keys**, under **You**.
 2. Select **Create a key**.
 3. In **Name**, enter the agent's name, such as `Claude Code`. Pick a duration in **Expires after**, then select **Create key**.
 4. Under **Copy your key now**, select **Copy**, then **Done**. Freenary shows the key only once, so store it in your password manager.

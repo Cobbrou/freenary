@@ -65,7 +65,7 @@ Freenary tests the details with Powens before it saves them. If the test passes,
 
 The **Categories** step connects a model that sorts new transactions into categories. You can add one later.
 
-1. Read the note next to the button: **Without a model, new transactions stay uncategorised until you add one in Settings › Services.**
+1. Read the note next to the button: **Without a model, new transactions stay uncategorised until you add one in Settings › Budget & categories.**
 2. Select **Skip for now**.
 
    ![The Categorisation model step with Jev by TypeSafe, SubQ Snap and OpenAI-compatible endpoint, and the Skip for now button](../images/06-categories-step.png)
@@ -91,7 +91,7 @@ Every member, including you, now sets up their own account.
 
    ![The onboarding step What’s your tax residency? with an Add a country… field](../images/09-onboarding-tax-residency.png)
 
-2. **When does your month start?** Keep **Last working day** if your salary arrives on the last working day of the month; **Public holidays of** follows your tax residency. Otherwise pick **Last day**, or **Day of the month** and enter a day from 1 to 28. The line under the choice shows the dates of the current budget month. Select **Continue**. You can change it later in **Settings** › **Budget**; [How budget months work](../explanation/budget-months.md) explains what it changes.
+2. **When does your month start?** Keep **Last working day** if your salary arrives on the last working day of the month; **Public holidays of** follows your tax residency. Otherwise pick **Last day**, or **Day of the month** and enter a day from 1 to 28. The line under the choice shows the dates of the current budget month. Select **Continue**. You can change it later in **Settings** › **Budget & categories**; [How budget months work](../explanation/budget-months.md) explains what it changes.
 3. **How do you want to start?** Keep **Start from scratch (recommended)**: Freenary imports your transactions from the first day of your current budget month, which the line under the choice shows. To bring back older transactions, pick **Import my history**, then **Months back**, **Years back**, **From a date** or **All available history**. Select **Continue**.
 4. **Connect your bank.** Find **Connecteur de test** in the list, or type it in **Search banks…**, then select **Connect** next to it.
 5. The browser opens the Powens connection page, which names your Powens application. Select **Accept**.
@@ -113,7 +113,7 @@ Every member, including you, now sets up their own account.
     ![Connect your bank in Freenary: Connecteur de test with 3 accounts and the notice Connected 3 accounts](../images/16-onboarding-bank-connected.png)
 
 11. Select **Continue (1)**. The number counts your connected banks.
-12. On **Set up your budget**, select **Skip for now**. You can set up a budget later, in **Settings** › **Budget**.
+12. On **Set up your budget**, select **Skip for now**. You can set up a budget later, in **Settings** › **Budget & categories**.
 
 ## 7. Check that it works
 
@@ -121,7 +121,7 @@ Every member, including you, now sets up their own account.
 
    ![The Freenary home page with three Connecteur de test accounts and their balances](../images/17-home.png)
 
-2. Open **Settings**, then **Bank accounts**. **Connecteur de test** reads **3 accounts · Synced** with the date. Then open **Services**: **Bank provider** reads **Configured · Powens**.
+2. Open **Settings**, then **Banks**. **Connecteur de test** reads **3 accounts · Synced** with the date. Then open **Server**: **Bank provider** reads **Configured · Powens**.
 
    ![Settings, Connections: the Connecteur de test bank with 3 accounts, and the Bank provider row reading Configured · Powens](../images/18-settings-connections.png)
 

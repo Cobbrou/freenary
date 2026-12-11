@@ -78,7 +78,7 @@ const renderServicesPane = async () => {
 };
 
 describe("ServicesPane", () => {
-  it("titles the tab Services and asks for the integrations", async () => {
+  it("titles the group Services and asks for the integrations", async () => {
     const { requested, view } = await renderServicesPane();
 
     expect(view.queryByRole("heading", { name: "Services" })).not.toBeNull();

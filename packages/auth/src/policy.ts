@@ -43,6 +43,7 @@ export const REAUTH_PATHS = {
 } satisfies Record<string, true>;
 
 export const RATE_LIMIT_RULES = {
+  "/change-password": { max: 5, window: 300 },
   "/passkey/generate-authenticate-options": { max: 20, window: 60 },
   "/passkey/verify-authentication": { max: 20, window: 60 },
   "/reauthenticate": { max: 5, window: 300 },

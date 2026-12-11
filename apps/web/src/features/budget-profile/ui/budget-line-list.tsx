@@ -6,11 +6,14 @@ import { Reorder } from "motion/react";
 import { m } from "@/paraglide/messages.js";
 
 import { budgetableCategories } from "../model/budget-categories";
-import type { EditorLine } from "../model/use-budget-profile-editor";
+import type {
+  EditorLine,
+  NewEditorLine,
+} from "../model/use-budget-profile-editor";
 import { BudgetLineRow } from "./budget-line-row";
 
 interface BudgetLineListProps {
-  addLine: () => void;
+  addLine: (initial: NewEditorLine) => void;
   categories: CategoryEntry[];
   currency: string;
   errors: Map<string, string>;
@@ -66,7 +69,7 @@ export const BudgetLineList = ({
       <Button
         className="self-start"
         leadingIcon={PlusIcon}
-        onClick={addLine}
+        onClick={() => addLine({})}
         variant="tertiary"
       >
         {m.settings_budgeting_add_line()}

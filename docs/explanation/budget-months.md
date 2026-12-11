@@ -7,7 +7,7 @@ This page explains how Freenary splits time into budget months, and why a salary
 
 ## The start rule
 
-Each account holder picks how their budget month starts, on the **When does your month start?** step of onboarding and later in **Settings** › **Budget** under **Budget month**. Freenary stores the choice in three columns of the `user` table:
+Each account holder picks how their budget month starts, on the **When does your month start?** step of onboarding and later in **Settings** › **Budget & categories** under **Budget month**. Freenary stores the choice in three columns of the `user` table:
 
 | Column | Holds |
 | --- | --- |

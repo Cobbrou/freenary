@@ -63,14 +63,14 @@ const ProfileNameForm = ({ isSaving, name, onSave }: ProfileNameFormProps) => {
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
         form.handleSubmit();
       }}
     >
-      <div className="grid max-w-lg gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         {fields.map(({ autoComplete, label, name: fieldName }) => (
           <form.Field key={fieldName} name={fieldName}>
             {(field) => {
@@ -98,13 +98,22 @@ const ProfileNameForm = ({ isSaving, name, onSave }: ProfileNameFormProps) => {
       </div>
 
       <form.Subscribe selector={(state) => state.isDirty}>
-        {(isDirty) => (
-          <div>
-            <Button disabled={!isDirty} loading={isSaving} type="submit">
-              {m.settings_save()}
-            </Button>
-          </div>
-        )}
+        {(isDirty) =>
+          isDirty || isSaving ? (
+            <div className="flex justify-end gap-2">
+              <Button
+                onClick={() => form.reset(name)}
+                type="button"
+                variant="ghost"
+              >
+                {m.settings_cancel()}
+              </Button>
+              <Button loading={isSaving} type="submit">
+                {m.settings_save()}
+              </Button>
+            </div>
+          ) : null
+        }
       </form.Subscribe>
     </form>
   );
@@ -114,18 +123,20 @@ export const ProfilePane = () => {
   const { isSaving, name, save } = useProfileName();
 
   return (
-    <SettingsPane
-      description={m.settings_tab_profile_description()}
-      title={m.settings_tab_profile()}
-    >
+    <SettingsPane title={m.settings_tab_profile()}>
       <SettingsSection
         description={m.settings_profile_name_description()}
         title={m.settings_profile_name_title()}
       >
         {name === undefined ? (
-          <Skeleton className="h-16 max-w-lg" />
+          <Skeleton className="h-7 w-full" />
         ) : (
-          <ProfileNameForm isSaving={isSaving} name={name} onSave={save} />
+          <ProfileNameForm
+            isSaving={isSaving}
+            key={`${name.firstName} ${name.lastName}`}
+            name={name}
+            onSave={save}
+          />
         )}
       </SettingsSection>
     </SettingsPane>

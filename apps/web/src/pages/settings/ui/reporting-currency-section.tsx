@@ -18,9 +18,9 @@ import {
 } from "../model/use-reporting-currency-setting";
 import { SettingsSection } from "./settings-section";
 
-const FIELD_SKELETON = "h-8 w-80";
+const FIELD_SKELETON = "h-7 w-64";
 
-const TRIGGER_WIDTH = "w-80 max-w-full";
+const TRIGGER_WIDTH = "w-64 max-w-full";
 
 const RATES_DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
@@ -74,37 +74,34 @@ export const ReportingCurrencySection = () => {
   const renderField = () => {
     if (reporting !== undefined) {
       return (
-        <>
-          <Select
-            disabled={isSaving}
-            onValueChange={(next: string) => {
-              if (next !== choice) {
-                save(next);
-              }
-            }}
-            value={choice}
-          >
-            <SelectTrigger
-              aria-label={m.settings_reporting_currency_title()}
-              className={TRIGGER_WIDTH}
-              placeholder={m.settings_reporting_currency_title()}
-            />
-            <SelectContent>
-              <SelectGroup>
-                {choices.map((option, position) => (
-                  <SelectItem
-                    index={position}
-                    key={option.value}
-                    value={option.value}
-                  >
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <RatesLine ratesAsOf={reporting.ratesAsOf} />
-        </>
+        <Select
+          disabled={isSaving}
+          onValueChange={(next: string) => {
+            if (next !== choice) {
+              save(next);
+            }
+          }}
+          value={choice}
+        >
+          <SelectTrigger
+            aria-label={m.settings_reporting_currency_title()}
+            className={TRIGGER_WIDTH}
+            placeholder={m.settings_reporting_currency_title()}
+          />
+          <SelectContent>
+            <SelectGroup>
+              {choices.map((option, position) => (
+                <SelectItem
+                  index={position}
+                  key={option.value}
+                  value={option.value}
+                >
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
       );
     }
 
@@ -113,10 +110,13 @@ export const ReportingCurrencySection = () => {
 
   return (
     <SettingsSection
+      action={renderField()}
       description={m.settings_reporting_currency_description()}
       title={m.settings_reporting_currency_title()}
     >
-      {renderField()}
+      {reporting === undefined ? null : (
+        <RatesLine ratesAsOf={reporting.ratesAsOf} />
+      )}
     </SettingsSection>
   );
 };

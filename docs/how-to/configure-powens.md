@@ -7,7 +7,7 @@ This page connects Freenary to Powens, the bank provider that links members' ban
 
 ## Before you start
 
-- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the setup screen and the **Services** list in **Settings**.
+- Freenary runs, and you can sign in as the operator. The operator is the account that claimed the instance (see [First run and the operator](../explanation/first-run-and-operator.md)), and only the operator sees the setup screen and the **Server** page in **Settings**.
 - You know the web address of your instance, for example `http://localhost:3001`. After a member connects a bank, Powens sends them back to that address followed by `/callback/powens`.
 - You have a Powens console account, or you create one in step 3. The app links to [the Powens registration page](https://console.powens.com/auth/register).
 
@@ -15,7 +15,7 @@ This page connects Freenary to Powens, the bank provider that links members' ban
 
 ### In the app
 
-1. Open the setup screen. It opens on its own after the first sign-in, on the **Bank** step. On an instance that is already set up, open **Settings** › **Services** instead, find **Bank provider**, and select **Set up** or **Change**.
+1. Open the setup screen. It opens on its own after the first sign-in, on the **Bank** step. On an instance that is already set up, open **Settings** › **Server** instead, find **Bank provider**, and select **Set up** or **Change**.
 2. Select **Powens** (marked **Recommended**), then select **Continue**.
 3. On **Step 1 of 5**, create a free account in the Powens console, then a domain, and enter the domain name in **Powens domain**, for example `acme-sandbox`. Enter the name alone, without `https://`. Select **Next**.
 4. On **Step 2 of 5**, select **Copy** next to **Redirect URL**. In the Powens console, open your domain, select **Applications**, then **Add an application**. Enter a **Name**, paste the URL into **Redirect URIs**, select **Save**, then **Exit**. Then select **Connectors** and select **Activate** next to each bank your members use: Freenary only lists the connectors you activate, as [Choose which banks members can connect with Powens](choose-powens-banks.md) explains. Select **Next** in Freenary. [Connect your first bank](../tutorials/connect-your-first-bank.md#3-enter-the-powens-details) shows each console screen.
@@ -51,7 +51,7 @@ This page connects Freenary to Powens, the bank provider that links members' ban
 
 ## Check that it works
 
-1. Open **Settings** › **Services**. The **Bank provider** row reads **Configured · Powens** when you saved the values in the app, or **Set by your server · Powens** when they come from `.env`.
+1. Open **Settings** › **Server**. The **Bank provider** row reads **Configured · Powens** when you saved the values in the app, or **Set by your server · Powens** when they come from `.env`.
 2. For values from `.env`, select **View**, then **Test connection**. The test logs in to Powens with the credentials, creates a throwaway Powens user and deletes it again. A working setup shows **Powens is ready**.
 3. Connect a bank as described in [Connect your first bank](../tutorials/connect-your-first-bank.md). On a Powens sandbox domain, use the test bank **Connecteur de test**; its sign-in page accepts any credentials.
 

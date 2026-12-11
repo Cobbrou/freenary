@@ -46,16 +46,22 @@ import { CategoriesSection } from "./categories-section";
 import { DataExportPane } from "./data-export-pane";
 import { NotificationsPane } from "./notifications-pane";
 import { ProfilePane } from "./profile-pane";
+import { RecategoriseSection } from "./recategorise-section";
 import { SecurityAccountsSection } from "./security-accounts-section";
 import type { OAuthProviderOption } from "./security-accounts-section";
 import { SecurityApiKeysSection } from "./security-api-keys-section";
 import { SecurityPasskeysSection } from "./security-passkeys-section";
+import { SecurityPasswordSection } from "./security-password-section";
 import { SecurityReauthDialog } from "./security-reauth-dialog";
 import { SecuritySessionsSection } from "./security-sessions-section";
 import { SecurityTwoFactorSection } from "./security-two-factor-section";
-import { ServicesPane } from "./services-pane";
+import {
+  OperatorServiceRow,
+  OperatorServiceSection,
+  ServicesPane,
+} from "./services-pane";
 import { SettingsNav } from "./settings-nav";
-import { SettingsPane } from "./settings-section";
+import { SettingsPageHeader, SettingsPane } from "./settings-section";
 import { UnsavedChangesBar } from "./unsaved-changes-bar";
 
 interface SignInPaneProps {
@@ -119,19 +125,24 @@ const SignInPane = ({
     description={m.settings_tab_sign_in_description()}
     title={m.settings_tab_sign_in()}
   >
-    <SecurityTwoFactorSection
-      hasPassword={accounts?.some(
-        (account) => account.providerId === CREDENTIAL_PROVIDER_ID
-      )}
-      isAccountsPending={isAccountsPending}
+    <SecurityPasswordSection
+      accounts={accounts}
+      isPending={isAccountsPending}
     />
-
-    <SecurityPasskeysSection />
 
     <SecurityAccountsSection
       accounts={accounts}
       isPending={isAccountsPending}
       providers={providers}
+    />
+
+    <SecurityPasskeysSection />
+
+    <SecurityTwoFactorSection
+      hasPassword={accounts?.some(
+        (account) => account.providerId === CREDENTIAL_PROVIDER_ID
+      )}
+      isAccountsPending={isAccountsPending}
     />
   </SettingsPane>
 );
@@ -169,49 +180,121 @@ const SettingsContent = ({
     }
   }, [isHiddenFromThisAccount, navigate]);
 
+  const isOperator = operatorStanding === "operator";
+
   const panes = {
-    "api-keys": <SecurityApiKeysSection />,
-    appearance: <AppearancePane />,
-    assistant: <AssistantPane />,
-    "bank-accounts": <BankAccountsSection />,
+    account: (
+      <SettingsPageHeader
+        description={m.settings_tab_account_description()}
+        title={m.settings_tab_account()}
+      >
+        <ProfilePane />
+        <SignInPane
+          accounts={accounts}
+          isAccountsPending={isAccountsPending}
+          providers={providers}
+        />
+        {isOperator ? (
+          <OperatorServiceSection
+            description={m.settings_operator_email_description()}
+            integrationId="email"
+            title={m.settings_operator_email_title()}
+          />
+        ) : null}
+      </SettingsPageHeader>
+    ),
+    assistant: (
+      <AssistantPane>
+        {isOperator ? (
+          <OperatorServiceSection
+            description={m.settings_operator_assistant_description()}
+            integrationId="assistant"
+            title={m.settings_operator_assistant_title()}
+          />
+        ) : null}
+      </AssistantPane>
+    ),
+    "bank-accounts": (
+      <BankAccountsSection>
+        {isOperator ? (
+          <OperatorServiceSection
+            description={m.settings_operator_banking_description()}
+            integrationId="banking"
+            title={m.settings_operator_banking_title()}
+          />
+        ) : null}
+      </BankAccountsSection>
+    ),
     budget: (
-      <BudgetingSection
-        addLine={editor.addLine}
-        categories={categories}
-        currency={editor.currency}
-        errors={editor.errors}
-        isPending={isPending}
-        lines={editor.lines}
-        loadError={budgetLoadError}
-        moveLine={editor.moveLine}
-        removeLine={editor.removeLine}
-        reorderLines={editor.reorderLines}
-        updateLine={editor.updateLine}
-      />
+      <SettingsPageHeader
+        description={m.settings_tab_budget_categories_description()}
+        title={m.settings_tab_budget_categories()}
+      >
+        <BudgetingSection
+          addLine={editor.addLine}
+          categories={categories}
+          currency={editor.currency}
+          errors={editor.errors}
+          isPending={isPending}
+          lines={editor.lines}
+          loadError={budgetLoadError}
+          moveLine={editor.moveLine}
+          removeLine={editor.removeLine}
+          reorderLines={editor.reorderLines}
+          updateLine={editor.updateLine}
+        />
+        <CategoriesSection
+          categories={categories}
+          isPending={isCategoriesPending}
+          loadError={categoriesLoadError}
+        />
+        <SettingsPane
+          description={m.settings_categorisation_group_description()}
+          title={m.settings_categorisation_group_title()}
+        >
+          {isOperator ? (
+            <OperatorServiceRow integrationId="categorisation" />
+          ) : null}
+          <RecategoriseSection />
+        </SettingsPane>
+      </SettingsPageHeader>
     ),
-    categories: (
-      <CategoriesSection
-        categories={categories}
-        isPending={isCategoriesPending}
-        loadError={categoriesLoadError}
-      />
+    devices: (
+      <SettingsPageHeader
+        description={m.settings_tab_devices_description()}
+        title={m.settings_tab_devices()}
+      >
+        <SecuritySessionsSection
+          isPending={isSessionsPending}
+          sessions={sessions}
+        />
+        <SecurityApiKeysSection />
+      </SettingsPageHeader>
     ),
-    export: <DataExportPane />,
-    notifications: <NotificationsPane />,
-    profile: <ProfilePane />,
-    services: <ServicesPane />,
-    sessions: (
-      <SecuritySessionsSection
-        isPending={isSessionsPending}
-        sessions={sessions}
-      />
+    export: (
+      <SettingsPageHeader
+        description={m.settings_tab_export_description()}
+        title={m.settings_tab_data()}
+      >
+        <DataExportPane />
+      </SettingsPageHeader>
     ),
-    "sign-in": (
-      <SignInPane
-        accounts={accounts}
-        isAccountsPending={isAccountsPending}
-        providers={providers}
-      />
+    preferences: (
+      <SettingsPageHeader
+        description={m.settings_tab_preferences_description()}
+        title={m.settings_tab_preferences()}
+      >
+        <AppearancePane />
+        <NotificationsPane />
+      </SettingsPageHeader>
+    ),
+    services: (
+      <SettingsPageHeader
+        description={m.settings_server_page_description()}
+        title={m.settings_tab_server()}
+      >
+        <ServicesPane />
+      </SettingsPageHeader>
     ),
   } satisfies Record<SettingsSection, ReactNode>;
 
@@ -272,6 +355,11 @@ export const SettingsPage = () => {
   const instanceStatusQuery = useQuery(orpc.instance.status.queryOptions());
   const assistantStatusQuery = useQuery(assistantStatusQueryOptions());
 
+  const operatorStanding = operatorStandingOf({
+    isOperator: instanceStatusQuery.data?.isOperator,
+    isPending: instanceStatusQuery.isPending,
+  });
+
   const retryBudget = () => {
     void categoriesQuery.refetch();
     void profileQuery.refetch();
@@ -300,15 +388,15 @@ export const SettingsPage = () => {
       budgetLoadError={budgetLoadError}
       categories={categoriesQuery.data?.categories ?? []}
       categoriesLoadError={categoriesLoadError}
-      hiddenSections={hiddenSectionsOf(assistantStatusQuery.data)}
+      hiddenSections={hiddenSectionsOf(
+        assistantStatusQuery.data,
+        operatorStanding
+      )}
       isAccountsPending={accountsQuery.isPending || capabilitiesQuery.isPending}
       isCategoriesPending={categoriesQuery.isPending}
       isPending={categoriesQuery.isPending || profileQuery.isPending}
       isSessionsPending={sessionsQuery.isPending}
-      operatorStanding={operatorStandingOf({
-        isOperator: instanceStatusQuery.data?.isOperator,
-        isPending: instanceStatusQuery.isPending,
-      })}
+      operatorStanding={operatorStanding}
       providers={capabilitiesQuery.data?.oauth}
       section={section}
       serverProfile={profileQuery.data}

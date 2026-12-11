@@ -32,8 +32,10 @@ export interface ServerBudgetProfile {
   lines: ServerBudgetLine[];
 }
 
+export type NewEditorLine = Partial<Omit<EditorLine, "id">>;
+
 export interface BudgetProfileEditor {
-  addLine: () => void;
+  addLine: (initial: NewEditorLine) => void;
   changeCount: number;
   currency: string | undefined;
   errors: Map<string, string>;
@@ -213,7 +215,7 @@ export const useBudgetProfileEditor = (
     },
   });
 
-  const addLine = useCallback(() => {
+  const addLine = useCallback((initial: NewEditorLine) => {
     draftEditCount.current += 1;
     setIsDirty(true);
     setLines((current) => [
@@ -221,8 +223,9 @@ export const useBudgetProfileEditor = (
       {
         amountInput: "",
         categoryKey: NO_CATEGORY_CHOSEN,
-        id: crypto.randomUUID(),
         label: "",
+        ...initial,
+        id: crypto.randomUUID(),
       },
     ]);
   }, []);

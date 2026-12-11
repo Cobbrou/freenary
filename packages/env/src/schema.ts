@@ -397,7 +397,7 @@ export const serverEnvSchema = {
     .string()
     .optional()
     .describe(
-      "The configuration token of the Powens domain, which lets the operator activate and deactivate banks from **Settings** › **Services** instead of the Powens console."
+      "The configuration token of the Powens domain, which lets the operator activate and deactivate banks from **Settings** › **Banks** instead of the Powens console."
     )
     .meta({
       example: "xxxxxxxxxxxxxxxxxxxxxxxx",

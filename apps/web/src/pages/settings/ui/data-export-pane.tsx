@@ -9,10 +9,7 @@ export const DataExportPane = () => {
   const { download, isDownloading } = useDataExport();
 
   return (
-    <SettingsPane
-      description={m.settings_tab_export_description()}
-      title={m.settings_tab_export()}
-    >
+    <SettingsPane title={m.settings_export_group_title()}>
       <SettingsSection
         action={
           <Button loading={isDownloading} onClick={download} variant="tertiary">

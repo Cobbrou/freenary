@@ -47,7 +47,7 @@ export const FIRST_STEPS = [
     id: "account-protection",
     isDone: (state) => state.hasAccountProtection,
     label: m.first_steps_protect_account,
-    section: "sign-in",
+    section: "account",
     to: "/settings",
   },
 ] as const satisfies readonly FirstStep[];

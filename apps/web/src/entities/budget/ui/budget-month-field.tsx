@@ -23,6 +23,7 @@ import {
 
 interface BudgetMonthFieldProps {
   disabled?: boolean;
+  layout?: "inline" | "stacked";
   onChange: (setting: BudgetMonthSetting) => void;
   value: BudgetMonthSetting;
 }
@@ -40,10 +41,12 @@ const COUNTRY_TRIGGER_WIDTH = "w-52";
 
 const HolidayCountrySelect = ({
   disabled,
+  hidesLabel,
   onValueChange,
   value,
 }: {
   disabled?: boolean;
+  hidesLabel: boolean;
   onValueChange: (country: string) => void;
   value: string | null;
 }) => {
@@ -58,9 +61,11 @@ const HolidayCountrySelect = ({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-muted-foreground text-xs">
-        {m.budget_month_holiday_country_label()}
-      </span>
+      {hidesLabel ? null : (
+        <span className="text-muted-foreground text-xs">
+          {m.budget_month_holiday_country_label()}
+        </span>
+      )}
       <Select
         disabled={disabled}
         onValueChange={onValueChange}
@@ -87,10 +92,17 @@ const HolidayCountrySelect = ({
 
 export const BudgetMonthField = ({
   disabled,
+  layout = "stacked",
   onChange,
   value,
 }: BudgetMonthFieldProps) => (
-  <div className="flex flex-col gap-3">
+  <div
+    className={
+      layout === "inline"
+        ? "flex flex-wrap items-start gap-2"
+        : "flex flex-col gap-3"
+    }
+  >
     <Select
       disabled={disabled}
       onValueChange={(next: string) => {
@@ -130,10 +142,11 @@ export const BudgetMonthField = ({
     value.anchor === "FIRST_WORKING_DAY" ? (
       <HolidayCountrySelect
         disabled={disabled}
+        hidesLabel={layout === "inline"}
         onValueChange={(country) => onChange({ ...value, country })}
         value={value.country}
       />
     ) : null}
-    <BudgetMonthExample setting={value} />
+    {layout === "inline" ? null : <BudgetMonthExample setting={value} />}
   </div>
 );

@@ -12,7 +12,7 @@ This page turns on the notifications that are off until you choose them, and sho
 
 ## Steps
 
-1. In Freenary, open **Settings**, then **Notifications**, under **Preferences**.
+1. In Freenary, open **Settings**, then **Preferences**, under **You**.
 2. Turn on **Income received**. After each sync, Freenary sends one notification for the money that sync imported into a current account, a card or an account of unknown type, such as **ACME Corp paid you 2 450,00 €** on **Main account**, or **Payments received: 3** with their total. Transfers between your own accounts, excluded transactions and the transactions of an excluded account never count, and each transaction is announced once.
 3. To also see notifications outside the tab, turn on **Browser notifications**. The browser asks for permission the first time; select **Allow**.
 

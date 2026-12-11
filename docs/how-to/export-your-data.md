@@ -11,7 +11,7 @@ This page gets a copy of your financial data out of Freenary, as one JSON file y
 
 ## Steps
 
-1. In Freenary, open **Settings**, then **Export**, under **Data**.
+1. In Freenary, open **Settings**, then **Your data**, under **More**.
 2. Next to **Download your data**, select **Download**.
 3. Save the file `freenary-export-<date>.json`, where `<date>` is the day of the export, such as `freenary-export-2026-11-26.json`.
 

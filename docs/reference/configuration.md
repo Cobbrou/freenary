@@ -110,7 +110,7 @@ Enable Banking: register an app at https://enablebanking.com and download the pr
 | `ENABLE_BANKING_PRIVATE_KEY` | unset | The Enable Banking PEM private key. | Enable Banking needs both of its values. |
 | `POWENS_CLIENT_ID` | unset | The Powens client identifier. | Powens needs all three of its values. |
 | `POWENS_CLIENT_SECRET` | unset | The Powens client secret. | Powens needs all three of its values. |
-| `POWENS_CONFIG_TOKEN` | unset | The configuration token of the Powens domain, which lets the operator activate and deactivate banks from **Settings** › **Services** instead of the Powens console. | Without it, banks are activated in the Powens console only. A wrong value makes **Manage banks** show that Powens refused the request. |
+| `POWENS_CONFIG_TOKEN` | unset | The configuration token of the Powens domain, which lets the operator activate and deactivate banks from **Settings** › **Banks** instead of the Powens console. | Without it, banks are activated in the Powens console only. A wrong value makes **Manage banks** show that Powens refused the request. |
 | `POWENS_DOMAIN` | unset | The Powens domain, for example `acme-sandbox`. A value that ends with `.biapi.pro` also works. | Powens needs all three of its values. |
 
 ## Assistant

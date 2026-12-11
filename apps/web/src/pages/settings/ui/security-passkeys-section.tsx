@@ -63,11 +63,7 @@ export const SecurityPasskeysSection = () => {
           </p>
         )}
 
-        {passkeys === null || passkeys.length === 0 ? (
-          <p className="text-muted-foreground">
-            {m.settings_passkeys_empty_explanation()}
-          </p>
-        ) : (
+        {passkeys === null || passkeys.length === 0 ? null : (
           <SettingsRowList hover={hover} ref={listRef}>
             {passkeys.map((passkey, index) => (
               <SecurityPasskeyRow
@@ -103,7 +99,11 @@ export const SecurityPasskeysSection = () => {
     }
 
     return (
-      <Button loading={isAdding} onClick={() => setIsAddOpen(true)}>
+      <Button
+        loading={isAdding}
+        onClick={() => setIsAddOpen(true)}
+        variant="secondary"
+      >
         {m.settings_passkeys_add()}
       </Button>
     );
@@ -112,7 +112,11 @@ export const SecurityPasskeysSection = () => {
   return (
     <SettingsSection
       action={renderAction()}
-      description={m.settings_passkeys_description()}
+      description={
+        passkeys === null || passkeys.length === 0
+          ? m.settings_passkeys_none_description()
+          : m.settings_passkeys_description()
+      }
       title={m.settings_passkeys_title()}
     >
       {renderRows()}

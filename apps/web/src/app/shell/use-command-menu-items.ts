@@ -96,18 +96,14 @@ const RECURRING_ICON = RepeatIcon;
 const SETTINGS_ICON = SettingsIcon;
 
 const SETTINGS_SECTION_LABELS = {
-  "api-keys": m.settings_tab_api_keys,
-  appearance: m.settings_tab_appearance,
+  account: m.settings_tab_account,
   assistant: m.settings_tab_assistant,
-  "bank-accounts": m.settings_tab_bank_accounts,
-  budget: m.settings_tab_budget,
-  categories: m.settings_tab_categories,
-  export: m.settings_tab_export,
-  notifications: m.settings_tab_notifications,
-  profile: m.settings_tab_profile,
-  services: m.settings_tab_services,
-  sessions: m.settings_tab_sessions,
-  "sign-in": m.settings_tab_sign_in,
+  "bank-accounts": m.settings_tab_banks,
+  budget: m.settings_tab_budget_categories,
+  devices: m.settings_tab_devices,
+  export: m.settings_tab_data,
+  preferences: m.settings_tab_preferences,
+  services: m.settings_tab_server,
 } satisfies Record<(typeof SETTINGS_SECTIONS)[number], () => string>;
 
 const SPENDING_ONLY = SPENDING_CATEGORIES.filter(
@@ -266,7 +262,7 @@ export const useCommandMenuItems = (query: string, open: boolean) => {
       })),
       ...SETTINGS_SECTIONS.flatMap((section) =>
         (OPERATOR_SETTINGS_SECTIONS.has(section) && !isOperator) ||
-        (section === "assistant" && subscriptionsOff)
+        (section === "assistant" && subscriptionsOff && !isOperator)
           ? []
           : [
               {
