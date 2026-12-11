@@ -48,7 +48,7 @@ export const Failed = meta.story({ args: { goals: failed() } });
 export const EditGoal = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
-      canvas.getByRole("button", { name: /Summer in Lisbon/u })
+      await canvas.findByRole("button", { name: /Summer in Lisbon/u })
     );
   },
 });
