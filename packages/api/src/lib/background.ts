@@ -30,13 +30,18 @@ export const createBackground = () => {
   const timers = new Set<AnyFiber>();
   const jobs = new Set<AnyFiber>();
   const closing = new AbortController();
+  let isDraining = false;
 
   return {
     drain: (
       stopAcceptingRequests: () => Promise<void>,
       timeout: Duration.Input
     ): Effect.Effect<DrainOutcome> =>
-      Effect.suspend(() => Fiber.interruptAll([...timers])).pipe(
+      Effect.suspend(() => {
+        isDraining = true;
+
+        return Fiber.interruptAll([...timers]);
+      }).pipe(
         Effect.andThen(Effect.promise(stopAcceptingRequests)),
         Effect.andThen(untilEmpty(jobs, Fiber.awaitAll)),
         Effect.timeoutOption(timeout),
@@ -49,6 +54,7 @@ export const createBackground = () => {
           )
         )
       ),
+    isClosing: (): boolean => isDraining,
     repeat: (
       task: Effect.Effect<unknown, unknown>,
       interval: Duration.Input
@@ -58,5 +64,7 @@ export const createBackground = () => {
       forkInto(jobs, job, { signal: closing.signal }),
   };
 };
+
+export type Background = ReturnType<typeof createBackground>;
 
 export const background = createBackground();

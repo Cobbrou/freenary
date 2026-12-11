@@ -13,7 +13,7 @@ import {
   categoriseAfterSync,
   concludeRun,
   matchTransfersInRun,
-  startPendingCategorisation,
+  startCategorisation,
 } from "../categorisation/run";
 import { refreshExchangeRatesNow } from "../fx/rates";
 import { raiseIncomeReceived } from "../notifications/income-received";
@@ -28,6 +28,7 @@ import type {
 } from "../providers/types";
 import { accountTypeRule } from "./account-types";
 import { background } from "./background";
+import type { Background } from "./background";
 import { findProviderUser } from "./bank-provider-user";
 import { sequentially } from "./sequentially";
 import {
@@ -987,8 +988,13 @@ const runSyncAccounts = Effect.fnUntraced(function* runSyncAccounts(
 
 export const startAccountSync = async (
   userId: string,
-  { connectionId, force }: { connectionId?: string; force: boolean }
+  { connectionId, force }: { connectionId?: string; force: boolean },
+  jobs: Background = background
 ): Promise<Temporal.Instant | null> => {
+  if (jobs.isClosing()) {
+    return null;
+  }
+
   const claimedAt = await claimSyncRun(userId, "IMPORTING");
 
   if (claimedAt === null) {
@@ -997,12 +1003,12 @@ export const startAccountSync = async (
 
   const reporter = createSyncReporter(userId, "IMPORTING", claimedAt);
 
-  background.run(
+  jobs.run(
     concludeRun(
       runSyncAccounts(userId, connectionId, force, reporter, claimedAt),
       {
         reporter,
-        startAgain: startPendingCategorisation,
+        startAgain: (id) => startCategorisation(id, false, jobs),
         userId,
         whenItFails: SYNC_RUN_FAILED,
       }

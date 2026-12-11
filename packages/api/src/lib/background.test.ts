@@ -6,10 +6,11 @@ import { startTestDatabase } from "@freenary/db/testing";
 import { Deferred, Effect } from "effect";
 import type { Temporal } from "temporal-polyfill";
 
-import { concludeRun } from "../categorisation/run";
+import { concludeRun, startCategorisation } from "../categorisation/run";
 import { createBackground } from "./background";
+import type { Background } from "./background";
+import { startAccountSync } from "./bank-sync";
 import { claimSyncRun, createSyncReporter } from "./sync-progress";
-import type { BudgetPipelineReason } from "./sync-progress";
 import { dateFromInstant } from "./temporal";
 
 beforeAll(async () => {
@@ -25,6 +26,8 @@ describe("background.drain", () => {
     const background = createBackground();
     const events: string[] = [];
 
+    expect(background.isClosing()).toBe(false);
+
     background.repeat(
       Effect.never.pipe(
         Effect.onInterrupt(() => Effect.sync(() => events.push("timer")))
@@ -37,7 +40,7 @@ describe("background.drain", () => {
     const drained = await Effect.runPromise(
       background.drain(async () => {
         await Promise.resolve();
-        events.push("requests");
+        events.push(background.isClosing() ? "requests" : "still open");
 
         background.run(
           Effect.yieldNow.pipe(
@@ -145,12 +148,18 @@ const claimedRun = async (
   return { claimedAt, finishedWrites, reporter };
 };
 
-const memberWithRun = async (phase: "CATEGORISING" | "IMPORTING") => {
+const newMember = async () => {
   const userId = `background-${randomUUID()}`;
 
   await prisma.user.create({
     data: { email: `${userId}@example.test`, firstName: "Pat", id: userId },
   });
+
+  return userId;
+};
+
+const memberWithRun = async (phase: "CATEGORISING" | "IMPORTING") => {
+  const userId = await newMember();
 
   return { claimRun: () => claimedRun(userId, phase), userId };
 };
@@ -189,63 +198,91 @@ describe("background.drain with a sync run in progress", () => {
     }
   );
 
-  it("records a follow-up run started while the interrupted run concludes", async () => {
+  it("starts no follow-up run for a sync that succeeds while the server shuts down", async () => {
     const background = createBackground();
     const { claimRun, userId } = await memberWithRun("IMPORTING");
     const first = await claimRun();
-    const reason: BudgetPipelineReason = { kind: "categorisation" };
-    let followUp:
-      | { claimedAt: Temporal.Instant; finishedWrites: unknown[] }
-      | undefined;
+    const followUps: (Temporal.Instant | null)[] = [];
 
     await prisma.syncRun.update({
       data: { transfersStale: true },
       where: { userId },
     });
 
-    const startAgain = async () => {
-      await Effect.runPromise(Effect.sleep("50 millis"));
+    const drained = await Effect.runPromise(
+      background.drain(async () => {
+        await Promise.resolve();
 
-      const second = await claimedRun(userId, "CATEGORISING");
+        background.run(
+          concludeRun(
+            Effect.succeed({
+              categorised: 3,
+              failures: [],
+              matching: { hasRematchFailed: false },
+            }),
+            {
+              reporter: first.reporter,
+              startAgain: async (id) => {
+                const startedAt = await startCategorisation(
+                  id,
+                  false,
+                  background
+                );
 
-      followUp = second;
+                followUps.push(startedAt);
 
-      background.run(
-        concludeRun(Effect.never, {
-          reporter: second.reporter,
-          startAgain: () => Promise.resolve(null),
-          userId,
-          whenItFails: reason,
-        })
-      );
-
-      return second.claimedAt;
-    };
-
-    background.run(
-      concludeRun(
-        Effect.succeed({
-          categorised: 3,
-          failures: [],
-          matching: { hasRematchFailed: false },
-        }),
-        {
-          reporter: first.reporter,
-          startAgain,
-          userId,
-          whenItFails: { kind: "sync-run" },
-        }
-      )
+                return startedAt;
+              },
+              userId,
+              whenItFails: { kind: "sync-run" },
+            }
+          )
+        );
+      }, "5 seconds")
     );
 
-    await Effect.runPromise(background.drain(nothingToWaitFor, 0));
-
+    expect(drained).toBe("settled");
+    expect(followUps).toEqual([null]);
     expect(first.finishedWrites).toEqual([[]]);
-    expect(followUp?.finishedWrites).toEqual([[reason]]);
     expect(await syncRunOf(userId)).toMatchObject({
-      failures: [reason],
+      categorised: 3,
+      failures: [],
       phase: "FINISHED",
-      startedAt: followUp && dateFromInstant(followUp.claimedAt),
+      startedAt: dateFromInstant(first.claimedAt),
     });
+  });
+});
+
+describe("starting a sync run while the server shuts down", () => {
+  it.each([
+    {
+      start: (userId: string, background: Background) =>
+        startAccountSync(userId, { force: false }, background),
+      what: "an account sync",
+    },
+    {
+      start: (userId: string, background: Background) =>
+        startCategorisation(userId, false, background),
+      what: "a categorisation",
+    },
+    {
+      start: (userId: string, background: Background) =>
+        startCategorisation(userId, true, background),
+      what: "a recategorisation",
+    },
+  ])("claims no run for $what once the drain has begun", async ({ start }) => {
+    const background = createBackground();
+    const userId = await newMember();
+    const startedDuringDrain: (Temporal.Instant | null)[] = [];
+
+    await Effect.runPromise(
+      background.drain(async () => {
+        startedDuringDrain.push(await start(userId, background));
+      }, "5 seconds")
+    );
+
+    expect(startedDuringDrain).toEqual([null]);
+    expect(await start(userId, background)).toBeNull();
+    expect(await prisma.syncRun.findUnique({ where: { userId } })).toBeNull();
   });
 });

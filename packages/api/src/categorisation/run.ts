@@ -6,6 +6,7 @@ import { Temporal } from "temporal-polyfill";
 import { REFERENCE_CURRENCY } from "../fx/rate-book";
 import { loadRateBook } from "../fx/rates";
 import { background } from "../lib/background";
+import type { Background } from "../lib/background";
 import {
   BudgetPipelineFailed,
   claimSyncRun,
@@ -420,10 +421,15 @@ export const concludeRun = (
     )
   );
 
-const startCategorisation = async (
+export const startCategorisation = async (
   userId: string,
-  force: boolean
+  force: boolean,
+  jobs: Background = background
 ): Promise<Temporal.Instant | null> => {
+  if (jobs.isClosing()) {
+    return null;
+  }
+
   const claimedAt = await claimSyncRun(userId, "CATEGORISING");
 
   if (claimedAt === null) {
@@ -454,10 +460,10 @@ const startCategorisation = async (
     )
   );
 
-  background.run(
+  jobs.run(
     concludeRun(run, {
       reporter,
-      startAgain: () => startCategorisation(userId, false),
+      startAgain: () => startCategorisation(userId, false, jobs),
       userId,
       whenItFails: reason,
     })

@@ -57,7 +57,7 @@ At startup it checks its environment against the schema in `packages/env/src/sch
 
 ### Shutdown
 
-On `SIGTERM`, which `docker compose stop` sends, or `SIGINT`, the server stops accepting requests and stops its scheduled checks. It then waits up to 8 seconds for the requests, bank syncs and categorisation runs in progress. A sync or a run that takes longer is interrupted and recorded as failed, so the next one can start right away; so is one that starts after the wait. The server then closes its database connections and exits. Compose kills a container that is still running 10 seconds after `SIGTERM`.
+On `SIGTERM`, which `docker compose stop` sends, or `SIGINT`, the server stops accepting requests and stops its scheduled checks. From then on it starts no new bank sync or categorisation run, including the categorisation that normally follows a sync. It waits up to 8 seconds for the requests, bank syncs and categorisation runs in progress. A sync or a run that takes longer is interrupted and recorded as failed, so the next one can start right away. The server then closes its database connections and exits. Compose kills a container that is still running 10 seconds after `SIGTERM`.
 
 ### Update notice
 
