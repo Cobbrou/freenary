@@ -662,14 +662,14 @@ const transferUpdates = (
         : [
             prisma.transaction.updateMany({
               data: flaggedLeg,
-              where: { id: { in: ids } },
+              where: { categoryOverride: false, id: { in: ids } },
             }),
           ]
     ),
     ...[...fees].map(([id, exchangeFeeMinor]) =>
-      prisma.transaction.update({
+      prisma.transaction.updateMany({
         data: { exchangeFeeMinor },
-        where: { id },
+        where: { categoryOverride: false, id },
       })
     ),
   ];
@@ -860,7 +860,7 @@ const matchInternal = async (
       : [
           prisma.transaction.updateMany({
             data: UNFLAGGED_LEG,
-            where: { id: { in: unflagged } },
+            where: { ...flaggedLegsWhere(userId), id: { in: unflagged } },
           }),
         ]),
     ...(updates.flagged.size === 0

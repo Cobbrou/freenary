@@ -562,6 +562,12 @@ export const budgetRouter = {
       // SAFETY: only syncAccounts writes failures, and it writes these.
       const failures = outcome.failures as BudgetPipelineReason[];
 
+      if (failures.some((failure) => failure.kind === "sync-run")) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "The sync run failed",
+        });
+      }
+
       return {
         categorised: outcome.categorised,
         failures,

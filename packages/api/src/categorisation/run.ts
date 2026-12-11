@@ -10,6 +10,7 @@ import {
   claimSyncRun,
   createSyncReporter,
   reportPipelineFailure,
+  retryBriefly,
 } from "../lib/sync-progress";
 import type { BudgetPipelineReason, SyncReporter } from "../lib/sync-progress";
 import {
@@ -106,7 +107,11 @@ const writeResolutions = (
       Effect.tryPromise(() =>
         prisma.transaction.updateMany({
           data: fields,
-          where: { id: { in: ids } },
+          where: {
+            categoryOverride: false,
+            id: { in: ids },
+            isInternalTransfer: false,
+          },
         })
       ).pipe(
         Effect.matchEffect({
@@ -330,37 +335,79 @@ const markTransfersStale = (userId: string) =>
     where: { userId },
   });
 
-export const matchTransfersInRun = async (
+export const matchTransfersInRun = (
   userId: string,
   bookedSince: Temporal.Instant | null,
   rematch: (userId: string) => Promise<number> = rematchInternalTransfers
-): Promise<{ hasRematchFailed: boolean }> => {
-  if (!(await takeStaleTransfers(userId))) {
-    await matchInternalTransfers(userId, bookedSince);
-
-    return { hasRematchFailed: false };
-  }
-
-  return await Effect.runPromise(
-    Effect.tryPromise(() => rematch(userId)).pipe(
+): Promise<{ hasRematchFailed: boolean }> =>
+  Effect.runPromise(
+    Effect.tryPromise(() => takeStaleTransfers(userId)).pipe(
+      Effect.flatMap((areStale) =>
+        areStale
+          ? Effect.tryPromise(() => rematch(userId)).pipe(
+              Effect.tapError(() =>
+                retryBriefly(() => markTransfersStale(userId))
+              )
+            )
+          : Effect.tryPromise(() => matchInternalTransfers(userId, bookedSince))
+      ),
       Effect.matchEffect({
         onFailure: (cause) =>
           Effect.logWarning("Matching internal transfers failed", cause).pipe(
-            Effect.andThen(Effect.promise(() => markTransfersStale(userId))),
             Effect.as({ hasRematchFailed: true })
           ),
         onSuccess: () => Effect.succeed({ hasRematchFailed: false }),
       })
     )
   );
-};
 
-export const hasStaleTransfers = async (
+const hasStaleTransfers = async (
   userId: string,
   { hasRematchFailed }: { hasRematchFailed: boolean }
 ): Promise<boolean> =>
   !hasRematchFailed &&
   (await prisma.syncRun.count({ where: { transfersStale: true, userId } })) > 0;
+
+interface RunOutcome {
+  categorised: number;
+  failures: BudgetPipelineReason[];
+  matching: { hasRematchFailed: boolean };
+}
+
+export const concludeRun = (
+  run: Effect.Effect<RunOutcome, BudgetPipelineFailed>,
+  {
+    reporter,
+    startAgain,
+    userId,
+    whenItFails,
+  }: {
+    reporter: SyncReporter;
+    startAgain: (userId: string) => Promise<Temporal.Instant | null>;
+    userId: string;
+    whenItFails: BudgetPipelineReason;
+  }
+): Effect.Effect<void> =>
+  run.pipe(
+    Effect.tapCause(Effect.logError),
+    Effect.matchCauseEffect({
+      onFailure: () =>
+        Effect.tryPromise(() =>
+          reporter.finishedWith({ categorised: 0, failures: [whenItFails] })
+        ),
+      onSuccess: ({ matching, ...outcome }) =>
+        Effect.tryPromise(async () => {
+          await reporter.finishedWith(outcome);
+
+          if (await hasStaleTransfers(userId, matching)) {
+            await startAgain(userId);
+          }
+        }),
+    }),
+    Effect.catchCause((cause) =>
+      Effect.logError("Concluding a sync run failed", cause)
+    )
+  );
 
 const startCategorisation = async (
   userId: string,
@@ -373,36 +420,36 @@ const startCategorisation = async (
   }
 
   const reporter = createSyncReporter(userId, "CATEGORISING", claimedAt);
+  const reason = { kind: "categorisation" } as const;
 
-  Effect.runFork(
-    Effect.promise(async () => {
+  const run = Effect.tryPromise({
+    catch: (cause) => new BudgetPipelineFailed({ cause, reason }),
+    try: async () => {
       if (force) {
         await resetPipelineResults(userId);
       }
 
-      return matchTransfersInRun(userId, null);
-    }).pipe(
-      Effect.flatMap((matching) =>
-        categoriseAfterSync(userId, undefined, reporter, force).pipe(
-          Effect.map((outcome) => ({ ...outcome, matching }))
-        )
-      ),
-      Effect.tapCause(Effect.logError),
-      Effect.matchCauseEffect({
-        onFailure: () => Effect.promise(() => reporter.finished()),
-        onSuccess: ({ categorised, failure, matching }) =>
-          Effect.promise(async () => {
-            await reporter.finishedWith({
-              categorised,
-              failures: failure ? [failure] : [],
-            });
-
-            if (await hasStaleTransfers(userId, matching)) {
-              await startCategorisation(userId, false);
-            }
-          }),
-      })
+      return await matchTransfersInRun(userId, null);
+    },
+  }).pipe(
+    Effect.flatMap((matching) =>
+      categoriseAfterSync(userId, undefined, reporter, force).pipe(
+        Effect.map(({ categorised, failure }) => ({
+          categorised,
+          failures: failure ? [failure] : [],
+          matching,
+        }))
+      )
     )
+  );
+
+  Effect.runFork(
+    concludeRun(run, {
+      reporter,
+      startAgain: () => startCategorisation(userId, false),
+      userId,
+      whenItFails: reason,
+    })
   );
 
   return claimedAt;

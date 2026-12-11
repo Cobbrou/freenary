@@ -5,9 +5,14 @@ import prisma from "@freenary/db";
 import { startTestDatabase } from "@freenary/db/testing";
 import { Temporal } from "temporal-polyfill";
 
+import { loadRateBook } from "../fx/rates";
 import { dateFromInstant, instantFromDate } from "../lib/temporal";
 import { stillToCheck } from "../notifications/transactions-to-check";
-import { matchInternalTransfers } from "./internal-transfer";
+import {
+  matchInternalTransfers,
+  rematchInternalTransfers,
+} from "./internal-transfer";
+import { userCategoryUpdate } from "./user-override";
 
 beforeAll(async () => {
   await startTestDatabase();
@@ -285,5 +290,78 @@ describe("matchInternalTransfers", () => {
       resolutionStage: "internal-transfer",
       resolvedCategory: "securities",
     });
+  });
+});
+
+const storedChoiceOf = (id: string) =>
+  prisma.transaction.findUniqueOrThrow({
+    select: {
+      category: true,
+      categoryOverride: true,
+      isInternalTransfer: true,
+      resolvedCategory: true,
+    },
+    where: { id },
+  });
+
+const rematchWhileChoosing = (
+  userId: string,
+  id: string,
+  wasTransfer: boolean
+) =>
+  rematchInternalTransfers(userId, {
+    loadRates: async (...range) => {
+      await prisma.transaction.update({
+        data: userCategoryUpdate("groceries", wasTransfer),
+        where: { id },
+      });
+
+      return loadRateBook(...range);
+    },
+  });
+
+describe("a category chosen by hand while transfers are being matched", () => {
+  const chosenByHand = {
+    category: "groceries",
+    categoryOverride: true,
+    isInternalTransfer: false,
+    resolvedCategory: null,
+  };
+
+  it("is not turned into a transfer", async () => {
+    const { accountId, userId } = await memberWith([
+      { key: "checking", type: "CHECKING" },
+    ]);
+
+    const { id } = await prisma.transaction.create({
+      data: transferToSelf(accountId("checking"), daysAgo(30)),
+      select: { id: true },
+    });
+
+    await rematchWhileChoosing(userId, id, false);
+
+    expect(await storedChoiceOf(id)).toEqual(chosenByHand);
+  });
+
+  it("is not cleared when the transfer no longer matches", async () => {
+    const { accountId, userId } = await memberWith([
+      { key: "checking", type: "CHECKING" },
+    ]);
+
+    const { id } = await prisma.transaction.create({
+      data: {
+        ...transferToSelf(accountId("checking"), daysAgo(30)),
+        counterpartyName: "BAKERY",
+        description: "BAKERY",
+        isInternalTransfer: true,
+        resolutionStage: "own-counterparty",
+        resolvedCategory: "internal-transfer",
+      },
+      select: { id: true },
+    });
+
+    await rematchWhileChoosing(userId, id, true);
+
+    expect(await storedChoiceOf(id)).toEqual(chosenByHand);
   });
 });

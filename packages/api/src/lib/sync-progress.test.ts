@@ -1,14 +1,23 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, describe, expect, it } from "bun:test";
+import { randomUUID } from "node:crypto";
 
+import prisma from "@freenary/db";
+import { startTestDatabase } from "@freenary/db/testing";
 import { Temporal } from "temporal-polyfill";
 
 import {
+  claimSyncRun,
+  createSyncReporter,
   SYNC_RUN_ABANDONED_AFTER_MS,
   syncOutcomeFrom,
   syncProgressFrom,
 } from "./sync-progress";
 import type { SyncRunRow } from "./sync-progress";
 import { dateFromInstant } from "./temporal";
+
+beforeAll(async () => {
+  await startTestDatabase();
+});
 
 const NOW = Temporal.Instant.from("2026-09-20T10:00:00.000Z");
 
@@ -121,5 +130,55 @@ describe("syncOutcomeFrom", () => {
     expect(
       syncOutcomeFrom({ ...row({ updatedAt }), failures: null }, startedAt, NOW)
     ).toBe("lost");
+  });
+});
+
+describe("createSyncReporter", () => {
+  it("records the end of a run despite a database that fails at first", async () => {
+    const userId = `reporter-${randomUUID()}`;
+
+    await prisma.user.create({
+      data: { email: `${userId}@example.test`, firstName: "Pat", id: userId },
+    });
+
+    const claimedAt =
+      (await claimSyncRun(userId, "IMPORTING")) ?? Temporal.Now.instant();
+
+    let attempts = 0;
+
+    const reporter = createSyncReporter(
+      userId,
+      "IMPORTING",
+      claimedAt,
+      (args) => {
+        attempts += 1;
+
+        return attempts < 3
+          ? Promise.reject(new Error("connection terminated"))
+          : prisma.syncRun.updateMany(args);
+      }
+    );
+
+    await reporter.finishedWith({
+      categorised: 4,
+      failures: [{ kind: "categorisation" }],
+    });
+
+    expect(attempts).toBe(3);
+    expect(
+      await prisma.syncRun.findUniqueOrThrow({ where: { userId } })
+    ).toMatchObject({
+      categorised: 4,
+      failures: [{ kind: "categorisation" }],
+      phase: "FINISHED",
+    });
+  });
+
+  it("does not fail the run when a progress write fails", async () => {
+    const reporter = createSyncReporter("nobody", "IMPORTING", NOW, () =>
+      Promise.reject(new Error("connection terminated"))
+    );
+
+    expect(await reporter.accountFinished()).toBeUndefined();
   });
 });

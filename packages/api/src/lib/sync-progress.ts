@@ -1,5 +1,5 @@
 import prisma, { Prisma } from "@freenary/db";
-import { Data, Effect, Option } from "effect";
+import { Data, Effect, Schedule } from "effect";
 import { Temporal } from "temporal-polyfill";
 
 import { dateFromInstant, instantFromDate } from "./temporal";
@@ -45,7 +45,6 @@ export interface SyncReporter {
   categorisingStarted: (total: number) => Promise<void>;
   categorised: (count: number) => Promise<void>;
   heartbeat: () => Promise<void>;
-  finished: () => Promise<void>;
   finishedWith: (outcome: {
     categorised: number;
     failures: unknown[];
@@ -69,11 +68,17 @@ export type BudgetPipelineReason =
       readonly institutionName: string;
       readonly kind: "connection-sync";
     }
-  | { readonly kind: "categorisation" };
+  | { readonly kind: "categorisation" }
+  | { readonly kind: "sync-run" };
 
 export const SYNC_RUN_ABANDONED_AFTER_MS = 5 * 60 * 1000;
 
 const PROGRESS_WRITE_INTERVAL_MS = 1000;
+
+const BRIEF_RETRY = { schedule: Schedule.exponential("200 millis"), times: 4 };
+
+export const retryBriefly = <T>(write: () => PromiseLike<T>) =>
+  Effect.tryPromise(write).pipe(Effect.retry(BRIEF_RETRY));
 
 export class BudgetPipelineFailed extends Data.TaggedError(
   "BudgetPipelineFailed"
@@ -196,7 +201,11 @@ export const claimSyncRun = async (
 export const createSyncReporter = (
   userId: string,
   phase: "CATEGORISING" | "IMPORTING",
-  claimedAt: Temporal.Instant
+  claimedAt: Temporal.Instant,
+  updateRun: (
+    args: Prisma.SyncRunUpdateManyArgs
+  ) => PromiseLike<Prisma.BatchPayload> = (args) =>
+    prisma.syncRun.updateMany(args)
 ): SyncReporter => {
   const state: ReporterState = {
     accountsDone: 0,
@@ -220,25 +229,38 @@ export const createSyncReporter = (
 
     state.lastWriteAt = now;
 
-    await prisma.syncRun
-      .updateMany({
+    const hasFinished = state.phase === "FINISHED";
+
+    const save = () =>
+      updateRun({
         data: {
           accountsDone: state.accountsDone,
           accountsTotal: state.accountsTotal,
           categorised: state.categorised,
           categorisedTotal: state.categorisedTotal,
           failures: state.failures,
-          finishedAt:
-            state.phase === "FINISHED"
-              ? dateFromInstant(Temporal.Instant.fromEpochMilliseconds(now))
-              : null,
+          finishedAt: hasFinished
+            ? dateFromInstant(Temporal.Instant.fromEpochMilliseconds(now))
+            : null,
           phase: state.phase,
           transactionsImported: state.transactionsImported,
         },
         where: { startedAt: dateFromInstant(claimedAt), userId },
-      })
-      .then(Option.some)
-      .catch(Option.none);
+      });
+
+    await Effect.runPromise(
+      (hasFinished ? retryBriefly(save) : Effect.tryPromise(save)).pipe(
+        Effect.asVoid,
+        Effect.catchCause((cause) =>
+          hasFinished
+            ? Effect.logError("Recording the end of a sync run failed", cause)
+            : Effect.logWarning(
+                "Recording the progress of a sync run failed",
+                cause
+              )
+        )
+      )
+    );
   };
 
   return {
@@ -260,11 +282,6 @@ export const createSyncReporter = (
     categorisingStarted: (total) => {
       state.phase = "CATEGORISING";
       state.categorisedTotal = total;
-
-      return write(true);
-    },
-    finished: () => {
-      state.phase = "FINISHED";
 
       return write(true);
     },
