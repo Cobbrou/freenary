@@ -1,19 +1,12 @@
-import { Option } from "effect";
 import { useSyncExternalStore } from "react";
+
+import { safeLocalStorage } from "@/shared/lib/safe-storage";
 
 const STORAGE_KEY = "freenary.update.dismissed";
 
 const listeners = new Set<() => void>();
 
 const session: { dismissed: string | null } = { dismissed: null };
-
-const readStorage = Option.liftThrowable(() =>
-  localStorage.getItem(STORAGE_KEY)
-);
-
-const writeStorage = Option.liftThrowable((version: string) => {
-  localStorage.setItem(STORAGE_KEY, version);
-});
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -24,7 +17,7 @@ const subscribe = (listener: () => void) => {
 };
 
 const readDismissed = (): string | null =>
-  Option.getOrElse(readStorage(), () => null) ?? session.dismissed;
+  safeLocalStorage.getItem(STORAGE_KEY) ?? session.dismissed;
 
 const UNKNOWN_UNTIL_HYDRATED = undefined;
 
@@ -33,7 +26,7 @@ export const useDismissedUpdate = (): string | null | undefined =>
 
 export const dismissUpdate = (version: string) => {
   session.dismissed = version;
-  writeStorage(version);
+  safeLocalStorage.setItem(STORAGE_KEY, version);
 
   for (const listener of listeners) {
     listener();
