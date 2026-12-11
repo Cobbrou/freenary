@@ -10,6 +10,5 @@
   "packages/api/src/categorisation/classifier/store.ts": 2,
   "packages/api/src/categorisation/dictionary.ts": 4,
   "packages/api/src/categorisation/resolve.ts": 1,
-  "packages/api/src/lib/sync-progress.ts": 1,
   "packages/api/src/routers/bank-connection.ts": 1
 }
