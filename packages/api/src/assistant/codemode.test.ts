@@ -11,7 +11,8 @@ import {
   codemodeToolDefinition,
   runCodemodeScript,
 } from "./codemode";
-import type { CodemodeLimits, CodemodeToolCall } from "./codemode";
+import type { CodemodeToolCall } from "./codemode";
+import type { CodemodeLimits } from "./codemode-protocol";
 import {
   CODEMODE_TOOL_NAME,
   assistantJsonTools,
@@ -100,6 +101,12 @@ const failureOf = async (
 };
 
 const SHORT_TIMEOUT = { ...CODEMODE_LIMITS, timeoutMs: 200 };
+
+const KILLED_BEFORE_INTERRUPT = {
+  ...CODEMODE_LIMITS,
+  killAfterMs: 1000,
+  timeoutMs: 60_000,
+};
 
 const FEW_TOOL_CALLS = { ...CODEMODE_LIMITS, toolCalls: 3 };
 
@@ -198,6 +205,21 @@ describe("runCodemodeScript", () => {
     );
   });
 
+  it("kills a script the interrupt handler does not stop, while the event loop keeps running", async () => {
+    let ticks = 0;
+    const ticking = setInterval(() => {
+      ticks += 1;
+    }, 10);
+
+    expect(
+      await failureOf("while (true) {}", echo, KILLED_BEFORE_INTERRUPT)
+    ).toBe("The script ran longer than 1m and was stopped.");
+
+    clearInterval(ticking);
+
+    expect(ticks).toBeGreaterThan(10);
+  });
+
   it("stops a script that waits forever on a tool call", async () => {
     expect(
       await failureOf("await freenary.echo({});", hanging, SHORT_TIMEOUT)
@@ -281,6 +303,16 @@ describe("runCodemodeScript", () => {
     );
 
     expect(signals.map((signal) => signal.aborted)).toEqual([true, true]);
+  });
+
+  it("refuses a tool call input or a returned value that is too long", async () => {
+    expect(await failureOf(`await freenary.echo("x".repeat(1_000_000));`)).toBe(
+      "Error: The input of a tool call may hold at most 1000000 characters."
+    );
+
+    expect(await failureOf(`return "x".repeat(1_000_000);`)).toBe(
+      "The script returned more than 1000000 characters of JSON."
+    );
   });
 
   it("refuses a returned value that is not JSON", async () => {

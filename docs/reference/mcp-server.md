@@ -121,14 +121,15 @@ A tool call whose arguments fail the input schema, or whose procedure refuses, c
 
 Next to these tools, `tools/list` offers `run_script`. It takes one argument, `script`: the body of an async JavaScript function, up to 20,000 characters. Inside it, each tool above is an async function on the `freenary` object, such as `await freenary.get_cash_flow({ from, to })`. An agent can chain calls, loop, filter and add up in one `tools/call`, and only the value the script returns goes back to it.
 
-The tool's description holds the TypeScript declarations of the `freenary` object. They are generated from the tools' input schemas, so they always match the tools. The code lives in `packages/api/src/assistant/codemode.ts`.
+The tool's description holds the TypeScript declarations of the `freenary` object. They are generated from the tools' input schemas, so they always match the tools. The code lives in `packages/api/src/assistant/codemode.ts`, and the process that runs the script in `packages/api/src/assistant/codemode-sandbox.ts`.
 
 | Rule | Behavior |
 | --- | --- |
 | Inputs | Each call is validated with the tool's own input schema and runs the same procedure as a direct `tools/call`, as the account that owns the key. A call with invalid input throws inside the script, with the validation message. |
 | Results | Each call resolves to the same JSON as the direct tool's result. |
-| Sandbox | The script runs in QuickJS compiled to WebAssembly. It has no network, file system, environment variables, `process`, timers or modules. `console.log` is the only output besides the returned value. |
-| Time | The script stops after 10 seconds, counting the time its tool calls take. |
+| Size | The input of a tool call and the value the script returns each hold at most 1,000,000 characters of JSON. A longer input throws inside the script; a longer value makes the script fail. |
+| Sandbox | Each script runs in QuickJS compiled to WebAssembly, inside its own process that receives none of the server's environment variables, so the server keeps answering other requests. At most 4 scripts run at once; the next ones wait. The script has no network, file system, environment variables, `process`, timers or modules. `console.log` is the only output besides the returned value. |
+| Time | The script stops after 10 seconds, counting the time its tool calls take. The server kills the process of a script that has not stopped after 12 seconds, and its logs are lost. |
 | Memory | The sandbox stops the script once it needs more than 32 MB, including the results of its tool calls. |
 | Tool calls | A script makes at most 50 tool calls. The 51st call throws inside the script, and so does every later call. |
 | Rate limit | Each tool call inside the script counts as one request against the key's limit, on top of the `tools/call` message itself. A call over the limit throws inside the script, and so does every later call while the limit holds. |
