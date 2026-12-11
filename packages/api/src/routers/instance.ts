@@ -381,7 +381,7 @@ export const instanceRouter = {
     const restarting = hasUnappliedChange(stored);
 
     if (restarting) {
-      setTimeout(() => process.emit("SIGTERM", "SIGTERM"), RESTART_GRACE_MS);
+      setTimeout(() => process.kill(process.pid, "SIGTERM"), RESTART_GRACE_MS);
     }
 
     return { completed: true as const, restarting };

@@ -7,6 +7,7 @@ import { refusedApiKeyResponse } from "@freenary/api/lib/api-key-refusal";
 import { background } from "@freenary/api/lib/background";
 import { sealLegacyProviderTokens } from "@freenary/api/lib/bank-provider-user";
 import { isJsonRequest } from "@freenary/api/lib/json-request";
+import { readinessResponse } from "@freenary/api/lib/readiness";
 import {
   handleMockConsent,
   MOCK_CONSENT_PATH,
@@ -33,8 +34,6 @@ import {
   createCorsAndApiKeyPlugin,
 } from "./cors-guard";
 import { bindRequestLogger, logUnexpectedOrpcError } from "./observability";
-
-const DATABASE_ANSWER_TIMEOUT = "3 seconds";
 
 const DRAIN_TIMEOUT = "8 seconds";
 
@@ -92,18 +91,6 @@ const identifyUser = createAuthMiddleware(sessionResolvedOncePerRequest, {
   exclude: ["/api/auth/**"],
   maskEmail: true,
 });
-
-const readinessResponse = Effect.tryPromise(
-  () => prisma.$queryRaw`SELECT 1`
-).pipe(
-  Effect.timeout(DATABASE_ANSWER_TIMEOUT),
-  Effect.map(() => new Response("OK")),
-  Effect.catchCause((cause) =>
-    Effect.logWarning("[health] PostgreSQL did not answer", cause).pipe(
-      Effect.as(new Response("Database unreachable", { status: 503 }))
-    )
-  )
-);
 
 const app = new Elysia()
   .onRequest(({ request, server }) => {
@@ -230,7 +217,7 @@ const app = new Elysia()
   .get("/", async ({ set }) =>
     copyResponseStatusOntoWideEvent(
       set,
-      await Effect.runPromise(readinessResponse)
+      await Effect.runPromise(readinessResponse())
     )
   );
 
@@ -249,13 +236,28 @@ const shutDown = async (): Promise<void> => {
         await app.stop();
       }, DRAIN_TIMEOUT)
       .pipe(
+        Effect.tap((drained) =>
+          drained === "interrupted"
+            ? Effect.logWarning(
+                `Shutting down: background work outlasted ${DRAIN_TIMEOUT} and was interrupted.`
+              )
+            : Effect.void
+        ),
         Effect.andThen(Effect.promise(() => prisma.$disconnect())),
-        Effect.timeoutOption(SHUTDOWN_TIMEOUT),
-        Effect.catchCause(Effect.logError)
+        Effect.timeout(SHUTDOWN_TIMEOUT),
+        Effect.catchCause((cause) =>
+          Effect.logError("Shutting down failed", cause).pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                process.exitCode = 1;
+              })
+            )
+          )
+        )
       )
   );
 
-  process.exit(0);
+  process.exit();
 };
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
