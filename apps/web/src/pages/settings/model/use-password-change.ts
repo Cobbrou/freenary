@@ -12,12 +12,12 @@ import { AUTH_SESSIONS_QUERY_KEY } from "../api/auth-queries";
 
 const TOO_MANY_REQUESTS = 429;
 
-interface PasswordChange {
+export interface PasswordChange {
   currentPassword: string;
   newPassword: string;
 }
 
-interface PasswordBounds {
+export interface PasswordBounds {
   maxPasswordLength: number;
   minPasswordLength: number;
 }
@@ -80,6 +80,30 @@ const changeErrorMessage = (
   return m.settings_password_error_generic();
 };
 
+export const usePasswordChangeForm = ({
+  bounds,
+  onChange,
+  onSubmit,
+}: {
+  bounds: PasswordBounds | undefined;
+  onChange: () => void;
+  onSubmit: (value: PasswordChange, onChanged: () => void) => void;
+}) => {
+  const form = useForm({
+    defaultValues: EMPTY_FORM,
+    listeners: { onChange },
+    onSubmit: ({ formApi, value }) => {
+      onSubmit(value, () => formApi.reset(EMPTY_FORM));
+    },
+    validators: { onSubmit: passwordChangeSchema(bounds) },
+  });
+
+  return {
+    form,
+    reset: () => form.reset(EMPTY_FORM),
+  };
+};
+
 export const usePasswordChange = () => {
   const queryClient = useQueryClient();
   const capabilities = useQuery(orpc.auth.capabilities.queryOptions());
@@ -111,24 +135,13 @@ export const usePasswordChange = () => {
     },
   });
 
-  const form = useForm({
-    defaultValues: EMPTY_FORM,
-    listeners: { onChange: () => setRefusal(null) },
-    onSubmit: ({ formApi, value }) => {
-      setRefusal(null);
-      changeMutation.mutate(value, {
-        onSuccess: () => formApi.reset(EMPTY_FORM),
-      });
-    },
-    validators: { onSubmit: passwordChangeSchema(bounds) },
-  });
-
   return {
-    cancel: () => {
+    bounds,
+    change: (value: PasswordChange, onChanged: () => void) => {
       setRefusal(null);
-      form.reset(EMPTY_FORM);
+      changeMutation.mutate(value, { onSuccess: onChanged });
     },
-    form,
+    clearRefusal: () => setRefusal(null),
     isChanging: changeMutation.isPending,
     refusal,
   };

@@ -9,19 +9,22 @@ import { BudgetFirstLineForm, BudgetLineList } from "@/features/budget-profile";
 import type { EditorLine, NewEditorLine } from "@/features/budget-profile";
 import { m } from "@/paraglide/messages.js";
 
-import { categoryParentOptions } from "../model/category-parent-options";
-import { BudgetMonthSection } from "./budget-month-section";
 import { BudgetProfilePreview } from "./budget-profile-preview";
-import { CustomCategoryDialog } from "./custom-category-dialog";
-import { ReportingCurrencySection } from "./reporting-currency-section";
 import {
   SettingsCard,
   SettingsPane,
   SettingsSection,
 } from "./settings-section";
 
+export interface NewCategoryDialogSlot {
+  handleCreated: (key: string) => void;
+  handleOpenChange: (open: boolean) => void;
+  open: boolean;
+}
+
 interface BudgetingSectionProps {
   addLine: (initial: NewEditorLine) => void;
+  budgetMonth: ReactNode;
   categories: CategoryEntry[];
   currency: string | undefined;
   errors: Map<string, string>;
@@ -30,7 +33,9 @@ interface BudgetingSectionProps {
   loadError: ReactNode;
   moveLine: (id: string, direction: "down" | "up") => void;
   removeLine: (id: string) => void;
+  renderNewCategoryDialog: (dialog: NewCategoryDialogSlot) => ReactNode;
   reorderLines: (lines: EditorLine[]) => void;
+  reportingCurrency: ReactNode;
   updateLine: (id: string, patch: Partial<EditorLine>) => void;
 }
 
@@ -38,6 +43,7 @@ const SKELETON_LINES = 3;
 
 export const BudgetingSection = ({
   addLine,
+  budgetMonth,
   categories,
   currency,
   errors,
@@ -46,7 +52,9 @@ export const BudgetingSection = ({
   loadError,
   moveLine,
   removeLine,
+  renderNewCategoryDialog,
   reorderLines,
+  reportingCurrency,
   updateLine,
 }: BudgetingSectionProps) => {
   const [lineIdAwaitingNewCategory, setLineIdAwaitingNewCategory] = useState<
@@ -129,9 +137,9 @@ export const BudgetingSection = ({
         description={m.settings_budget_month_currency_description()}
         title={m.settings_budget_month_currency_title()}
       >
-        <BudgetMonthSection />
+        {budgetMonth}
 
-        <ReportingCurrencySection />
+        {reportingCurrency}
       </SettingsPane>
 
       <SettingsPane
@@ -139,25 +147,19 @@ export const BudgetingSection = ({
         title={m.settings_budget_lines_title()}
       >
         {renderLines()}
-        <CustomCategoryDialog
-          edited={null}
-          onCreated={(key) => {
+        {renderNewCategoryDialog({
+          handleCreated: (key) => {
             if (lineIdAwaitingNewCategory) {
               updateLine(lineIdAwaitingNewCategory, { categoryKey: key });
             }
-          }}
-          onOpenChange={(open) => {
+          },
+          handleOpenChange: (open) => {
             if (!open) {
               setLineIdAwaitingNewCategory(null);
             }
-          }}
-          open={lineIdAwaitingNewCategory !== null}
-          parentOptions={categoryParentOptions({
-            categories,
-            editedHasSubcategories: false,
-            editedKey: null,
-          })}
-        />
+          },
+          open: lineIdAwaitingNewCategory !== null,
+        })}
       </SettingsPane>
     </>
   );

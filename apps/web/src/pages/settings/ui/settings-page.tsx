@@ -1,15 +1,6 @@
 import type { CategoryEntry } from "@freenary/api/lib/categories";
-import { Button } from "@freenary/ui/components/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@freenary/ui/components/empty";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { CircleAlertIcon } from "kubai-icons-react/line";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -29,26 +20,26 @@ import {
 } from "../api/auth-queries";
 import type { LinkedAccount, UserSession } from "../api/auth-queries";
 import { useUnsavedChangesWarning } from "../lib/use-unsaved-changes-warning";
+import { categoryParentOptions } from "../model/category-parent-options";
 import {
   hiddenSectionsOf,
   isSectionShownTo,
   operatorStandingOf,
 } from "../model/settings-nav-items";
 import type { OperatorStanding } from "../model/settings-nav-items";
-import {
-  AppearanceLocaleSection,
-  AppearanceThemeSection,
-} from "./appearance-section";
 import { AssistantPane } from "./assistant-pane";
 import { BankAccountsSection } from "./bank-accounts-section";
+import { BudgetMonthSection } from "./budget-month-section";
 import { BudgetingSection } from "./budgeting-section";
 import { CategoriesSection } from "./categories-section";
+import { CustomCategoryDialog } from "./custom-category-dialog";
 import { DataExportPane } from "./data-export-pane";
 import { NotificationsPane } from "./notifications-pane";
 import { ProfilePane } from "./profile-pane";
 import { RecategoriseSection } from "./recategorise-section";
+import { ReportingCurrencySection } from "./reporting-currency-section";
 import { SecurityAccountsSection } from "./security-accounts-section";
-import type { OAuthProviderOption } from "./security-accounts-section";
+import type { OAuthProviderOption } from "./security-accounts-section-view";
 import { SecurityApiKeysSection } from "./security-api-keys-section";
 import { SecurityPasskeysSection } from "./security-passkeys-section";
 import { SecurityPasswordSection } from "./security-password-section";
@@ -61,6 +52,12 @@ import {
   ServicesPane,
 } from "./services-pane";
 import { SettingsNav } from "./settings-nav";
+import {
+  AppearancePane,
+  SettingsLoadError,
+  SettingsPageView,
+  SignInPaneView,
+} from "./settings-page-view";
 import { SettingsPageHeader, SettingsPane } from "./settings-section";
 import { UnsavedChangesBar } from "./unsaved-changes-bar";
 
@@ -84,67 +81,35 @@ interface SettingsContentProps extends SignInPaneProps {
   sessions: UserSession[] | undefined;
 }
 
-interface LoadErrorProps {
-  isRetrying: boolean;
-  onRetry: () => void;
-}
-
-const LoadError = ({ isRetrying, onRetry }: LoadErrorProps) => (
-  <Empty>
-    <EmptyHeader>
-      <EmptyMedia variant="icon">
-        <CircleAlertIcon />
-      </EmptyMedia>
-      <EmptyTitle>{m.settings_budget_load_error_title()}</EmptyTitle>
-    </EmptyHeader>
-    <EmptyContent>
-      <Button loading={isRetrying} onClick={onRetry} variant="tertiary">
-        {m.settings_retry()}
-      </Button>
-    </EmptyContent>
-  </Empty>
-);
-
-const AppearancePane = () => (
-  <SettingsPane
-    description={m.settings_tab_appearance_description()}
-    title={m.settings_tab_appearance()}
-  >
-    <AppearanceThemeSection />
-
-    <AppearanceLocaleSection />
-  </SettingsPane>
-);
-
 const SignInPane = ({
   accounts,
   isAccountsPending,
   providers,
 }: SignInPaneProps) => (
-  <SettingsPane
-    description={m.settings_tab_sign_in_description()}
-    title={m.settings_tab_sign_in()}
-  >
-    <SecurityPasswordSection
-      accounts={accounts}
-      isPending={isAccountsPending}
-    />
-
-    <SecurityAccountsSection
-      accounts={accounts}
-      isPending={isAccountsPending}
-      providers={providers}
-    />
-
-    <SecurityPasskeysSection />
-
-    <SecurityTwoFactorSection
-      hasPassword={accounts?.some(
-        (account) => account.providerId === CREDENTIAL_PROVIDER_ID
-      )}
-      isAccountsPending={isAccountsPending}
-    />
-  </SettingsPane>
+  <SignInPaneView
+    linkedAccounts={
+      <SecurityAccountsSection
+        accounts={accounts}
+        isPending={isAccountsPending}
+        providers={providers}
+      />
+    }
+    passkeys={<SecurityPasskeysSection />}
+    password={
+      <SecurityPasswordSection
+        accounts={accounts}
+        isPending={isAccountsPending}
+      />
+    }
+    twoFactor={
+      <SecurityTwoFactorSection
+        hasPassword={accounts?.some(
+          (account) => account.providerId === CREDENTIAL_PROVIDER_ID
+        )}
+        isAccountsPending={isAccountsPending}
+      />
+    }
+  />
 );
 
 const SettingsContent = ({
@@ -232,6 +197,7 @@ const SettingsContent = ({
       >
         <BudgetingSection
           addLine={editor.addLine}
+          budgetMonth={<BudgetMonthSection />}
           categories={categories}
           currency={editor.currency}
           errors={editor.errors}
@@ -240,7 +206,21 @@ const SettingsContent = ({
           loadError={budgetLoadError}
           moveLine={editor.moveLine}
           removeLine={editor.removeLine}
+          renderNewCategoryDialog={(dialog) => (
+            <CustomCategoryDialog
+              edited={null}
+              onCreated={dialog.handleCreated}
+              onOpenChange={dialog.handleOpenChange}
+              open={dialog.open}
+              parentOptions={categoryParentOptions({
+                categories,
+                editedHasSubcategories: false,
+                editedKey: null,
+              })}
+            />
+          )}
           reorderLines={editor.reorderLines}
+          reportingCurrency={<ReportingCurrencySection />}
           updateLine={editor.updateLine}
         />
         <CategoriesSection
@@ -299,35 +279,35 @@ const SettingsContent = ({
   } satisfies Record<SettingsSection, ReactNode>;
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 pb-20 lg:flex-row lg:gap-10">
-      <SettingsNav
-        hidden={hiddenSections}
-        section={section}
-        standing={operatorStanding}
-      />
-
-      <div className="flex max-w-3xl min-w-0 flex-1 flex-col">
-        {isShown ? panes[section] : null}
-      </div>
-
-      <UnsavedChangesBar
-        changeCount={editor.changeCount}
-        hasErrors={editor.errors.size > 0}
-        isSaving={editor.isSaving}
-        onCancel={() => editor.reset()}
-        onReview={
-          section === "budget"
-            ? undefined
-            : () => {
-                void navigate({
-                  search: { section: "budget" },
-                  to: "/settings",
-                });
-              }
-        }
-        onSave={() => editor.save(null)}
-      />
-
+    <SettingsPageView
+      nav={
+        <SettingsNav
+          hidden={hiddenSections}
+          section={section}
+          standing={operatorStanding}
+        />
+      }
+      pane={isShown ? panes[section] : null}
+      unsavedChanges={
+        <UnsavedChangesBar
+          changeCount={editor.changeCount}
+          hasErrors={editor.errors.size > 0}
+          isSaving={editor.isSaving}
+          onCancel={() => editor.reset()}
+          onReview={
+            section === "budget"
+              ? undefined
+              : () => {
+                  void navigate({
+                    search: { section: "budget" },
+                    to: "/settings",
+                  });
+                }
+          }
+          onSave={() => editor.save(null)}
+        />
+      }
+    >
       <SecurityReauthDialog
         hasPassword={
           accounts?.some(
@@ -335,7 +315,7 @@ const SettingsContent = ({
           ) === true
         }
       />
-    </div>
+    </SettingsPageView>
   );
 };
 
@@ -366,7 +346,7 @@ export const SettingsPage = () => {
   };
 
   const categoriesLoadError = categoriesQuery.isError ? (
-    <LoadError
+    <SettingsLoadError
       isRetrying={categoriesQuery.isFetching}
       onRetry={() => {
         void categoriesQuery.refetch();
@@ -376,7 +356,7 @@ export const SettingsPage = () => {
 
   const budgetLoadError =
     categoriesQuery.isError || profileQuery.isError ? (
-      <LoadError
+      <SettingsLoadError
         isRetrying={categoriesQuery.isFetching || profileQuery.isFetching}
         onRetry={retryBudget}
       />

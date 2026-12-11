@@ -17,6 +17,14 @@ export {
   type BudgetLine,
   type SpendingPace,
 } from "./model/finance";
+export { mapQuery, widgetQuery, type WidgetQuery } from "./model/widget-query";
+export type {
+  BalanceHistory,
+  MonthBudget,
+  MonthCashFlow,
+  MonthSankey,
+  Overview,
+} from "./model/outputs";
 export {
   useBalanceHistory,
   useBudgetMonth,

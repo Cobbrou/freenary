@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 
-import type { SyncPhase, SyncProgressDetail } from "./sync-progress";
+import type {
+  SyncPhase,
+  SyncProgress,
+  SyncProgressDetail,
+} from "./sync-progress";
 import { syncProgressShape } from "./sync-progress";
 import { useAccountSync } from "./use-account-sync";
 
@@ -45,6 +49,31 @@ const detailText = (
   return m.budget_sync_progress_starting();
 };
 
+const syncProgressText = (progress: SyncProgress) => {
+  const shape = syncProgressShape(progress);
+
+  return {
+    detail: detailText(shape.detail, numberFormat(getLocale())),
+    percent: shape.percent,
+    title: PHASE_TITLES[shape.phase](),
+  };
+};
+
+export const SyncProgressDescription = ({
+  progress,
+}: {
+  progress: SyncProgress;
+}) => {
+  const { detail, percent, title } = syncProgressText(progress);
+
+  return (
+    <span className="flex flex-col gap-1.5 pt-1">
+      <span className="tabular-nums">{detail}</span>
+      <Progress aria-label={title} aria-valuetext={detail} value={percent} />
+    </span>
+  );
+};
+
 export const SyncProgressToast = () => {
   const progress = useAccountSync();
 
@@ -55,22 +84,8 @@ export const SyncProgressToast = () => {
       return;
     }
 
-    const shape = syncProgressShape(progress);
-    const detail = detailText(shape.detail, numberFormat(getLocale()));
-
-    const title = PHASE_TITLES[shape.phase]();
-
-    toast.loading(title, {
-      description: (
-        <span className="flex flex-col gap-1.5 pt-1">
-          <span className="tabular-nums">{detail}</span>
-          <Progress
-            aria-label={title}
-            aria-valuetext={detail}
-            value={shape.percent}
-          />
-        </span>
-      ),
+    toast.loading(syncProgressText(progress).title, {
+      description: <SyncProgressDescription progress={progress} />,
       duration: Number.POSITIVE_INFINITY,
       id: SYNC_TOAST_ID,
     });

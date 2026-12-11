@@ -2,7 +2,7 @@ import type { CategoryEntry } from "@freenary/api/lib/categories";
 
 import { categoryEntryLabel } from "@/entities/category";
 
-import type { EditedCustomCategory } from "./use-custom-category-form";
+import type { EditedCustomCategory } from "./custom-category-form";
 
 export interface CategoryTreeGroup {
   children: CategoryEntry[];

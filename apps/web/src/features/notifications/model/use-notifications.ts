@@ -128,10 +128,17 @@ export const useNotifications = () => {
   return {
     dismiss: dismiss.mutate,
     dismissAll: () => dismissAll.mutate(),
+    load: {
+      handleRetry: () => {
+        void query.refetch();
+      },
+      isError: query.isError,
+      isPending: query.isPending,
+      isRetrying: query.isFetching,
+    },
     markAllRead: () => markAllRead.mutate(),
     markRead: markRead.mutate,
     notifications: query.data?.notifications ?? [],
-    query,
     refresh,
     unreadCount: query.data?.unreadCount ?? 0,
   };

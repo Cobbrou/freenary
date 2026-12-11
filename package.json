@@ -64,7 +64,7 @@
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
     "deploy:dokploy": "bun scripts/dokploy-import.ts",
-    "check": "ultracite check && stylelint \"apps/*/src/**/*.css\" \"packages/*/src/**/*.css\" && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts",
+    "check": "ultracite check && stylelint \"apps/*/src/**/*.css\" \"packages/*/src/**/*.css\" && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts && bun scripts/storybook-coverage.ts",
     "ui-labels:baseline": "bun scripts/ui-labels-check.ts --write-baseline",
     "fix": "ultracite fix"
   },

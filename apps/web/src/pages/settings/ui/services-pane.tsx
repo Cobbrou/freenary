@@ -3,10 +3,15 @@ import { m } from "@/paraglide/messages.js";
 import { useIntegrationSettings } from "../model/use-integration-settings";
 import { IntegrationDialog } from "./integration-dialog";
 import { IntegrationsRestartNotice } from "./integrations-restart-notice";
+import { ManageBanksDialog } from "./manage-banks-dialog";
 import { ServiceRows, ServicesSection } from "./services-section";
 import { SettingsCard, SettingsPane } from "./settings-section";
 
 type IntegrationSettings = ReturnType<typeof useIntegrationSettings>;
+
+const renderManageBanks = (onAddToken: () => void) => (
+  <ManageBanksDialog onAddToken={onAddToken} />
+);
 
 const RestartNotice = ({
   integrations,
@@ -60,6 +65,7 @@ export const ServicesPane = () => {
         notice={<RestartNotice integrations={integrations} />}
         onConfigure={integrations.handleConfigure}
         onRetry={integrations.handleRetry}
+        renderManageBanks={renderManageBanks}
         rows={integrations.rows}
       />
 
@@ -88,6 +94,7 @@ const OperatorServiceRows = ({
       isPending={integrations.isPending}
       onConfigure={integrations.handleConfigure}
       onRetry={integrations.handleRetry}
+      renderManageBanks={renderManageBanks}
       rows={integrations.rows.filter(({ row }) => row.id === integrationId)}
     />
     <ServiceDialog integrations={integrations} />

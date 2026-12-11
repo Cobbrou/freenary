@@ -1,4 +1,3 @@
-import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +7,6 @@ import { authClient } from "@/shared/auth";
 
 import { AUTH_SESSIONS_QUERY_KEY } from "../api/auth-queries";
 import { twoFactorErrorMessage } from "./security-error-messages";
-import { securityPasswordSchema } from "./security-schemas";
 
 interface UseTwoFactorDisableOptions {
   onDisabled: () => void;
@@ -22,36 +20,29 @@ export const useTwoFactorDisable = ({
   const queryClient = useQueryClient();
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const form = useForm({
-    defaultValues: { password: "" },
-    onSubmit: async ({ value }) => {
-      setPasswordError(null);
+  const submit = async (password: string) => {
+    setPasswordError(null);
 
-      const { error } = await authClient.twoFactor.disable({
-        password: value.password,
-      });
+    const { error } = await authClient.twoFactor.disable({ password });
 
-      if (error) {
-        setPasswordError(twoFactorErrorMessage(error));
+    if (error) {
+      setPasswordError(twoFactorErrorMessage(error));
 
-        return;
-      }
+      return;
+    }
 
-      onDisabled();
-      await queryClient.invalidateQueries({
-        queryKey: AUTH_SESSIONS_QUERY_KEY,
-      });
+    onDisabled();
+    await queryClient.invalidateQueries({
+      queryKey: AUTH_SESSIONS_QUERY_KEY,
+    });
 
-      onDone();
-      toast.success(m.settings_2fa_disabled_toast());
-    },
-    validators: { onSubmit: securityPasswordSchema },
-  });
+    onDone();
+    toast.success(m.settings_2fa_disabled_toast());
+  };
 
   const reset = useCallback(() => {
     setPasswordError(null);
-    form.reset();
-  }, [form]);
+  }, []);
 
-  return { form, passwordError, reset };
+  return { passwordError, reset, submit };
 };

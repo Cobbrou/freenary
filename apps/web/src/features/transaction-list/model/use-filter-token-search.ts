@@ -1,15 +1,12 @@
 import { toMinor } from "@freenary/api/lib/money";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Match } from "effect";
 import { useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent } from "react";
 
 import { getLocale } from "@/paraglide/runtime.js";
-import { orpc } from "@/shared/api";
 import type { ApiDayRange } from "@/shared/lib/date-boundary";
 import { parseAmountBound } from "@/shared/lib/text";
-import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import { useSettledText } from "@/shared/ui/list-controls";
 
 import {
@@ -32,7 +29,11 @@ import {
   lastWordOf,
   withoutLastWord,
 } from "./filter-suggestions";
-import type { AccountChoice, FilterSuggestion } from "./filter-suggestions";
+import type {
+  AccountChoice,
+  FilterSuggestion,
+  SuggestionContext,
+} from "./filter-suggestions";
 import { searchKey, withoutFilterAt } from "./filter-tokens";
 import type { TransactionDirection } from "./list-search";
 
@@ -48,24 +49,37 @@ export interface FilterTokenSearchOptions extends ApiDayRange {
   search: string;
 }
 
-const COMPANY_SETTLE_MS = 250;
+export type CompanyNames = SuggestionContext["companies"];
+
+export interface FilterTokenSearchState extends Omit<
+  FilterTokenSearchOptions,
+  "accountId" | "from" | "to"
+> {
+  companies: CompanyNames;
+  draft: FilterDraft | null;
+  onDraftChange: (draft: FilterDraft | null) => void;
+  onQueryChange: (query: string) => void;
+  query: string;
+}
+
 export const NO_HIGHLIGHT = -1;
 
 export const filterKey = (filter: TransactionFilter) => searchKey([filter], "");
 
 export const useFilterTokenSearch = ({
-  accountId,
   accounts,
+  companies,
   currency,
-  direction,
+  draft,
   filters,
-  from,
   onClear,
+  onDraftChange: setDraft,
   onFiltersChange,
+  onQueryChange: setQuery,
   onSearchChange,
+  query,
   search,
-  to,
-}: FilterTokenSearchOptions) => {
+}: FilterTokenSearchState) => {
   const locale = getLocale();
   const inputRef = useRef<HTMLInputElement>(null);
   const { draft: text, setDraft: setText } = useSettledText(
@@ -73,36 +87,9 @@ export const useFilterTokenSearch = ({
     onSearchChange
   );
 
-  const [draft, setDraft] = useState<FilterDraft | null>(null);
-  const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [highlight, setHighlight] = useState<number | null>(null);
-  const settledCompanyQuery = useDebouncedValue(query, COMPANY_SETTLE_MS);
-
-  const merchantsQuery = useQuery({
-    ...orpc.budget.getMerchants.queryOptions({
-      input: {
-        accountId,
-        direction,
-        from,
-        search: settledCompanyQuery.trim() || undefined,
-        to,
-      },
-    }),
-    enabled: draft?.stage === "values" && draft.field === "company",
-    placeholderData: keepPreviousData,
-  });
-
   const typedAmountMinor = toMinor(parseAmountBound(query, locale), currency);
-
-  const companies = {
-    isError: merchantsQuery.isError,
-    isPending: merchantsQuery.isPending,
-    names: (merchantsQuery.data?.merchants ?? []).map(
-      (merchant) => merchant.name
-    ),
-    query: settledCompanyQuery,
-  };
 
   const context = {
     accounts,

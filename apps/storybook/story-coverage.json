@@ -1,0 +1,27 @@
+{
+  "exempt": {
+    "apps/web/src/app/router/router.tsx": "Router definition, not a component.",
+    "apps/web/src/app/shell/auth-layout.tsx": "App frame: mounts providers, the router outlet and shell containers. Its header is ShellHeader.",
+    "apps/web/src/app/shell/shell-notifications.tsx": "Context provider. The UI it feeds is NotificationCenter, which has stories.",
+    "apps/web/src/features/auth-gate/ui/auth-gate.tsx": "Redirect logic: renders its children or nothing.",
+    "apps/web/src/pages/assistant/ui/assistant-ui-library.tsx": "Registry of the components the assistant may render; the assistant message and chart stories render them.",
+    "apps/web/src/pages/budget/ui/recurring-page.tsx": "Route composition root: wires search params and queries into components that have stories.",
+    "apps/web/src/pages/budget/ui/transactions-page.tsx": "Route composition root: wires search params and queries into components that have stories.",
+    "apps/web/src/pages/home/ui/home-page.tsx": "Route composition root: lays out home containers whose views have stories.",
+    "apps/web/src/pages/login/ui/login-page.tsx": "Route composition root: AuthGate, AuthPanel and AuthForm, which have stories.",
+    "apps/web/src/pages/onboarding/ui/onboarding-page.tsx": "Route composition root: wires the onboarding wizard to its queries.",
+    "apps/web/src/pages/settings/ui/services-pane.tsx": "Composes service containers whose views have stories.",
+    "apps/web/src/shared/ui/sankey-chart/sankey-flow-tooltip.tsx": "Part of SankeyChart; its stories render it.",
+    "apps/web/src/shared/ui/sankey-chart/sankey-node-label.tsx": "Part of SankeyChart; its stories render it.",
+    "apps/web/src/widgets/dashboard/ui/dashboard-widget.tsx": "Maps saved widget configs to widget containers whose views have stories.",
+    "apps/web/src/widgets/dashboard/ui/stat-widget.tsx": "Picks a stat query and renders StatCard, which has stories.",
+    "packages/ui/src/components/charts/**": "Chart parts; the chart stories in apps/storybook/src/ui/components/charts compose them.",
+    "packages/ui/src/components/date-picker-core.tsx": "Internal part of DatePicker; its stories render it.",
+    "packages/ui/src/components/dropdown-search.tsx": "Internal part of Dropdown; its stories render it.",
+    "packages/ui/src/components/dropdown-sub.tsx": "Internal part of Dropdown; its stories render it.",
+    "packages/ui/src/components/sidebar-core.tsx": "Internal part of Sidebar; its stories render it.",
+    "packages/ui/src/components/sidebar-menu.tsx": "Internal part of Sidebar; its stories render it.",
+    "packages/ui/src/hooks/**": "Hooks, not components.",
+    "packages/ui/src/lib/**": "Context providers and helpers; the components that use them render them."
+  }
+}

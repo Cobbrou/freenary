@@ -68,6 +68,7 @@ Every page is plain Markdown.
 - [Change the database schema](how-to/contribute/change-the-database-schema.md)
 - [Add an API procedure](how-to/contribute/add-an-api-procedure.md)
 - [Add a bank provider](how-to/contribute/add-a-bank-provider.md)
+- [Write a story](how-to/contribute/write-a-story.md): a Storybook story without mocks, and the container and view split
 - [Update the docs](how-to/contribute/update-the-docs.md)
 - [Open a pull request](how-to/contribute/open-a-pull-request.md)
 - [Release a version](how-to/contribute/release-a-version.md)

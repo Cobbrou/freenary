@@ -1,6 +1,6 @@
 {
   "no-important": {
-    "apps/web/src/app/shell/auth-layout.tsx": 1,
+    "apps/web/src/app/shell/shell-header.tsx": 1,
     "apps/web/src/app/shell/sidebar-brand.tsx": 1,
     "apps/web/src/features/bank-connection/ui/bank-actions-menu.tsx": 1
   },

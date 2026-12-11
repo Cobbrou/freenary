@@ -167,9 +167,20 @@ Icons come from `kubai-icons-react/line`. The shadcn CLI has no Kubai option, so
 
 - The test runner is `bun test`, with `bun:test` imports. There is no root `test` script.
 - Test files are named `*.test.ts` or `*.test.tsx` and sit next to the code they test, in `apps/web`, `apps/fumadocs`, `packages/api`, `packages/auth`, `packages/email`, `packages/env`, `packages/instance-config`, `packages/ui` and `scripts`.
-- CI runs `bun test` in `packages/api` only.
+- CI runs `bun test` in `packages/api` only, and the story tests of `apps/storybook` (see [Stories](#stories)).
 - A `bunfig.toml` at the root and in `packages/api`, `packages/auth` and `packages/instance-config` preloads `packages/db/src/testing.ts`, which points `DATABASE_URL` at a free local port. Run `bun test` from one of these folders: a test there never opens the development database.
 - A test that needs a database calls `startTestDatabase()` from `@freenary/db/testing` in `beforeAll`. It serves an in-memory PGlite, with every migration applied, on that port. The files of one run share it, so a test writes rows under its own ids. PGlite runs one transaction at a time.
+
+## Stories
+
+- `apps/storybook` (`@freenary/storybook`) is Storybook 11 with `@storybook/react-vite`, stories in CSF Factories format (`preview.meta(...)`, `meta.story(...)`) and the `addon-docs`, `addon-a11y` and `addon-vitest` addons.
+- Its `vite.config.ts` resolves `@/` to `apps/web/src` and `@freenary/ui/components`, `hooks` and `lib` to the source of `packages/ui`, and compiles the Paraglide messages of `apps/web`. Its `package.json` maps `#*` to its own files, such as `#.storybook/preview` and `#src/web/widgets/dashboard/fixtures`.
+- The story of `apps/web/src/<path>.tsx` is `apps/storybook/src/web/<path>.stories.tsx`; the story of `packages/ui/src/<path>.tsx` is `apps/storybook/src/ui/<path>.stories.tsx`.
+- Titles: `Atoms/`, `Molecules/` and `Organisms/` for `packages/ui`; `App/Shell/`, `App/Pages/`, `App/Widgets/`, `App/Features/`, `App/Entities/` and `App/Shared/` for `apps/web`.
+- `.storybook/story-providers.tsx` wraps every story in a TanStack Router memory history (initial path from `parameters.path`, default `/`), the toolbar's locale and theme, `SizeProvider` (`compact`), `UiLabelsProvider` and the `Toaster`.
+- A component that fetches is split into `<name>.tsx`, which calls the hooks, and `<name>-view.tsx`, which renders from props. Queries go to a view as `WidgetQuery<T>` from `@/widgets/dashboard`; children that fetch go in as slots or `render<Part>` props.
+- `scripts/storybook-coverage.ts`, run by `bun run check`, fails on a `.tsx` under `apps/web/src` (except `paraglide/`, `app/routes/` and tests) or `packages/ui/src` with no story, no `-view.tsx` with a story and no exemption, and on an exemption in `apps/storybook/story-coverage.json` that matches nothing.
+- `bun run test` in `apps/storybook` runs each story in headless Chromium through Vitest browser mode and Playwright, with its `play` function.
 
 ## Commit hooks
 

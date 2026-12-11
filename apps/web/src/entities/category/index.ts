@@ -17,3 +17,4 @@ export { categoryChartColor } from "./model/chart-color";
 export { CategoryMenu, type CategoryMenuRow } from "./ui/category-menu";
 export { categoryMenuIcon } from "./ui/category-menu-icon";
 export { SpendingCategoryPicker } from "./ui/spending-category-picker";
+export type { SpendingCategoryPickerProps } from "./ui/spending-category-picker-view";

@@ -12,8 +12,10 @@ import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import { client, orpc } from "@/shared/api";
 
-export type CatalogueBank =
-  InferRouterOutputs<AppRouter>["bankInstitutions"]["list"]["banks"][number];
+export type CatalogueList =
+  InferRouterOutputs<AppRouter>["bankInstitutions"]["list"];
+
+export type CatalogueBank = CatalogueList["banks"][number];
 
 interface SetActiveInput {
   active: boolean;

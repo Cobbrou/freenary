@@ -1,6 +1,5 @@
 import { CALENDAR_BUDGET_MONTH } from "@freenary/api/lib/budget-month";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
-import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { useQuery } from "@tanstack/react-query";
 import type { Temporal } from "temporal-polyfill";
 
@@ -10,6 +9,7 @@ import { endOfLocalDay, utcDayRangeOf } from "@/shared/lib/calendar-day";
 import { dateOf } from "@/shared/lib/date-boundary";
 
 import { dashboardMonths, lastMonths } from "./finance";
+import { transactionFiltersOf } from "./transaction-filters";
 import { widgetQuery } from "./widget-query";
 import type { WidgetQuery } from "./widget-query";
 
@@ -140,13 +140,6 @@ export interface TransactionsWidgetFilter {
   months: number;
   search?: string;
 }
-
-export const transactionFiltersOf = (
-  categories: SpendingCategory[] | undefined
-): TransactionFilter[] | undefined =>
-  categories && categories.length > 0
-    ? [{ field: "category", operator: "isAnyOf", values: categories }]
-    : undefined;
 
 export const useWidgetTransactions = (
   today: Temporal.PlainDate,

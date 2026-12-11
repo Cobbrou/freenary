@@ -393,3 +393,5 @@ export const useSignInFlow = (passwordBounds: PasswordBounds | undefined) => {
     step,
   };
 };
+
+export type SignInFlow = ReturnType<typeof useSignInFlow>;

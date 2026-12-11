@@ -29,7 +29,6 @@ import type {
   IntegrationRowEntry,
   IntegrationRowStatus,
 } from "../model/integration-rows";
-import { ManageBanksDialog } from "./manage-banks-dialog";
 import { SettingsCard, SettingsList, SettingsPane } from "./settings-section";
 
 const BANKING_ROW = "banking";
@@ -64,6 +63,7 @@ interface ServiceRowsProps {
   isPending: boolean;
   onConfigure: (integrationId: string) => void;
   onRetry: () => void;
+  renderManageBanks: (onAddToken: () => void) => React.ReactNode;
   rows: IntegrationRowEntry<SetupIntegrationDescriptor>[];
 }
 
@@ -76,6 +76,7 @@ export const ServiceRows = ({
   isPending,
   onConfigure,
   onRetry,
+  renderManageBanks,
   rows,
 }: ServiceRowsProps) => {
   const { control } = useSize();
@@ -135,11 +136,9 @@ export const ServiceRows = ({
                       : undefined
                   }
                 >
-                  {managesBanks ? (
-                    <ManageBanksDialog
-                      onAddToken={() => onConfigure(integration.id)}
-                    />
-                  ) : null}
+                  {managesBanks
+                    ? renderManageBanks(() => onConfigure(integration.id))
+                    : null}
                   {integration === undefined || action === null ? (
                     <Skeleton
                       aria-hidden="true"

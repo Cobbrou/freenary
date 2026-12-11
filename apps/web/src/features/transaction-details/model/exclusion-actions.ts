@@ -4,6 +4,12 @@ import { INTERNAL_TRANSFER_CATEGORY } from "@freenary/api/lib/taxonomy";
 import type { Transaction } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 
+export interface ExclusionChange {
+  isExcluded: boolean;
+  reason?: string | null;
+  scope: Exclude<ExclusionScope, "account">;
+}
+
 interface ExclusionAction {
   isExcluded: boolean;
   label: string;

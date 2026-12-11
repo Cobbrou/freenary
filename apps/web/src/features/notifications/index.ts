@@ -11,6 +11,7 @@ export {
   NotificationPanel,
   notificationsLabel,
 } from "./ui/notification-center";
+export type { NotificationPanelState } from "./ui/notification-center";
 export {
   BrowserNotificationsBlocked,
   BrowserNotificationSwitch,

@@ -1,11 +1,9 @@
-import { useForm } from "@tanstack/react-form";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/shared/auth";
 
 import type { SecurityRequestError } from "./security-error-messages";
 import { twoFactorErrorMessage } from "./security-error-messages";
-import { securityPasswordSchema } from "./security-schemas";
 
 type ReauthPrompt = () => Promise<boolean>;
 
@@ -36,13 +34,12 @@ export const useReauthPrompt = (hasPassword: boolean) => {
     setIsOpen(false);
   }, []);
 
-  const form = useForm({
-    defaultValues: { password: "" },
-    onSubmit: async ({ value }) => {
+  const submit = useCallback(
+    async (password: string) => {
       setPasswordError(null);
 
       const { error } = await authClient.$fetch("/reauthenticate", {
-        body: { password: value.password },
+        body: { password },
         method: "POST",
       });
 
@@ -54,8 +51,8 @@ export const useReauthPrompt = (hasPassword: boolean) => {
 
       settle(true);
     },
-    validators: { onSubmit: securityPasswordSchema },
-  });
+    [settle]
+  );
 
   useEffect(() => {
     if (!hasPassword) {
@@ -68,7 +65,6 @@ export const useReauthPrompt = (hasPassword: boolean) => {
       settleRef.current?.(false);
       settleRef.current = confirmation.resolve;
       setPasswordError(null);
-      form.reset();
       setIsOpen(true);
 
       return confirmation.promise;
@@ -81,7 +77,7 @@ export const useReauthPrompt = (hasPassword: boolean) => {
         openPrompt = null;
       }
     };
-  }, [form, hasPassword]);
+  }, [hasPassword]);
 
   const onOpenChange = useCallback(
     (open: boolean) => {
@@ -92,5 +88,5 @@ export const useReauthPrompt = (hasPassword: boolean) => {
     [settle]
   );
 
-  return { form, isOpen, onOpenChange, passwordError };
+  return { isOpen, onOpenChange, passwordError, submit };
 };

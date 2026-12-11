@@ -1,8 +1,5 @@
 import { EXCLUSION_OF_SCOPE } from "@freenary/api/lib/exclusion-scope";
-import type {
-  ExclusionScope,
-  TransactionExclusion,
-} from "@freenary/api/lib/exclusion-scope";
+import type { TransactionExclusion } from "@freenary/api/lib/exclusion-scope";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -14,11 +11,7 @@ import type { Transaction } from "@/entities/budget";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 
-interface ExclusionChange {
-  isExcluded: boolean;
-  reason?: string | null;
-  scope: Exclude<ExclusionScope, "account">;
-}
+import type { ExclusionChange } from "./exclusion-actions";
 
 interface ExclusionState {
   exclusion: TransactionExclusion | null;

@@ -24,15 +24,33 @@ import type {
   NotificationEntry,
   NotificationGroup,
 } from "../model/notification-groups";
-import type { NotificationCenterState } from "../model/use-notification-center";
-import type { useNotifications } from "../model/use-notifications";
 import { NotificationBundle, NotificationItem } from "./notification-item";
 
 const SKELETON_ROWS = ["first", "second", "third"] as const;
 
 const MAX_BADGE = 99;
 
-type Center = ReturnType<typeof useNotifications>;
+interface Center {
+  notifications: readonly NotificationEntry[];
+  load: {
+    isError: boolean;
+    isPending: boolean;
+    isRetrying: boolean;
+    handleRetry: () => void;
+  };
+  unreadCount: number;
+}
+
+export interface NotificationPanelState {
+  center: Center;
+  handleDismiss: (notification: NotificationEntry) => void;
+  handleDismissAll: () => void;
+  handleOpen: (notification: NotificationEntry) => void;
+  handleOpenChange: (open: boolean) => void;
+  isOpen: boolean;
+  listRef: Ref<HTMLDivElement>;
+  panelRef: Ref<HTMLDivElement>;
+}
 
 const GroupList = ({
   group,
@@ -96,7 +114,7 @@ const PanelBody = ({
 }) => {
   const now = useNow();
 
-  if (center.query.isPending) {
+  if (center.load.isPending) {
     return (
       <div aria-busy="true" className="flex flex-col gap-1 p-3">
         <output className="sr-only">{m.notifications_loading()}</output>
@@ -113,17 +131,15 @@ const PanelBody = ({
     );
   }
 
-  if (center.query.isError) {
+  if (center.load.isError) {
     return (
       <div className="flex flex-col items-start gap-2 p-4">
         <p className="text-muted-foreground text-sm">
           {m.notifications_error()}
         </p>
         <Button
-          loading={center.query.isFetching}
-          onClick={() => {
-            void center.query.refetch();
-          }}
+          loading={center.load.isRetrying}
+          onClick={center.load.handleRetry}
           size="compact"
           variant="secondary"
         >
@@ -182,7 +198,7 @@ export const NotificationPanel = ({
   state,
   title,
 }: {
-  state: NotificationCenterState;
+  state: NotificationPanelState;
   title: ReactNode;
 }) => (
   <>
@@ -207,7 +223,7 @@ export const NotificationCenter = ({
   state,
   triggerRef,
 }: {
-  state: NotificationCenterState;
+  state: NotificationPanelState;
   triggerRef?: Ref<HTMLButtonElement>;
 }) => {
   const { unreadCount } = state.center;

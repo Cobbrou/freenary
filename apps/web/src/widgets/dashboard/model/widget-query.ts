@@ -40,3 +40,28 @@ export const firstPageWidgetQuery = <Page, T>(
     isRetrying: queryState.isFetching,
   };
 };
+
+export const mapQuery = <T, U>(
+  query: WidgetQuery<T>,
+  read: (data: T) => U
+): WidgetQuery<U> => ({
+  ...query,
+  data: query.data === undefined ? undefined : read(query.data),
+});
+
+export const bothQueries = <A, B>(
+  first: WidgetQuery<A>,
+  second: WidgetQuery<B>
+): WidgetQuery<[A, B]> => ({
+  data:
+    first.data === undefined || second.data === undefined
+      ? undefined
+      : [first.data, second.data],
+  handleRetry: () => {
+    first.handleRetry();
+    second.handleRetry();
+  },
+  isError: first.isError || second.isError,
+  isPending: first.isPending || second.isPending,
+  isRetrying: first.isRetrying || second.isRetrying,
+});

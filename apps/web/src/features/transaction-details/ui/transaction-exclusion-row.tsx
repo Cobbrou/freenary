@@ -22,16 +22,17 @@ import { m } from "@/paraglide/messages.js";
 import { ExclusionReasonField } from "@/shared/ui/exclusion-reason-field";
 
 import { exclusionActionsOf } from "../model/exclusion-actions";
-import { useTransactionExclusion } from "../model/use-transaction-exclusion";
+import type { ExclusionChange } from "../model/exclusion-actions";
 
 export const TransactionActionsMenu = ({
   className,
+  onChange,
   transaction,
 }: {
   className?: string;
+  onChange: (change: ExclusionChange) => void;
   transaction: Transaction;
 }) => {
-  const exclusion = useTransactionExclusion(transaction);
   const actions = exclusionActionsOf(transaction);
 
   if (actions.length === 0) {
@@ -55,7 +56,7 @@ export const TransactionActionsMenu = ({
             key={action.label}
             label={action.label}
             onSelect={() =>
-              exclusion.mutate({
+              onChange({
                 isExcluded: action.isExcluded,
                 scope: action.scope,
               })
@@ -73,11 +74,14 @@ const EXCLUSION_DESCRIPTIONS = {
 };
 
 export const TransactionExclusionRow = ({
+  isPending,
+  onChange,
   transaction,
 }: {
+  isPending: boolean;
+  onChange: (change: ExclusionChange) => void;
   transaction: Transaction;
 }) => {
-  const exclusion = useTransactionExclusion(transaction);
   const excludedBy = transaction.exclusion ?? null;
   const reason = transaction.exclusionReason ?? null;
 
@@ -108,7 +112,7 @@ export const TransactionExclusionRow = ({
             disabled={excludedBy === "ACCOUNT" || excludedBy === "MERCHANT"}
             label={m.budget_detail_exclude_label()}
             onToggle={() =>
-              exclusion.mutate({
+              onChange({
                 isExcluded: !isExcluded(transaction),
                 scope: "transaction",
               })
@@ -119,10 +123,10 @@ export const TransactionExclusionRow = ({
       {excludedBy === "TRANSACTION" || excludedBy === "MERCHANT" ? (
         <li>
           <ExclusionReasonField
-            disabled={exclusion.isPending}
+            disabled={isPending}
             key={transaction.id}
             onSave={(next) =>
-              exclusion.mutate({
+              onChange({
                 isExcluded: true,
                 reason: next,
                 scope: excludedBy === "MERCHANT" ? "merchant" : "transaction",

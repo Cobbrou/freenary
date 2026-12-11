@@ -1,26 +1,16 @@
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@freenary/ui/components/breadcrumb";
-import { Separator } from "@freenary/ui/components/separator";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@freenary/ui/components/sidebar";
+import { SidebarInset, SidebarProvider } from "@freenary/ui/components/sidebar";
 import { TooltipProvider } from "@freenary/ui/components/tooltip";
 import { cn } from "@freenary/ui/lib/utils";
-import { Link, Outlet } from "@tanstack/react-router";
+import { Outlet } from "@tanstack/react-router";
 
 import { AuthGate } from "@/features/auth-gate";
 
 import { AppSidebar } from "./app-sidebar";
-import { BOTTOM_TAB_BAR_CLEARANCE, BottomTabBar } from "./bottom-tab-bar";
+import { BottomTabBar } from "./bottom-tab-bar";
+import { BOTTOM_TAB_BAR_CLEARANCE } from "./bottom-tab-bar-view";
 import { AppCommandMenu } from "./command-menu";
 import { isFullWidthRoute } from "./nav-items";
+import { ShellHeader } from "./shell-header";
 import { ShellNotificationsProvider } from "./shell-notifications";
 import { SyncProgressToast } from "./sync-progress-toast";
 import { UpdateBanner } from "./update-banner";
@@ -43,30 +33,7 @@ export const AuthLayout = () => {
           <ShellNotificationsProvider>
             <AppSidebar />
             <SidebarInset className={BOTTOM_TAB_BAR_CLEARANCE}>
-              <header className="flex h-16 shrink-0 items-center gap-2 px-4 max-md:hidden">
-                <SidebarTrigger className="-ms-1 max-md:hidden" size="icon" />
-                <Separator
-                  orientation="vertical"
-                  className="me-2 h-4 !self-auto max-md:hidden"
-                />
-                <Breadcrumb>
-                  <BreadcrumbList>
-                    {trail.map(({ label, link }, depth) => (
-                      <BreadcrumbItem key={`${depth}-${label}`}>
-                        {link === undefined ? (
-                          <BreadcrumbPage className="max-w-64">
-                            {label}
-                          </BreadcrumbPage>
-                        ) : (
-                          <BreadcrumbLink render={<Link {...link} />}>
-                            {label}
-                          </BreadcrumbLink>
-                        )}
-                      </BreadcrumbItem>
-                    ))}
-                  </BreadcrumbList>
-                </Breadcrumb>
-              </header>
+              <ShellHeader trail={trail} />
               <SyncProgressToast />
               <div
                 className={cn(

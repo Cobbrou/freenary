@@ -1,13 +1,9 @@
 import { isFailedAnswer } from "@freenary/api/assistant/turn";
-import { Button } from "@freenary/ui/components/button";
-import type { BrandAvatarState } from "@freenary/ui/lib/brand-avatar/states";
 import type { UIMessage } from "ai";
-import { RotateCwIcon } from "kubai-icons-react/line";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   AssistantModelStatus,
-  assistantErrorMessage,
   useAssistantChat,
 } from "@/features/assistant-chat";
 import { m } from "@/paraglide/messages.js";
@@ -15,11 +11,8 @@ import { m } from "@/paraglide/messages.js";
 import { assistantAvatarState } from "../model/avatar-state";
 import { isToolPart } from "../model/execution";
 import { livenessOf } from "../model/liveness";
-import { AssistantActivity } from "./assistant-activity";
-import { AssistantAvatar } from "./assistant-avatar";
+import { AssistantChatView } from "./assistant-chat-view";
 import { AssistantComposer } from "./assistant-composer";
-import { AssistantMessage } from "./assistant-message";
-import { AssistantTranscript } from "./assistant-transcript";
 
 interface AssistantChatProps {
   conversationId: string;
@@ -29,53 +22,9 @@ interface AssistantChatProps {
   serverModel: string | null;
 }
 
-interface TranscriptTailProps {
-  avatarState: BrandAvatarState;
-  error: Error | undefined;
-  onRetry: () => void;
-  retrying: boolean;
-  awaitingFirstChunk: boolean;
-}
-
 const ACKNOWLEDGE_MS = 1600;
 
 const STORED_FAILURE = new Error("answer_failed");
-
-const TranscriptTail = ({
-  avatarState,
-  awaitingFirstChunk,
-  error,
-  onRetry,
-  retrying,
-}: TranscriptTailProps) => (
-  <>
-    {awaitingFirstChunk && (
-      <div className="flex w-full gap-3">
-        <AssistantAvatar className="mt-0.5 size-7" state={avatarState} />
-        <AssistantActivity
-          activity={{ kind: "thinking" }}
-          retrying={retrying}
-        />
-      </div>
-    )}
-    {error && (
-      <div
-        className="text-destructive flex items-center gap-2 text-sm"
-        role="alert"
-      >
-        <span>{assistantErrorMessage(error.message)}</span>
-        <Button
-          leadingIcon={RotateCwIcon}
-          onClick={onRetry}
-          size="compact"
-          variant="ghost"
-        >
-          {m.assistant_retry()}
-        </Button>
-      </div>
-    )}
-  </>
-);
 
 export const AssistantChat = ({
   conversationId,
@@ -198,8 +147,6 @@ export const AssistantChat = ({
     [regenerate]
   );
 
-  const redoLastTurn = useCallback(() => redo(null), [redo]);
-
   const lastMessage = messages.at(-1);
   const storedFailure =
     error === undefined &&
@@ -241,69 +188,53 @@ export const AssistantChat = ({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <AssistantTranscript scrollLabel={m.assistant_scroll_to_latest()}>
-        {messages.map((message, index) => {
-          const live = message.id === streamingMessageId;
-          const isLastAnswer =
-            message.role === "assistant" && index === messages.length - 1;
+    <AssistantChatView
+      avatarState={avatarState}
+      awaitingFirstChunk={awaitingFirstChunk}
+      composer={
+        <AssistantComposer
+          disabled={!(model.ready || model.deferred)}
+          model={model}
+          onActiveChange={setComposerActive}
+          onSend={(text) => {
+            setDraft("");
+            setComposerActive(false);
 
-          return (
-            <AssistantMessage
-              avatarState={
-                message.id === liveMessageId ? avatarState : undefined
-              }
-              key={message.id}
-              latest={isLastAnswer}
-              live={live}
-              message={message}
-              onMakeDashboard={settled ? makeDashboard : undefined}
-              onRetry={isLastAnswer && settled ? redo : undefined}
-              retrying={live && (turn?.retrying ?? false)}
-              startedAt={live ? turn?.startedAt : undefined}
-              status={live ? status : "ready"}
-            />
-          );
-        })}
-        <TranscriptTail
-          avatarState={avatarState}
-          awaitingFirstChunk={awaitingFirstChunk}
-          error={shownError}
-          onRetry={redoLastTurn}
-          retrying={turn?.retrying ?? false}
+            if (model.ready) {
+              ask(text);
+
+              return;
+            }
+
+            commit();
+            queuedSent.current = false;
+            setQueuedQuestion(text);
+          }}
+          onStop={stop}
+          onValueChange={setDraft}
+          placeholder={m.ask_follow_up_placeholder()}
+          serverModel={serverModel}
+          streaming={streaming}
+          value={draft}
         />
-      </AssistantTranscript>
-      <AssistantModelStatus
-        browserModel={model.browserModel}
-        deferred={model.deferred}
-        selected={model.selected}
-        webGpu={model.webGpu}
-      />
-      <AssistantComposer
-        disabled={!(model.ready || model.deferred)}
-        model={model}
-        onActiveChange={setComposerActive}
-        onSend={(text) => {
-          setDraft("");
-          setComposerActive(false);
-
-          if (model.ready) {
-            ask(text);
-
-            return;
-          }
-
-          commit();
-          queuedSent.current = false;
-          setQueuedQuestion(text);
-        }}
-        onStop={stop}
-        onValueChange={setDraft}
-        placeholder={m.ask_follow_up_placeholder()}
-        serverModel={serverModel}
-        streaming={streaming}
-        value={draft}
-      />
-    </div>
+      }
+      error={shownError}
+      liveMessageId={liveMessageId}
+      messages={messages}
+      modelStatus={
+        <AssistantModelStatus
+          browserModel={model.browserModel}
+          deferred={model.deferred}
+          selected={model.selected}
+          webGpu={model.webGpu}
+        />
+      }
+      onMakeDashboard={makeDashboard}
+      onRetry={redo}
+      settled={settled}
+      status={status}
+      streamingMessageId={streamingMessageId}
+      turn={turn}
+    />
   );
 };

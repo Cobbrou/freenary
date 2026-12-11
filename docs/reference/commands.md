@@ -41,6 +41,6 @@ Run each from the repository root.
 | `bun run docker:down` | `docker compose down` |
 | `bun run docker:logs` | `docker compose logs -f` |
 | `bun run deploy:dokploy` | `bun scripts/dokploy-import.ts` |
-| `bun run check` | `ultracite check && stylelint "apps/*/src/**/*.css" "packages/*/src/**/*.css" && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts` |
+| `bun run check` | `ultracite check && stylelint "apps/*/src/**/*.css" "packages/*/src/**/*.css" && bun scripts/ui-labels-check.ts && bun scripts/kubai-icons.ts && bun scripts/storybook-coverage.ts` |
 | `bun run ui-labels:baseline` | `bun scripts/ui-labels-check.ts --write-baseline` |
 | `bun run fix` | `ultracite fix` |

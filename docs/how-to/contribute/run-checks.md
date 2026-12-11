@@ -60,25 +60,43 @@ Run these commands in this order. Each one is a step of the `ci` job.
    (cd packages/api && bun test)
    ```
 
-8. **Build**: every app.
+8. **Build**: every app, Storybook included.
 
    ```bash
    bun run build
    ```
 
-CI runs no other test files, and there is no root `test` script. Run the tests next to the code you change with `bun test <path>`, for example `bun test apps/web/src/features/instance-integration`.
+CI runs no other `bun test` files, and there is no root `test` script. Run the tests next to the code you change with `bun test <path>`, for example `bun test apps/web/src/features/instance-integration`.
+
+### The `storybook` job
+
+9. Install Chromium for Playwright, once:
+
+   ```bash
+   (cd apps/storybook && bunx playwright install --with-deps chromium)
+   ```
+
+   `--with-deps` also installs the system libraries Chromium needs, through the package manager, and asks for `sudo`. Leave it out if they are already there.
+
+10. **Story tests**: every story in headless Chromium, with its `play` function. See [Write a story](write-a-story.md).
+
+    ```bash
+    (cd apps/storybook && bun run test)
+    ```
+
+    To run some stories only, pass their folder or file, such as `bun run test src/web/pages/goals`.
 
 ### The `compose` job
 
-9. Check that every development compose file parses:
+11. Check that every development compose file parses:
 
-   ```bash
-   docker compose -f docker-compose.dev.yml config --quiet
-   docker compose -f docker-compose.dev.yml -f docker-compose.mail.yml config --quiet
-   docker compose -f docker-compose.dev.yml -f docker-compose.ai.yml config --quiet
-   ```
+    ```bash
+    docker compose -f docker-compose.dev.yml config --quiet
+    docker compose -f docker-compose.dev.yml -f docker-compose.mail.yml config --quiet
+    docker compose -f docker-compose.dev.yml -f docker-compose.ai.yml config --quiet
+    ```
 
-10. Check that `docker-compose.yml` and `deploy/docker-compose.yml` parse with their required values, and refuse to start without them. The job writes throwaway `.env` files, so run this in a scratch clone, or move your own `.env` and `deploy/.env` aside first:
+12. Check that `docker-compose.yml` and `deploy/docker-compose.yml` parse with their required values, and refuse to start without them. The job writes throwaway `.env` files, so run this in a scratch clone, or move your own `.env` and `deploy/.env` aside first:
 
     ```bash
     printf 'POSTGRES_PASSWORD=x\nBETTER_AUTH_SECRET=y\n' > .env
@@ -93,7 +111,7 @@ CI runs no other test files, and there is no root `test` script. Run the tests n
 
     The two `config` runs with empty files must fail. If `accepted empty values` prints, the check fails.
 
-11. Check `deploy/coolify.yml`, without the Coolify-only key `exclude_from_hc` that plain Compose rejects:
+13. Check `deploy/coolify.yml`, without the Coolify-only key `exclude_from_hc` that plain Compose rejects:
 
     ```bash
     grep -v 'exclude_from_hc' deploy/coolify.yml > /tmp/coolify.yml
@@ -103,7 +121,7 @@ CI runs no other test files, and there is no root `test` script. Run the tests n
 
 ### The commit hooks
 
-12. Install the hooks that `lefthook.yml` declares:
+14. Install the hooks that `lefthook.yml` declares:
 
     ```bash
     bun x lefthook install
@@ -140,5 +158,6 @@ docs-check: <n> pages, no problems
 
 ## Related
 
+- [Write a story](write-a-story.md)
 - [Code conventions](../../reference/code-conventions.md)
 - [Open a pull request](open-a-pull-request.md)

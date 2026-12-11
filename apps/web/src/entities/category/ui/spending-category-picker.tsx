@@ -1,36 +1,8 @@
-import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
-import type {
-  SpendingCategory,
-  TransactionDirection,
-} from "@freenary/api/lib/taxonomy";
-import { Button } from "@freenary/ui/components/button";
-import { ChevronsUpDownIcon } from "kubai-icons-react/line";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { m } from "@/paraglide/messages.js";
-
-import {
-  categoryPickerRowMatches,
-  categoryPickerRows,
-  withMatchRows,
-} from "../model/category-picker-rows";
-import { categoryLabel } from "../model/taxonomy-labels";
 import { useCategorySuggestions } from "../model/use-category-suggestions";
-import { CategoryMenu } from "./category-menu";
-import { categoryMenuIcon } from "./category-menu-icon";
-
-interface SpendingCategoryPickerProps {
-  className?: string;
-  currency?: string;
-  direction: TransactionDirection;
-  onValueChange: (value: SpendingCategory) => void;
-  value: SpendingCategory;
-}
-
-const EXPAND_ICON = ChevronsUpDownIcon;
-
-const iconOf = (category: SpendingCategory) =>
-  categoryMenuIcon(predefinedCategoryAppearance(category));
+import { SpendingCategoryPickerView } from "./spending-category-picker-view";
+import type { SpendingCategoryPickerProps } from "./spending-category-picker-view";
 
 export const SpendingCategoryPicker = ({
   className,
@@ -49,51 +21,16 @@ export const SpendingCategoryPicker = ({
     query,
   });
 
-  const rows = useMemo(() => categoryPickerRows(direction), [direction]);
-  const shown = useMemo(
-    () =>
-      withMatchRows(rows, suggestions.categories).map((row) => ({
-        ...row,
-        group: row.isMatch ? m.budget_category_matches_label() : row.group,
-        icon: iconOf(row.category),
-      })),
-    [rows, suggestions.categories]
-  );
-
-  const selected = shown.find((row) => !row.isMatch && row.category === value);
-
   return (
-    <CategoryMenu
-      checkedValue={selected?.value}
-      emptyLabel={
-        suggestions.isSearching
-          ? m.budget_category_matches_searching()
-          : m.budget_category_search_empty()
-      }
-      matches={categoryPickerRowMatches}
+    <SpendingCategoryPickerView
+      className={className}
+      direction={direction}
+      isSearching={suggestions.isSearching}
       onOpenChange={setOpen}
       onQueryChange={setQuery}
-      onSelect={(row) => {
-        if (row.category !== value) {
-          onValueChange(row.category);
-        }
-      }}
-      rows={shown}
-      searchLabel={m.budget_category_search_placeholder()}
-      trigger={
-        <Button
-          aria-label={m.budget_category_picker_trigger({
-            category: categoryLabel(value),
-          })}
-          className={className}
-          leadingIcon={iconOf(value)}
-          trailingIcon={EXPAND_ICON}
-          variant="secondary"
-        />
-      }
-      triggerLabel={
-        <span className="block max-w-48 truncate">{categoryLabel(value)}</span>
-      }
+      onValueChange={onValueChange}
+      suggestions={suggestions.categories}
+      value={value}
     />
   );
 };
