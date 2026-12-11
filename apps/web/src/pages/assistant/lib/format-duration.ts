@@ -1,3 +1,5 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
+
 import { getLocale } from "@/paraglide/runtime.js";
 
 const MS_IN_S = 1000;
@@ -8,7 +10,7 @@ export const formatDuration = (ms: number): string => {
   const seconds = ms / MS_IN_S;
   const locale = getLocale();
   const unit = (value: number, name: "minute" | "second", digits = 0) =>
-    new Intl.NumberFormat(locale, {
+    numberFormat(locale, {
       maximumFractionDigits: digits,
       style: "unit",
       unit: name,

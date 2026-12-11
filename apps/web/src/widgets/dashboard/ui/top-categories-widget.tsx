@@ -1,4 +1,5 @@
 import { predefinedCategoryAppearance } from "@freenary/api/lib/categories";
+import { numberFormat } from "@freenary/api/lib/number-format";
 import type { SpendingCategory } from "@freenary/api/lib/taxonomy";
 import type { TransactionFilter } from "@freenary/api/lib/transaction-filters";
 import { Skeleton } from "@freenary/ui/components/skeleton";
@@ -185,7 +186,7 @@ const TopCategoriesBody = ({
     );
   }
 
-  const percent = new Intl.NumberFormat(getLocale(), SHARE_FORMAT);
+  const percent = numberFormat(getLocale(), SHARE_FORMAT);
 
   return (
     <>

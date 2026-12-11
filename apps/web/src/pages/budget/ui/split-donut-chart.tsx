@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { PieChart } from "@freenary/ui/components/charts/pie-chart";
 import { PieSlice } from "@freenary/ui/components/charts/pie-slice";
 import { cn } from "@freenary/ui/lib/utils";
@@ -35,7 +36,7 @@ export const SplitDonutChart = ({
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   const hovered = hoveredIndex === null ? undefined : slices[hoveredIndex];
 
-  const share = new Intl.NumberFormat(getLocale(), {
+  const share = numberFormat(getLocale(), {
     maximumFractionDigits: 0,
     style: "percent",
   });

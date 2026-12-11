@@ -1,4 +1,5 @@
 import { ASSISTANT_UI } from "@freenary/api/assistant/ui";
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Bar } from "@freenary/ui/components/charts/bar";
 import { BarChart } from "@freenary/ui/components/charts/bar-chart";
 import { BarXAxis } from "@freenary/ui/components/charts/bar-x-axis";
@@ -76,11 +77,10 @@ const currencyStyle = (currency: string | undefined) =>
 const formatDecimalCurrency = (
   value: number,
   currency: string | undefined
-): string =>
-  new Intl.NumberFormat(getLocale(), currencyStyle(currency)).format(value);
+): string => numberFormat(getLocale(), currencyStyle(currency)).format(value);
 
 const compactCurrency = (value: number, currency: string | undefined): string =>
-  new Intl.NumberFormat(getLocale(), {
+  numberFormat(getLocale(), {
     ...currencyStyle(currency),
     maximumFractionDigits: 1,
     notation: "compact",

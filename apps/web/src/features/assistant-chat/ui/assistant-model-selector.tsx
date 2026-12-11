@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Button } from "@freenary/ui/components/button";
 import {
   CommandMenu,
@@ -44,14 +45,14 @@ interface AssistantModelSelectorProps {
 const MB_PER_GB = 1024;
 
 const gigabytes = (mb: number): string =>
-  new Intl.NumberFormat(getLocale(), {
+  numberFormat(getLocale(), {
     maximumFractionDigits: 1,
     style: "unit",
     unit: "gigabyte",
   }).format(mb / MB_PER_GB);
 
 const percent = (fraction: number): string =>
-  new Intl.NumberFormat(getLocale(), {
+  numberFormat(getLocale(), {
     maximumFractionDigits: 0,
     style: "percent",
   }).format(fraction);

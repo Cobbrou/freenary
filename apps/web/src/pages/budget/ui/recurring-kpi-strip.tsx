@@ -1,3 +1,4 @@
+import { numberFormat } from "@freenary/api/lib/number-format";
 import { Skeleton } from "@freenary/ui/components/skeleton";
 import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
@@ -100,8 +101,8 @@ export const RecurringKpiStrip = ({
   const share = figures?.share ?? null;
   const remainingMinor = figures?.remainingMinor ?? null;
   const locale = getLocale();
-  const countFormat = new Intl.NumberFormat(locale);
-  const percentFormat = new Intl.NumberFormat(locale, {
+  const countFormat = numberFormat(locale);
+  const percentFormat = numberFormat(locale, {
     maximumFractionDigits: 0,
     style: "percent",
   });
