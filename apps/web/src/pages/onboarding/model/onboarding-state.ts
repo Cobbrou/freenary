@@ -2,8 +2,7 @@ import { budgetMonthSettingInput } from "@freenary/api/lib/budget-month";
 import { Option } from "effect";
 import { z } from "zod";
 
-import { isServer } from "@/shared/lib/is-server";
-import { safeSessionStorage } from "@/shared/lib/safe-storage";
+import { isServer, safeSessionStorage } from "@/shared/lib/browser";
 
 import { historyChoiceSchema } from "./transactions-from";
 

@@ -2,7 +2,7 @@ const STORAGE_GLOBALS = new Set(["localStorage", "sessionStorage"]);
 const HOST_OBJECTS = new Set(["globalThis", "self", "window"]);
 
 const MESSAGE =
-  "Use safeLocalStorage / safeSessionStorage from @/shared/lib/safe-storage: raw Web Storage throws SecurityError when the browser blocks storage.";
+  "Use safeLocalStorage / safeSessionStorage from @/shared/lib/browser: raw Web Storage throws SecurityError when the browser blocks storage.";
 
 const memberPropertyName = (node) => {
   if (node.computed) {

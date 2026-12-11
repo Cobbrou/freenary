@@ -5,7 +5,7 @@ import { useSize } from "@freenary/ui/lib/size-context";
 import { cn } from "@freenary/ui/lib/utils";
 
 import { m } from "@/paraglide/messages.js";
-import { useWebAuthnSupport } from "@/shared/lib/use-webauthn-support";
+import { useWebAuthnSupport } from "@/shared/lib/browser";
 
 import type {
   AuthCapabilities,

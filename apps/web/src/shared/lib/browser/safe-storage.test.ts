@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { Option } from "effect";
 import { JSDOM } from "jsdom";
 
-import { createSafeStorage } from "@/shared/lib/safe-storage";
+import { createSafeStorage } from "./safe-storage";
 
 describe("blocked Web Storage handling", () => {
   it("returns null and ignores writes/removals when localStorage throws SecurityError", () => {

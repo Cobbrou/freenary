@@ -18,7 +18,7 @@ import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import type { orpc } from "@/shared/api";
 import { publicServerUrlScript } from "@/shared/config";
-import { isServer } from "@/shared/lib/is-server";
+import { isServer } from "@/shared/lib/browser";
 
 import { UNKNOWN_INSTANCE, getInstanceSetup } from "../api/get-instance";
 import { UNKNOWN_VIEWER, getViewer } from "../api/get-viewer";

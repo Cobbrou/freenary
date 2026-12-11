@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-import { safeLocalStorage } from "@/shared/lib/safe-storage";
+import { safeLocalStorage } from "@/shared/lib/browser";
 
 const listeners = new Set<() => void>();
 

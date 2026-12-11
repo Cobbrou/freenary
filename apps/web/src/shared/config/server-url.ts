@@ -1,6 +1,6 @@
 import { env } from "@freenary/env/web";
 
-import { isServer } from "../lib/is-server";
+import { isServer } from "../lib/browser";
 import { processEnv } from "./process-env";
 
 const SERVER_URL_GLOBAL = "__FREENARY_SERVER_URL__";

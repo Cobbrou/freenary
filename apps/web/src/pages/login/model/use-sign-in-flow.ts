@@ -8,7 +8,7 @@ import { z } from "zod";
 import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 import { authClient } from "@/shared/auth";
-import { isWebAuthnAvailable } from "@/shared/lib/use-webauthn-support";
+import { isWebAuthnAvailable } from "@/shared/lib/browser";
 
 import type {
   AuthRequestError,

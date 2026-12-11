@@ -113,7 +113,7 @@ export default defineConfig(
         },
         {
           files: [
-            "apps/web/src/shared/lib/safe-storage.ts",
+            "apps/web/src/shared/lib/browser/safe-storage.ts",
             "**/*.test.ts",
             "**/*.test.tsx",
           ],

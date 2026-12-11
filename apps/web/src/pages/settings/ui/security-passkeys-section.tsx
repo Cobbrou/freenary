@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { m } from "@/paraglide/messages.js";
 import { getLocale } from "@/paraglide/runtime.js";
 import { authClient } from "@/shared/auth";
-import { useWebAuthnSupport } from "@/shared/lib/use-webauthn-support";
+import { useWebAuthnSupport } from "@/shared/lib/browser";
 
 import { usePasskeyActions } from "../model/use-passkey-actions";
 import { SecurityPasskeyNameDialog } from "./security-passkey-name-dialog";

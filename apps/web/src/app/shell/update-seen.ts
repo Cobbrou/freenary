@@ -2,7 +2,7 @@ import { isNewer, parseVersion } from "@freenary/api/lib/version";
 import { Option } from "effect";
 import { useEffect, useSyncExternalStore } from "react";
 
-import { safeLocalStorage } from "@/shared/lib/safe-storage";
+import { safeLocalStorage } from "@/shared/lib/browser";
 
 const STORAGE_KEY = "freenary.update.seen";
 

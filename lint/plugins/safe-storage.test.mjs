@@ -62,9 +62,7 @@ describe("safe-storage/no-raw-web-storage", () => {
   test("reports a bare reference to a Web Storage global", () => {
     expect(bareReference("localStorage")).toHaveLength(1);
     expect(bareReference("sessionStorage")).toHaveLength(1);
-    expect(rule.meta.messages.rawWebStorage).toContain(
-      "@/shared/lib/safe-storage"
-    );
+    expect(rule.meta.messages.rawWebStorage).toContain("@/shared/lib/browser");
   });
 
   test("reports host-object access to a Web Storage global", () => {
