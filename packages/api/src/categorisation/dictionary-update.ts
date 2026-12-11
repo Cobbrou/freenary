@@ -3,8 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { Cause, Data, Effect, Option, Schedule, Schema } from "effect";
+import { Cause, Data, Effect, Option, Schema } from "effect";
 
+import { background } from "../lib/background";
 import { dictionaryFilePath, switchDictionaryFile } from "./dictionary";
 import { isVerificationConfigured, verifySignature } from "./verify";
 
@@ -241,9 +242,7 @@ const updateQuietly = updateDictionary(fetch, STORE_DIR).pipe(
 export const createDictionaryUpdates = (enabled: boolean) => ({
   start: () => {
     if (enabled) {
-      Effect.runFork(
-        updateQuietly.pipe(Effect.repeat(Schedule.spaced(CHECK_INTERVAL)))
-      );
+      background.repeat(updateQuietly, CHECK_INTERVAL);
     }
   },
 });

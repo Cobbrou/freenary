@@ -95,7 +95,7 @@ The workspace packages are `@freenary/api`, `@freenary/auth`, `@freenary/config`
 
 Code imports Effect modules by name from `"effect"`. The workspaces that import it are `packages/api`, `apps/web`, `packages/instance-config`, `scripts`, `packages/email`, `packages/auth` and `apps/server` (`src/index.ts`, which does not list `effect` in its `package.json`). `apps/fumadocs`, `packages/config`, `packages/db`, `packages/env` and `packages/ui` never import it.
 
-The modules in use are `Effect`, `Data`, `Option`, `Match`, `Result`, `Schema`, `Schedule`, `Predicate`, `Duration`, `Array`, `Record`, `Cause` and `pipe`.
+The modules in use are `Effect`, `Data`, `Fiber`, `Option`, `Match`, `Result`, `Schema`, `Schedule`, `Predicate`, `Duration`, `Array`, `Record`, `Cause` and `pipe`.
 
 | API | Use in the code | Example |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ The modules in use are `Effect`, `Data`, `Option`, `Match`, `Result`, `Schema`, 
 | `Schema.decodeUnknown*` | Decodes the responses of outside HTTP services (Powens, Enable Banking, classifiers, the assistant probe, the release check). Zod covers API inputs, the environment and web search parameters. | `packages/api/src/providers/powens/client.ts` |
 | `Effect.result` | Returns success or failure as a `Result` value, read with `Result.isFailure` or `Result.match`. | `packages/api/src/routers/instance.ts` |
 | `Effect.retry` and `Effect.repeat` with `Schedule` | Polling and retries. | `apps/web/src/features/instance-integration/api/wait-for-server.ts` |
-| `Effect.runFork` | Background work that the caller does not await. | `packages/api/src/lib/bank-sync.ts`, `packages/api/src/categorisation/run.ts`, `packages/api/src/instance/release.ts` |
+| `Effect.runFork` | Only in `packages/api/src/lib/background.ts`. Background work that the caller does not await goes through `background.run`, or `background.repeat` for a schedule, so that the server can wait for it or stop it when it shuts down. | `packages/api/src/lib/bank-sync.ts`, `packages/api/src/categorisation/run.ts`, `packages/api/src/instance/release.ts` |
 
 The code has no `Effect.gen`, `Effect.runSync`, `Layer`, `Context` services, `Effect.provide` or `Stream`.
 

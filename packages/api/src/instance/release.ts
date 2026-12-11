@@ -1,5 +1,6 @@
-import { Data, Effect, Option, Schedule, Schema } from "effect";
+import { Data, Effect, Option, Schema } from "effect";
 
+import { background } from "../lib/background";
 import { isNewer, parseVersion } from "../lib/version";
 import type { Version } from "../lib/version";
 
@@ -150,9 +151,7 @@ export const createReleaseCheck = (options: ReleaseCheckOptions) => {
     refresh: isActive ? refresh : Effect.void,
     start: () => {
       if (isActive) {
-        Effect.runFork(
-          refresh.pipe(Effect.repeat(Schedule.spaced(CHECK_INTERVAL)))
-        );
+        background.repeat(refresh, CHECK_INTERVAL);
       }
     },
     status: (): ReleaseStatus => ({

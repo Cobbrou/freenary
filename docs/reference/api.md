@@ -17,7 +17,7 @@ The API server answers on these paths. It allows cross-origin calls from `CORS_O
 | `/ai/chat` | `POST` | The assistant chat. It needs a JSON body (`415 unsupported_media_type` otherwise) and a session or an API key (`401 unauthorized`), and answers `503 unconfigured` while no assistant model is set. |
 | `/mcp` | `POST` | The MCP server for AI agents, over Streamable HTTP without sessions; each answer is one JSON body. It needs an API key: `401 unauthorized` without one, even with a session cookie. A request whose `Origin` is not `CORS_ORIGIN` gets `403 forbidden_origin`, and another method gets `405`. [MCP server](mcp-server.md) lists its tools. |
 | `/mock-bank/consent` | `GET` | The consent page of the `mock` bank provider. It answers `404` when `NODE_ENV` is `production`. |
-| `/` | `GET` | The health check. It answers `OK`. |
+| `/` | `GET` | The health check. It answers `OK`, or `503` when PostgreSQL does not answer. |
 
 ## Credentials
 

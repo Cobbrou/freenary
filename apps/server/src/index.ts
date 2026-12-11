@@ -4,14 +4,17 @@ import { createContext } from "@freenary/api/context";
 import { exchangeRateRefresh } from "@freenary/api/fx/rates";
 import { updateCheck } from "@freenary/api/instance/update-check";
 import { refusedApiKeyResponse } from "@freenary/api/lib/api-key-refusal";
+import { background } from "@freenary/api/lib/background";
 import { sealLegacyProviderTokens } from "@freenary/api/lib/bank-provider-user";
 import { isJsonRequest } from "@freenary/api/lib/json-request";
+import { readinessResponse } from "@freenary/api/lib/readiness";
 import {
   handleMockConsent,
   MOCK_CONSENT_PATH,
 } from "@freenary/api/providers/mock/consent";
 import { appRouter } from "@freenary/api/routers/index";
 import { auth, requestSession } from "@freenary/auth";
+import prisma from "@freenary/db";
 import { replaceForwardedForWithCaller } from "@freenary/env/caller-address";
 import { env } from "@freenary/env/server";
 import { readSetupState } from "@freenary/instance-config";
@@ -31,6 +34,10 @@ import {
   createCorsAndApiKeyPlugin,
 } from "./cors-guard";
 import { bindRequestLogger, logUnexpectedOrpcError } from "./observability";
+
+const DRAIN_TIMEOUT = "8 seconds";
+
+const SHUTDOWN_TIMEOUT = "9 seconds";
 
 const rpcHandler = new RPCHandler(appRouter, {
   interceptors: [
@@ -85,7 +92,7 @@ const identifyUser = createAuthMiddleware(sessionResolvedOncePerRequest, {
   maskEmail: true,
 });
 
-new Elysia()
+const app = new Elysia()
   .onRequest(({ request, server }) => {
     replaceForwardedForWithCaller(request.headers, {
       peer: server?.requestIP(request)?.address,
@@ -207,10 +214,56 @@ new Elysia()
     }
   )
   .get(MOCK_CONSENT_PATH, (context) => handleMockConsent(context.request))
-  .get("/", () => "OK")
-  .listen(env.PORT, () => {
-    console.log(`Server is running on ${env.BETTER_AUTH_URL}`);
-  });
+  .get("/", async ({ set }) =>
+    copyResponseStatusOntoWideEvent(
+      set,
+      await Effect.runPromise(readinessResponse())
+    )
+  );
+
+await sealLegacyProviderTokens();
+
+app.listen(env.PORT, () => {
+  console.log(`Server is running on ${env.BETTER_AUTH_URL}`);
+});
+
+const shutDown = async (): Promise<void> => {
+  console.log("Shutting down: finishing the work in progress.");
+
+  await Effect.runPromise(
+    background
+      .drain(async () => {
+        await app.stop();
+      }, DRAIN_TIMEOUT)
+      .pipe(
+        Effect.tap((drained) =>
+          drained === "interrupted"
+            ? Effect.logWarning(
+                `Shutting down: background work outlasted ${DRAIN_TIMEOUT} and was interrupted.`
+              )
+            : Effect.void
+        ),
+        Effect.andThen(Effect.promise(() => prisma.$disconnect())),
+        Effect.timeout(SHUTDOWN_TIMEOUT),
+        Effect.catchCause((cause) =>
+          Effect.logError("Shutting down failed", cause).pipe(
+            Effect.andThen(
+              Effect.sync(() => {
+                process.exitCode = 1;
+              })
+            )
+          )
+        )
+      )
+  );
+
+  process.exit();
+};
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.removeAllListeners(signal);
+  process.once(signal, shutDown);
+}
 
 updateCheck.start();
 
@@ -228,8 +281,6 @@ if (
     "TRUSTED_PROXIES is not set. If a reverse proxy sits in front of the web app, every visitor counts as the proxy's address and shares one sign-in rate limit: set TRUSTED_PROXIES to the proxy's address or range."
   );
 }
-
-await sealLegacyProviderTokens();
 
 const setupState = await Effect.runPromise(readSetupState());
 
