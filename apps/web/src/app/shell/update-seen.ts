@@ -2,19 +2,13 @@ import { isNewer, parseVersion } from "@freenary/api/lib/version";
 import { Option } from "effect";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { safeLocalStorage } from "@/shared/lib/browser";
+
 const STORAGE_KEY = "freenary.update.seen";
 
 const listeners = new Set<() => void>();
 
 const session: { seen: string | null } = { seen: null };
-
-const readStorage = Option.liftThrowable(() =>
-  localStorage.getItem(STORAGE_KEY)
-);
-
-const writeStorage = Option.liftThrowable((version: string) => {
-  localStorage.setItem(STORAGE_KEY, version);
-});
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -27,7 +21,7 @@ const subscribe = (listener: () => void) => {
 const UNREADABLE = undefined;
 
 const readSeen = (): string | null | undefined =>
-  Option.match(readStorage(), {
+  Option.match(safeLocalStorage.readItem(STORAGE_KEY), {
     onNone: () => UNREADABLE,
     onSome: (stored) => stored ?? session.seen,
   });
@@ -37,7 +31,7 @@ export const useSeenVersion = (): string | null | undefined =>
 
 export const markVersionSeen = (version: string) => {
   session.seen = version;
-  writeStorage(version);
+  safeLocalStorage.setItem(STORAGE_KEY, version);
 
   for (const listener of listeners) {
     listener();

@@ -2,7 +2,7 @@ import { budgetMonthSettingInput } from "@freenary/api/lib/budget-month";
 import { Option } from "effect";
 import { z } from "zod";
 
-import { isServer } from "@/shared/lib/is-server";
+import { isServer, safeSessionStorage } from "@/shared/lib/browser";
 
 import { historyChoiceSchema } from "./transactions-from";
 
@@ -21,11 +21,11 @@ const decodeStoredState = Option.liftThrowable((raw: string) =>
 );
 
 export const persistOnboardingState = (state: OnboardingState) => {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  safeSessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 };
 
 const storedState = (): string | null =>
-  isServer ? null : sessionStorage.getItem(STORAGE_KEY);
+  isServer ? null : safeSessionStorage.getItem(STORAGE_KEY);
 
 export const loadOnboardingState = (): OnboardingState | null =>
   Option.fromNullishOr(storedState()).pipe(
@@ -34,5 +34,5 @@ export const loadOnboardingState = (): OnboardingState | null =>
   );
 
 export const clearOnboardingState = () => {
-  sessionStorage.removeItem(STORAGE_KEY);
+  safeSessionStorage.removeItem(STORAGE_KEY);
 };

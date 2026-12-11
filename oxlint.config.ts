@@ -63,6 +63,10 @@ export default defineConfig(
           name: "number-format",
           specifier: "./lint/plugins/number-format.mjs",
         },
+        {
+          name: "safe-storage",
+          specifier: "./lint/plugins/safe-storage.mjs",
+        },
       ],
       overrides: [
         {
@@ -99,6 +103,22 @@ export default defineConfig(
           files: ["apps/fumadocs/src/app/api/chat-guard.ts"],
           rules: {
             "caller-address/no-hand-read-forwarded-header": "off",
+          },
+        },
+        {
+          files: ["apps/web/src/**"],
+          rules: {
+            "safe-storage/no-raw-web-storage": "error",
+          },
+        },
+        {
+          files: [
+            "apps/web/src/shared/lib/browser/safe-storage.ts",
+            "**/*.test.ts",
+            "**/*.test.tsx",
+          ],
+          rules: {
+            "safe-storage/no-raw-web-storage": "off",
           },
         },
         {

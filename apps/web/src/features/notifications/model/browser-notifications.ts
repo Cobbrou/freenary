@@ -1,6 +1,8 @@
 import { Option, Schema } from "effect";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { safeLocalStorage } from "@/shared/lib/browser";
+
 import { contentOf } from "./notification-content";
 import type { NotificationEntry } from "./notification-groups";
 
@@ -11,14 +13,6 @@ const SHOWN_KEY = "freenary.notifications.shown";
 const MAX_REMEMBERED = 200;
 
 const listeners = new Set<() => void>();
-
-const readItem = Option.liftThrowable((key: string) =>
-  localStorage.getItem(key)
-);
-
-const writeItem = Option.liftThrowable((key: string, value: string) => {
-  localStorage.setItem(key, value);
-});
 
 const decodeIds = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Array(Schema.String))
@@ -43,15 +37,19 @@ const permissionNow = (): BrowserPermission =>
 
 const isEnabled = (): boolean =>
   Option.getOrNull(
-    readItem(ENABLED_KEY).pipe(Option.flatMap(Option.fromNullishOr))
+    safeLocalStorage
+      .readItem(ENABLED_KEY)
+      .pipe(Option.flatMap(Option.fromNullishOr))
   ) === "on";
 
 const shownIds = (): string[] =>
-  readItem(SHOWN_KEY).pipe(
-    Option.flatMap(Option.fromNullishOr),
-    Option.flatMap(decodeIds),
-    Option.match({ onNone: (): string[] => [], onSome: (ids) => [...ids] })
-  );
+  safeLocalStorage
+    .readItem(SHOWN_KEY)
+    .pipe(
+      Option.flatMap(Option.fromNullishOr),
+      Option.flatMap(decodeIds),
+      Option.match({ onNone: (): string[] => [], onSome: (ids) => [...ids] })
+    );
 
 export const rememberShown = (
   remembered: readonly string[],
@@ -67,7 +65,10 @@ export const toAnnounce = (
   );
 
 const markShown = (ids: readonly string[]) => {
-  writeItem(SHOWN_KEY, JSON.stringify(rememberShown(shownIds(), ids)));
+  safeLocalStorage.setItem(
+    SHOWN_KEY,
+    JSON.stringify(rememberShown(shownIds(), ids))
+  );
 };
 
 const OFF_ON_THE_SERVER = () => false;
@@ -93,7 +94,7 @@ export const useBrowserNotificationSetting = (
       markShown(current.map((notification) => notification.id));
     }
 
-    writeItem(ENABLED_KEY, next ? "on" : "off");
+    safeLocalStorage.setItem(ENABLED_KEY, next ? "on" : "off");
     notify();
   };
 

@@ -50,3 +50,4 @@ Every script: [docs/reference/commands.md](docs/reference/commands.md).
 | Every user-facing string in `apps/web` is a key in both `apps/web/messages/en.json` and `fr.json`. | Judgment — the two have never drifted. |
 | No code comments, except the exceptions in code-conventions.md. | `oxslop/no-comments` via `bun run check`. |
 | `packages/ui` interface text goes through `UiLabels`, not hard-coded English. | `scripts/ui-labels-check.ts` via `bun run check`. |
+| `apps/web` reaches Web Storage through `safeLocalStorage`/`safeSessionStorage` from `@/shared/lib/browser`, never raw `localStorage`/`sessionStorage`. | `safe-storage/no-raw-web-storage` via `bun run check`. |
