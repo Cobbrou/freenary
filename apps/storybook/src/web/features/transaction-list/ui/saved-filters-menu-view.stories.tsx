@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ComponentProps } from "react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import preview from "#.storybook/preview";
 import { savedFilters } from "#src/web/features/transaction-list/fixtures";
@@ -56,11 +56,10 @@ export const List = meta.story({
 export const SaveCurrent = meta.story({
   play: async ({ args, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
+    const name = await body.findByPlaceholderText("Big grocery runs");
 
-    await userEvent.type(
-      await body.findByPlaceholderText("Big grocery runs"),
-      "Eating out"
-    );
+    await waitFor(() => expect(name).toHaveStyle({ pointerEvents: "auto" }));
+    await userEvent.type(name, "Eating out");
 
     await userEvent.click(body.getByRole("button", { name: "Save" }));
     await expect(args.onSave).toHaveBeenCalled();

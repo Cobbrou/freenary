@@ -2,17 +2,17 @@ import addonA11y from "@storybook/addon-a11y";
 import addonDocs from "@storybook/addon-docs";
 import { definePreview } from "@storybook/react-vite";
 
-import { StoryProviders } from "./story-providers";
+import { StoryProviders, loadStoryRouter } from "./story-providers";
 
 import "@/app/styles/index.css";
 
 export default definePreview({
   addons: [addonDocs(), addonA11y()],
   decorators: [
-    (Story, { globals, parameters }) => (
+    (Story, { globals, loaded }) => (
       <StoryProviders
         locale={globals.locale}
-        path={parameters.path}
+        router={loaded.router}
         theme={globals.theme}
       >
         <Story />
@@ -44,6 +44,11 @@ export default definePreview({
     },
   },
   initialGlobals: { locale: "en", theme: "light" },
+  loaders: [
+    async ({ parameters }) => ({
+      router: await loadStoryRouter(parameters),
+    }),
+  ],
   parameters: {
     a11y: { test: "todo" },
     controls: { expanded: true },

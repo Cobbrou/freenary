@@ -8,7 +8,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
-import { createContext, use, useMemo } from "react";
+import { createContext, use } from "react";
 import type { ReactNode } from "react";
 
 import { uiLabels } from "@/app/ui-labels";
@@ -18,38 +18,30 @@ const StoryContent = createContext<ReactNode>(null);
 
 const StoryOutlet = () => use(StoryContent);
 
-const StoryRouter = ({
-  children,
-  path,
-}: {
-  children: ReactNode;
-  path: string;
-}) => {
-  const router = useMemo(
-    () =>
-      createRouter({
-        history: createMemoryHistory({ initialEntries: [path] }),
-        routeTree: createRootRoute({ component: StoryOutlet }),
-      }),
-    [path]
-  );
+export const loadStoryRouter = async ({ path }: { path?: unknown }) => {
+  const router = createRouter({
+    history: createMemoryHistory({
+      initialEntries: [path === undefined ? "/" : String(path)],
+    }),
+    routeTree: createRootRoute({ component: StoryOutlet }),
+  });
 
-  return (
-    <StoryContent value={children}>
-      <RouterProvider router={router} />
-    </StoryContent>
-  );
+  await router.load();
+
+  return router;
 };
+
+export type StoryRouter = Awaited<ReturnType<typeof loadStoryRouter>>;
 
 export const StoryProviders = ({
   children,
   locale,
-  path,
+  router,
   theme,
 }: {
   children: ReactNode;
   locale: unknown;
-  path: unknown;
+  router: StoryRouter;
   theme: unknown;
 }) => {
   const language = isLocale(locale) ? locale : "en";
@@ -63,9 +55,9 @@ export const StoryProviders = ({
     >
       <SizeProvider defaultSize="compact">
         <UiLabelsProvider labels={uiLabels()}>
-          <StoryRouter path={path === undefined ? "/" : String(path)}>
-            {children}
-          </StoryRouter>
+          <StoryContent value={children}>
+            <RouterProvider router={router} />
+          </StoryContent>
           <Toaster richColors />
         </UiLabelsProvider>
       </SizeProvider>
