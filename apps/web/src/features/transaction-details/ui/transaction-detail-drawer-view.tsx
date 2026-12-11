@@ -101,6 +101,8 @@ export interface CategoryChange {
 interface TransactionDetailsViewProps {
   isExclusionPending: boolean;
   onCategoryChange: (change: CategoryChange) => void;
+  onDelete: () => void;
+  onEdit: () => void;
   onExclusionChange: (change: ExclusionChange) => void;
   renderCategoryPicker: (picker: SpendingCategoryPickerProps) => ReactNode;
   transaction: Transaction;
@@ -109,6 +111,8 @@ interface TransactionDetailsViewProps {
 export const TransactionDetailsView = ({
   isExclusionPending,
   onCategoryChange,
+  onDelete,
+  onEdit,
   onExclusionChange,
   renderCategoryPicker,
   transaction,
@@ -142,6 +146,8 @@ export const TransactionDetailsView = ({
         <TransactionActionsMenu
           className="absolute end-12 top-4"
           onChange={onExclusionChange}
+          onDelete={onDelete}
+          onEdit={onEdit}
           transaction={transaction}
         />
         <DrawerClose

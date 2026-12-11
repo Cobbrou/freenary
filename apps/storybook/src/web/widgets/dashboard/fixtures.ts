@@ -236,6 +236,7 @@ export const widgetTransactions: WidgetTransactions = {
     exclusionReason: transaction.exclusionReason ?? null,
     hasMerchant: transaction.hasMerchant ?? true,
     isInternalTransfer: transaction.isInternalTransfer ?? false,
+    isManual: transaction.isManual ?? false,
     originalAmount: transaction.originalAmount ?? null,
     originalCurrency: transaction.originalCurrency ?? null,
   })),

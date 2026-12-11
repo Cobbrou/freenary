@@ -17,6 +17,8 @@ const meta = preview.meta({
   args: {
     isExclusionPending: false,
     onCategoryChange: fn(),
+    onDelete: fn(),
+    onEdit: fn(),
     onExclusionChange: fn(),
     renderCategoryPicker,
     transaction: groceries,
@@ -39,6 +41,10 @@ export const Income = meta.story({ args: { transaction: salary } });
 export const ForeignCurrency = meta.story({ args: { transaction: abroad } });
 
 export const Excluded = meta.story({ args: { transaction: excluded } });
+
+export const Manual = meta.story({
+  args: { transaction: { ...groceries, isManual: true } },
+});
 
 export const InDrawer = meta.story({
   play: async ({ canvasElement }) => {

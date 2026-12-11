@@ -1,4 +1,4 @@
-import { fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import preview from "#.storybook/preview";
 import { excluded, groceries } from "#src/web/fixtures/transactions";
@@ -22,6 +22,31 @@ export const ActionsMenu = meta.story({
     await userEvent.click(canvas.getByRole("button"));
   },
   render: ({ onChange: handleChange }) => (
-    <TransactionActionsMenu onChange={handleChange} transaction={groceries} />
+    <TransactionActionsMenu
+      onChange={handleChange}
+      onDelete={fn()}
+      onEdit={fn()}
+      transaction={groceries}
+    />
+  ),
+});
+
+export const ManualActionsMenu = meta.story({
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button"));
+
+    const menu = within(canvasElement.ownerDocument.body);
+
+    await expect(
+      await menu.findByRole("menuitem", { name: /edit transaction/iu })
+    ).toBeInTheDocument();
+  },
+  render: ({ onChange: handleChange }) => (
+    <TransactionActionsMenu
+      onChange={handleChange}
+      onDelete={fn()}
+      onEdit={fn()}
+      transaction={{ ...groceries, isManual: true }}
+    />
   ),
 });

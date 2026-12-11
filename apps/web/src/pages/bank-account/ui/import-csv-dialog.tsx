@@ -1,26 +1,8 @@
-import {
-  MANUAL_CSV_PROBLEMS,
-  MAX_MANUAL_CSV_LENGTH,
-} from "@freenary/api/lib/manual-transaction";
-import type {
-  ManualCsvError,
-  ManualCsvProblem,
-} from "@freenary/api/lib/manual-transaction";
-import { Button } from "@freenary/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@freenary/ui/components/dialog";
-import { Field, FieldError, FieldLabel } from "@freenary/ui/components/field";
-import { Input } from "@freenary/ui/components/input";
+import { MANUAL_CSV_PROBLEMS } from "@freenary/api/lib/manual-transaction";
+import type { ManualCsvError } from "@freenary/api/lib/manual-transaction";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -29,9 +11,7 @@ import { m } from "@/paraglide/messages.js";
 import { client } from "@/shared/api";
 
 import { decodeCsv } from "../lib/decode-csv";
-
-const CSV_EXAMPLE =
-  "date,amount,description,counterparty,category\n2026-12-01,-12.50,Bread,Bakery,groceries";
+import { ImportCsvDialogView } from "./import-csv-dialog-view";
 
 const lineErrors = z.object({
   errors: z.array(
@@ -42,27 +22,6 @@ const lineErrors = z.object({
     })
   ),
 });
-
-const PROBLEM_MESSAGES = {
-  "bad-amount": m.manual_csv_problem_amount,
-  "bad-date": m.manual_csv_problem_date,
-  "bad-quote": m.manual_csv_problem_quote,
-  "cell-count": m.manual_csv_problem_cells,
-  "missing-columns": m.manual_csv_problem_missing_columns,
-  "no-description": m.manual_csv_problem_description,
-  "no-rows": m.manual_csv_problem_no_rows,
-  "text-too-long": m.manual_csv_problem_text,
-  "too-many-columns": m.manual_csv_problem_columns,
-  "too-many-rows": m.manual_csv_problem_rows,
-  "total-too-large": m.manual_csv_problem_total,
-  "unknown-category": m.manual_csv_problem_category,
-} satisfies Record<ManualCsvProblem, (inputs: { value: string }) => string>;
-
-const lineMessage = ({ line, problem, value }: ManualCsvError): string =>
-  m.manual_csv_line_error({
-    line,
-    message: PROBLEM_MESSAGES[problem]({ value }),
-  });
 
 const REFUSAL_MESSAGES = new Map([
   ["BAD_REQUEST", m.manual_csv_error],
@@ -91,10 +50,8 @@ const lineErrorsOf = (error: Error | null): ManualCsvError[] => {
 
 export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
   const queryClient = useQueryClient();
-  const fileId = useId();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
-
   const upload = useMutation({
     mutationFn: async (chosen: File) =>
       client.portfolio.importManualTransactions({
@@ -116,15 +73,15 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
     },
   });
 
-  const isTooLarge = file !== null && file.size > MAX_MANUAL_CSV_LENGTH;
-  const messages = isTooLarge
-    ? [m.manual_csv_too_large()]
-    : lineErrorsOf(upload.error).map(lineMessage);
-
-  const isInvalid = messages.length > 0;
-
   return (
-    <Dialog
+    <ImportCsvDialogView
+      file={file}
+      isUploading={upload.isPending}
+      lineErrors={lineErrorsOf(upload.error)}
+      onFileChange={(chosen) => {
+        setFile(chosen);
+        upload.reset();
+      }}
       onOpenChange={(next) => {
         setOpen(next);
 
@@ -133,60 +90,8 @@ export const ImportCsvDialog = ({ accountId }: { accountId: string }) => {
           upload.reset();
         }
       }}
+      onSubmit={(chosen) => upload.mutate(chosen)}
       open={open}
-    >
-      <DialogTrigger
-        render={
-          <Button size="compact" type="button" variant="tertiary">
-            {m.manual_csv_import()}
-          </Button>
-        }
-      />
-      <DialogContent size="sm">
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-
-            if (file && !isTooLarge) {
-              upload.mutate(file);
-            }
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>{m.manual_csv_import()}</DialogTitle>
-            <DialogDescription>{m.manual_csv_description()}</DialogDescription>
-          </DialogHeader>
-          <pre className="bg-muted rounded-md p-2 text-xs break-words whitespace-pre-wrap">
-            {CSV_EXAMPLE}
-          </pre>
-          <Field data-invalid={isInvalid}>
-            <FieldLabel htmlFor={fileId}>{m.manual_csv_file()}</FieldLabel>
-            <Input
-              accept=".csv,text/csv"
-              aria-invalid={isInvalid}
-              id={fileId}
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                upload.reset();
-              }}
-              type="file"
-            />
-            {isInvalid ? (
-              <FieldError errors={messages.map((message) => ({ message }))} />
-            ) : null}
-          </Field>
-          <DialogFooter>
-            <Button
-              disabled={file === null || isTooLarge}
-              loading={upload.isPending}
-              type="submit"
-            >
-              {m.manual_csv_submit()}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    />
   );
 };
