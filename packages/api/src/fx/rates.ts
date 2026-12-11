@@ -1,7 +1,8 @@
 import prisma from "@freenary/db";
-import { Cause, Clock, Data, Duration, Effect, Schedule } from "effect";
+import { Cause, Clock, Data, Duration, Effect } from "effect";
 import { Temporal } from "temporal-polyfill";
 
+import { background } from "../lib/background";
 import { plainDateFromUtcDate, utcDateFromPlainDate } from "../lib/temporal";
 import { fetchCurrencies, fetchRates } from "./frankfurter";
 import type {
@@ -477,10 +478,9 @@ export const refreshExchangeRatesNow = (
 
 export const exchangeRateRefresh = {
   start: () => {
-    Effect.runFork(
-      refreshQuietly(fetch, listFrankfurterCurrencies).pipe(
-        Effect.repeat(Schedule.spaced(REFRESH_INTERVAL))
-      )
+    background.repeat(
+      refreshQuietly(fetch, listFrankfurterCurrencies),
+      REFRESH_INTERVAL
     );
   },
 };

@@ -59,7 +59,7 @@ The server reads saved settings once, when it starts, and keeps them for its who
 
 The server compares the saved settings with the ones it loaded at start, ignoring keys the environment holds. When they differ, **Settings** shows **Restart to apply your changes** and **Saved settings take effect after the server restarts. This page reconnects on its own.**
 
-**Apply now** in **Settings**, and **Finish setup** on the setup screen, ask the server to complete the setup. When a saved change is waiting, the server answers, then ends its own process 250 milliseconds later. The server does not start itself again. In the Compose stack, `restart: unless-stopped` on the `server` service makes Docker start the container again, and the new process reads the saved settings afresh.
+**Apply now** in **Settings**, and **Finish setup** on the setup screen, ask the server to complete the setup. When a saved change is waiting, the server answers, then shuts down 250 milliseconds later, as described in [Shutdown](architecture.md#shutdown). The server does not start itself again. In the Compose stack, `restart: unless-stopped` on the `server` service makes Docker start the container again, and the new process reads the saved settings afresh.
 
 Meanwhile the page shows **Applying your settings…** and **This page reconnects on its own.** Every two seconds, it asks the server whether a restart is still pending. When the answer is no, **Settings** shows **Settings applied**, and the setup screen shows **The instance is set up.** If no answer comes within 60 seconds, the page shows **The server did not restart** and **It did not answer within one minute.** That happens when nothing restarts the server process.
 

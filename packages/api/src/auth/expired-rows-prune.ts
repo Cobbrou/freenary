@@ -1,7 +1,8 @@
 import prisma from "@freenary/db";
-import { Data, Effect, Schedule } from "effect";
+import { Data, Effect } from "effect";
 import { Temporal } from "temporal-polyfill";
 
+import { background } from "../lib/background";
 import { dateFromInstant } from "../lib/temporal";
 
 export const RATE_LIMIT_RETENTION_MS = 24 * 60 * 60 * 1000;
@@ -49,8 +50,6 @@ export const pruneExpiredAuthRows = Effect.gen(function* pruneAuthRows() {
 
 export const expiredAuthRowsPrune = {
   start: (): void => {
-    Effect.runFork(
-      pruneExpiredAuthRows.pipe(Effect.repeat(Schedule.spaced(PRUNE_INTERVAL)))
-    );
+    background.repeat(pruneExpiredAuthRows, PRUNE_INTERVAL);
   },
 };

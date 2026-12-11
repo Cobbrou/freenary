@@ -27,6 +27,7 @@ import type {
   ProviderUserSession,
 } from "../providers/types";
 import { accountTypeRule } from "./account-types";
+import { background } from "./background";
 import { findProviderUser } from "./bank-provider-user";
 import { sequentially } from "./sequentially";
 import {
@@ -976,7 +977,7 @@ export const startAccountSync = async (
 
   const reporter = createSyncReporter(userId, "IMPORTING", claimedAt);
 
-  Effect.runFork(
+  background.run(
     runSyncAccounts(userId, connectionId, force, reporter, claimedAt).pipe(
       Effect.tapCause(Effect.logError),
       Effect.matchCauseEffect({
@@ -989,7 +990,8 @@ export const startAccountSync = async (
               await startPendingCategorisation(userId);
             }
           }),
-      })
+      }),
+      Effect.onInterrupt(() => Effect.promise(() => reporter.finished()))
     )
   );
 

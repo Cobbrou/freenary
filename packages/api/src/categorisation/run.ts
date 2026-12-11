@@ -5,6 +5,7 @@ import { Temporal } from "temporal-polyfill";
 
 import { REFERENCE_CURRENCY } from "../fx/rate-book";
 import { loadRateBook } from "../fx/rates";
+import { background } from "../lib/background";
 import {
   BudgetPipelineFailed,
   claimSyncRun,
@@ -374,7 +375,7 @@ const startCategorisation = async (
 
   const reporter = createSyncReporter(userId, "CATEGORISING", claimedAt);
 
-  Effect.runFork(
+  background.run(
     Effect.promise(async () => {
       if (force) {
         await resetPipelineResults(userId);
@@ -401,7 +402,8 @@ const startCategorisation = async (
               await startCategorisation(userId, false);
             }
           }),
-      })
+      }),
+      Effect.onInterrupt(() => Effect.promise(() => reporter.finished()))
     )
   );
 

@@ -304,7 +304,7 @@ const SERVER_FACTS: readonly [string, RegExp][] = [
     /refusedApiKeyResponse\(request\.headers\)/u,
   ],
   ["the mock bank consent page", /\.get\(MOCK_CONSENT_PATH/u],
-  ["the health check on GET /", /\.get\("\/", \(\) => "OK"\)/u],
+  ["the health check on GET /", /\.get\("\/", [^;]*readinessResponse/u],
   ["the CORS origin", /origin: env\.CORS_ORIGIN/u],
 ];
 
@@ -673,7 +673,11 @@ const endpointTable = (api: Api): string =>
         code("GET"),
         `The consent page of the ${code("mock")} bank provider. It answers ${code("404")} when ${code("NODE_ENV")} is ${code("production")}.`,
       ],
-      [code("/"), code("GET"), `The health check. It answers ${code("OK")}.`],
+      [
+        code("/"),
+        code("GET"),
+        `The health check. It answers ${code("OK")}, or ${code("503")} when PostgreSQL does not answer.`,
+      ],
     ]
   );
 

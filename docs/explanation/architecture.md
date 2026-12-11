@@ -16,7 +16,7 @@ The Compose files ([`docker-compose.yml`](https://github.com/suiramdev/freenary/
 | `server` | `ghcr.io/suiramdev/freenary-server` | The API server, listening on port `3000` inside the Docker network. The Compose files publish no port for it. |
 | `web` | `ghcr.io/suiramdev/freenary-web` | The web app on port `3001`. It renders the pages and forwards API requests to `server`. |
 
-Each service waits for the one before it: `migrate` waits for a healthy `postgres`, `server` waits for both, and `web` waits for a healthy `server`. The `server` and `web` healthchecks fetch `/` on their own port.
+Each service waits for the one before it: `migrate` waits for a healthy `postgres`, `server` waits for both, and `web` waits for a healthy `server`. The `server` and `web` healthchecks fetch `/` on their own port, and the one of `server` fails while PostgreSQL does not answer.
 
 ## One address for the browser
 
@@ -51,9 +51,13 @@ The API server ([`apps/server/src/index.ts`](https://github.com/suiramdev/freena
 - **`/rpc/*`** and **`/api-reference/*`**: the same procedures through two [oRPC](https://orpc.unnoq.com/) handlers. `/rpc` uses oRPC's own protocol and a CSRF check. `/api-reference` is the OpenAPI version. [API](../reference/api.md) lists every procedure.
 - **`POST /ai/chat`**: the assistant.
 - **`POST /mcp`**: the [MCP server](../reference/mcp-server.md), which gives AI agents the assistant's tools and the actions a person takes in the app. It answers only an API key.
-- **`GET /`**: answers `OK`, for healthchecks.
+- **`GET /`**: for healthchecks. It answers `OK` when PostgreSQL answers a query within 3 seconds, and `503` otherwise.
 
-At startup it checks its environment against the schema in `packages/env/src/schema.ts` and stops if a value is wrong, then reads settings saved from the app (see [Where settings come from](settings-sources.md)). It also checks for a newer release, as described in [Update notice](#update-notice).
+At startup it checks its environment against the schema in `packages/env/src/schema.ts` and stops if a value is wrong, then reads settings saved from the app (see [Where settings come from](settings-sources.md)). It encrypts any bank provider token still stored in plain text, and only then accepts requests. It also checks for a newer release, as described in [Update notice](#update-notice).
+
+### Shutdown
+
+On `SIGTERM`, which `docker compose stop` sends, or `SIGINT`, the server stops accepting requests and stops its scheduled checks. It then waits up to 8 seconds for the requests, bank syncs and categorisation runs in progress. A sync or a run that takes longer is interrupted and marked as finished, so the next one can start right away. The server then closes its database connections and exits. Compose kills a container that is still running 10 seconds after `SIGTERM`.
 
 ### Update notice
 

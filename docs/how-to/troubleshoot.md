@@ -61,7 +61,7 @@ The answer is `{"ok":true}`. Use your public address instead of `http://localhos
   - `error: The API (…) and the web app (…) are on different hosts, so the session cookie needs SameSite=None — which browsers reject over plain HTTP. …`. `BETTER_AUTH_URL` and `CORS_ORIGIN` have different hostnames on `http://`. Give both the same address, or serve `BETTER_AUTH_URL` over HTTPS.
   - `error: AUTH_COOKIE_DOMAIN (…) is not a parent of both … and …`, `… ends in a dot …` or `… is a single label …`. Fix `AUTH_COOKIE_DOMAIN` as the message says, or remove it.
   - `error: EMAIL_PROVIDER=smtp requires SMTP_HOST to be set.` and similar lines name the value a provider needs. Add it.
-- It stops with `dependency failed to start: container freenary-server-1 is unhealthy`. The server runs, but its health check, a request to `http://localhost:3000/` inside the container, fails. One cause is a `PORT` line in `.env`: the server then listens on another port. Remove `PORT` from `.env`.
+- It stops with `dependency failed to start: container freenary-server-1 is unhealthy`. The server runs, but its health check, a request to `http://localhost:3000/` inside the container, fails. One cause is a `PORT` line in `.env`: the server then listens on another port. Remove `PORT` from `.env`. Another is that the server cannot reach PostgreSQL: `docker compose logs server` then shows `[health] PostgreSQL did not answer`. Run `docker compose ps -a` and check that `postgres` reads `(healthy)`.
 
 After each fix, run `docker compose up -d`.
 
