@@ -1,6 +1,6 @@
 import prisma from "@freenary/db";
 import type { Prisma } from "@freenary/db";
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { Temporal } from "temporal-polyfill";
 
 import { REFERENCE_CURRENCY } from "../fx/rate-book";
@@ -389,29 +389,28 @@ export const concludeRun = (
     whenItFails: BudgetPipelineReason;
   }
 ): Effect.Effect<void> =>
-  run.pipe(
-    Effect.tapCause(Effect.logError),
-    Effect.matchCauseEffect({
-      onFailure: () =>
-        Effect.tryPromise(() =>
-          reporter.finishedWith({ categorised: 0, failures: [whenItFails] })
-        ),
-      onSuccess: ({ matching, ...outcome }) =>
-        Effect.tryPromise(async () => {
-          await reporter.finishedWith(outcome);
+  Effect.uninterruptibleMask((restore) =>
+    restore(run).pipe(
+      Effect.tapCause((cause) =>
+        Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.logError(cause)
+      ),
+      Effect.matchCauseEffect({
+        onFailure: () =>
+          Effect.tryPromise(() =>
+            reporter.finishedWith({ categorised: 0, failures: [whenItFails] })
+          ),
+        onSuccess: ({ matching, ...outcome }) =>
+          Effect.tryPromise(async () => {
+            await reporter.finishedWith(outcome);
 
-          if (await hasStaleTransfers(userId, matching)) {
-            await startAgain(userId);
-          }
-        }),
-    }),
-    Effect.onInterrupt(() =>
-      Effect.promise(() =>
-        reporter.finishedWith({ categorised: 0, failures: [whenItFails] })
+            if (await hasStaleTransfers(userId, matching)) {
+              await startAgain(userId);
+            }
+          }),
+      }),
+      Effect.catchCause((cause) =>
+        Effect.logError("Concluding a sync run failed", cause)
       )
-    ),
-    Effect.catchCause((cause) =>
-      Effect.logError("Concluding a sync run failed", cause)
     )
   );
 
